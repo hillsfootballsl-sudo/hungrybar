@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
 
@@ -46,6 +46,24 @@ export function LoginSheet() {
     }
   }, [s.loginOpen]);
 
+  // one check per code: auto-fill + a tap on Verify must not send it twice (the second would fail and show an error)
+  const verifying = useRef(false);
+  const verify = async (c: string) => {
+    if (verifying.current || c.length < 6) return;
+    verifying.current = true;
+    try {
+      const j = await post("/api/otp/verify", { phone: sentTo, code: c });
+      if (!j) return;
+      await s.refreshMe();
+      if (j.customer.isNew) setStep("details");
+      else {
+        s.showToast(`Welcome back${j.customer.name ? `, ${j.customer.name.split(" ")[0]}` : ""}!`);
+        s.closeLogin(true);
+      }
+    } finally {
+      verifying.current = false;
+    }
+  };
   const post = async (url: string, body: unknown, method = "POST") => {
     setBusy(true);
     setErr(null);
@@ -80,16 +98,17 @@ export function LoginSheet() {
         </form>
       )}
       {step === "otp" && (
-        <form className="mt-5 space-y-3" onSubmit={async (e) => {
+        <form className="mt-5 space-y-3" onSubmit={(e) => {
           e.preventDefault();
-          const j = await post("/api/otp/verify", { phone: sentTo, code });
-          if (!j) return;
-          await s.refreshMe();
-          if (j.customer.isNew) setStep("details");
-          else { s.showToast(`Welcome back${j.customer.name ? `, ${j.customer.name.split(" ")[0]}` : ""}!`); s.closeLogin(true); }
+          void verify(code);
         }}>
           <label className="label" htmlFor="login-otp">Code sent to +{sentTo}</label>
-          <input id="login-otp" className="input text-center font-display text-3xl tracking-[.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+          <input id="login-otp" className="input text-center font-display text-3xl tracking-[.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+            setCode(v);
+            // the phone's "from Messages" suggestion fills all 6 digits: sign in straight away
+            if (v.length === 6) void verify(v);
+          }} autoFocus />
           {devCode && <p className="rounded-xl bg-mustard/25 p-2 text-center text-xs">Test mode (no SMS provider yet): your code is <b>{devCode}</b></p>}
           <button disabled={busy || code.length < 6} className="btn-primary w-full py-3.5">{busy ? "Checking…" : "Verify"}</button>
           <button type="button" className="w-full text-sm font-bold text-char-500 underline" onClick={() => setStep("phone")}>Change number</button>

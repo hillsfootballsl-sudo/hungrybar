@@ -19,9 +19,9 @@ type Quote = {
 };
 const dayName = (ymd: string) => new Date(`${ymd}T12:00:00+05:30`).toLocaleDateString("en-GB", { timeZone: "Asia/Colombo", weekday: "short", day: "numeric", month: "short" });
 
-function Step({ n, title, children, action }: { n: number; title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Step({ n, title, children, action, id }: { n: number; title: string; children: React.ReactNode; action?: React.ReactNode; id?: string }) {
   return (
-    <section className="card p-5 md:p-6">
+    <section id={id} className="card scroll-mt-28 p-5 md:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-lg font-extrabold">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-char text-sm text-white">{n}</span>
@@ -50,6 +50,7 @@ export function CheckoutClient() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [nudge, setNudge] = useState(false);
   const m = s.mode;
   const slots = useSlots();
 
@@ -136,8 +137,41 @@ export function CheckoutClient() {
   const needsLogin = m.type !== "DINE_IN" && !s.me;
   const scheduled = m.when !== "ASAP" ? new Date(m.when) : null;
   const closedNow = unavailableAt(s.catalog, s.lines, scheduled ?? new Date());
-  const canPlace =
-    s.config.accepting && !!m.type && !needsLogin && name.trim() && (m.type !== "DELIVERY" || (address.trim().length > 5 && m.zoneId && !quote?.delivery?.needsChoice)) && !closedNow.length && !busy && !!quote && !(cashBlocked && pay === "CASH");
+  // Never a silent grey button: say what's missing and take the customer there
+  type Blocker = { msg: string; go: () => void };
+  const focus = (sel: string) => () => {
+    const el = document.querySelector<HTMLElement>(sel);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => el?.focus({ preventScroll: true }), 350);
+  };
+  const blocker: Blocker | null = !s.config.accepting
+    ? { msg: `We're not taking online orders right now. Please call ${s.config.shop.phone}.`, go: () => {} }
+    : !m.type
+      ? { msg: "Choose delivery or pickup", go: () => s.openLocation() }
+      : needsLogin
+        ? { msg: "Sign in with your mobile number to place the order", go: () => s.openLogin() }
+        : !name.trim()
+          ? { msg: "Add your name", go: focus("#co-name") }
+          : m.type === "DELIVERY" && !m.zoneId
+            ? { msg: "Choose your delivery area", go: () => s.openLocation() }
+            : m.type === "DELIVERY" && address.trim().length <= 5
+              ? { msg: "Add your house number and street", go: focus("#co-addr") }
+              : m.type === "DELIVERY" && quote?.delivery?.needsChoice
+                ? { msg: "Choose who delivers your order", go: focus("#who-delivers") }
+                : closedNow.length
+                  ? { msg: `${closedNow.join(", ")} ${closedNow.length > 1 ? "aren't" : "isn't"} available right now. Schedule it for later.`, go: () => s.openLocation() }
+                  : cashBlocked && pay === "CASH"
+                    ? { msg: "Cash isn't available with Uber / PickMe delivery. Choose card payment.", go: focus("#co-pay") }
+                    : null;
+  const tryPlace = () => {
+    if (busy || !quote) return;
+    if (blocker) {
+      setNudge(true);
+      blocker.go();
+      return;
+    }
+    void place();
+  };
   const chosen = quote?.delivery?.courier ?? null;
 
   const place = async () => {
@@ -189,13 +223,13 @@ export function CheckoutClient() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-32 pt-6 md:px-6">
+    <div className="mx-auto max-w-6xl px-4 pb-48 pt-6 md:px-6 lg:pb-32">
       <Link href="/menu" className="-ml-1 inline-flex items-center gap-1 px-1 py-2 text-sm font-bold text-char-500"><Icon name="left" className="h-4 w-4" /> Back to menu</Link>
       <h1 className="mt-2 text-3xl font-extrabold md:text-4xl">Checkout</h1>
       {!s.config.accepting && <p className="mt-4 rounded-2xl bg-mustard/30 p-4 font-bold">We&apos;re not taking online orders right now. Please call {s.config.shop.phone}.</p>}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-5">
-          <Step n={1} title={needsLogin ? "Sign in to continue" : "Your details"}>
+          <Step id="co-step-details" n={1} title={needsLogin ? "Sign in to continue" : "Your details"}>
             {needsLogin ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-char-50 p-4">
                 <p className="text-sm">Sign in with your mobile number to place the order and <b>earn ~{quote?.pointsEarnable ?? 0} points</b>.</p>
@@ -242,7 +276,7 @@ export function CheckoutClient() {
 
                 {quote?.delivery && (quote.delivery.couriersOn || quote.delivery.needsChoice) ? (
                   <div className="border-t border-char-100 pt-4">
-                    <p className="label">Who delivers?</p>
+                    <p id="who-delivers" tabIndex={-1} className="label scroll-mt-28 outline-none">Who delivers?</p>
                     <div className="grid grid-cols-1 gap-2">
                       {opts.map((o) => {
                         const active = o.id === "OWN" ? !courier : courier === o.id;
@@ -316,7 +350,7 @@ export function CheckoutClient() {
             )}
           </Step>
 
-          <Step n={3} title="Payment">
+          <Step id="co-pay" n={3} title="Payment">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(
                 [
@@ -386,13 +420,29 @@ export function CheckoutClient() {
                 <p className="mt-2 rounded-xl bg-char-50 px-3 py-2 text-xs">Your coupon saves more than your {quote.comeback.percent}% comeback offer, so we used the coupon. The offer stays until {dayName(quote.comeback.until)}.</p>
               )}
               {err && <p className="mt-3 rounded-xl bg-tomato-50 p-3 text-sm font-bold text-tomato-700">{err}</p>}
-              <button disabled={!canPlace} onClick={place} className="btn-primary mt-4 h-14 w-full text-lg">
-                {busy ? "Placing…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
+              {blocker && <p className={`mt-3 rounded-xl p-3 text-sm font-bold ${nudge ? "bg-tomato-50 text-tomato-700" : "bg-char-50 text-char-600"}`}>👉 {blocker.msg}</p>}
+              <button disabled={busy || !quote} onClick={tryPlace} className={`btn-primary mt-4 h-14 w-full text-lg ${blocker ? "opacity-60" : ""}`}>
+                {busy ? "Placing…" : !quote ? "Working out your total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
               </button>
               <p className="mt-2 text-center text-xs text-char-400">By ordering you agree to our <Link href="/terms" className="underline">terms</Link>.</p>
             </div>
           </div>
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom,0px))] z-40 border-t border-char-100 bg-white/95 px-4 py-2.5 shadow-[0_-6px_20px_rgba(0,0,0,.08)] backdrop-blur lg:hidden">
+        <div className="mx-auto max-w-xl">
+          {(err || (nudge && blocker)) && <p className="mb-1.5 truncate text-xs font-bold text-tomato-700">{err ?? `👉 ${blocker!.msg}`}</p>}
+          <div className="flex items-center gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-char-400">Total</p>
+              <p className="whitespace-nowrap text-xl font-extrabold leading-tight text-tomato">{money(quote?.total ?? s.subtotal)}</p>
+            </div>
+            <button disabled={busy || !quote} onClick={tryPlace} className={`btn-primary h-12 flex-1 text-base ${blocker ? "opacity-60" : ""}`}>
+              {busy ? "Placing…" : !quote ? "Working out total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

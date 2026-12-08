@@ -15,8 +15,9 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function OrdersPanel({
-  open, onClose, orders, reload, printer, toast, riders, isManager, onSettle,
+  open, onClose, orders, reload, printer, toast, riders, isManager, onSettle, onAccept, autoPrint, setAutoPrint,
 }: {
+  onAccept: (o: Ticket) => Promise<boolean>; autoPrint: boolean; setAutoPrint: (on: boolean) => void;
   open: boolean; onClose: () => void; orders: Ticket[]; reload: () => void; printer: ReturnType<typeof usePrinter>; toast: (m: string, bad?: boolean) => void;
   riders: { id: string; name: string }[]; isManager: boolean; onSettle: (o: Ticket, pay: { method: "CASH" | "CARD"; tendered?: number | null }) => Promise<void>;
 }) {
@@ -76,6 +77,13 @@ export function OrdersPanel({
             </div>
             <button onClick={onClose} className="px-2 text-xl">✕</button>
           </div>
+          <label className="flex items-center gap-2 border-b border-char-100 bg-white px-3 py-2 text-sm">
+            <input type="checkbox" className="h-5 w-5 accent-tomato" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
+            <span>
+              <b>Print accepted online orders on this device</b>
+              <span className="block text-xs text-char-400">Kitchen tickets + receipt print by themselves. Keep it on only on the tablet with the printers.</span>
+            </span>
+          </label>
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {list.length === 0 && <p className="p-10 text-center text-char-300">Nothing here.</p>}
             {list.map((o) => (
@@ -113,7 +121,7 @@ export function OrdersPanel({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {o.status === "PENDING" && (
                     <>
-                      <button className="btn-primary" onClick={() => act(o, { status: "CONFIRMED" }, async (t) => { await printer.printKot(t); toast(`Accepted #${1000 + t.number}`); })}>✓ Accept & print</button>
+                      <button className="btn-primary" onClick={() => void onAccept(o)}>{autoPrint ? "✓ Accept & print" : "✓ Accept"}</button>
                       <button className="btn-ghost" onClick={() => setCancel(o)}>Reject</button>
                     </>
                   )}

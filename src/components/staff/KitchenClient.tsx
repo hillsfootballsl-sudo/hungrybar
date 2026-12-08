@@ -4,13 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PizzaArt } from "@/components/PizzaArt";
 import type { Ticket } from "@/lib/orderView";
 import type { CartLine, Catalog } from "@/lib/types";
-import { beep, elapsed } from "./ui";
+import { beep, elapsed, ring, SoundBanner, useSoundUnlock, useWakeLock } from "./ui";
 
 export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffName: string }) {
   const [orders, setOrders] = useState<Ticket[]>([]);
   const [now, setNow] = useState(Date.now());
   const [sound, setSound] = useState(true);
   const seen = useRef<Set<string> | null>(null);
+  const soundOn = useSoundUnlock();
+  useWakeLock();
 
   const load = useCallback(async () => {
     const r = await fetch("/api/staff/orders?scope=kitchen");
@@ -19,7 +21,7 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
     const j = (await r.json()) as { orders: Ticket[] };
     setOrders(j.orders);
     const ids = new Set(j.orders.filter((o) => o.status === "CONFIRMED").map((o) => o.id));
-    if (seen.current && sound && [...ids].some((id) => !seen.current!.has(id))) beep(3);
+    if (seen.current && sound && [...ids].some((id) => !seen.current!.has(id))) ring();
     seen.current = ids;
   }, [sound]);
   useEffect(() => {
@@ -48,6 +50,7 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
 
   return (
     <div className="flex h-[100dvh] flex-col bg-char-800 text-cream">
+      {sound && <SoundBanner on={soundOn} />}
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 px-4">
         <Image src="/brand/logo.png" alt="" width={40} height={40} />
         <span className="font-display text-xl uppercase">Kitchen</span>

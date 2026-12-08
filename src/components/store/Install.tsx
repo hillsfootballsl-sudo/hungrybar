@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Icon, Sheet } from "./ui";
 
@@ -55,6 +56,7 @@ export function useInstall() {
 
 /** Small "get the app" bar on phones + iPhone instructions sheet */
 export function InstallBanner() {
+  const path = usePathname();
   const i = useInstall();
   const [hidden, setHidden] = useState(true);
   useEffect(() => {
@@ -73,7 +75,7 @@ export function InstallBanner() {
   };
   return (
     <>
-      {i.canShow && !hidden && (
+      {i.canShow && !hidden && !path.startsWith("/checkout") && (
         <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-char p-3 text-white shadow-2xl lg:hidden">
           <img src="/icons/icon-192.png" alt="" className="h-11 w-11 rounded-xl bg-white" />
           <div className="min-w-0 flex-1">

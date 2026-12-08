@@ -7,12 +7,14 @@ import { ItemArt } from "@/components/ItemArt";
 import { ComboPicker } from "@/components/store/ComboModal";
 import { PizzaArt } from "@/components/PizzaArt";
 import { type PrintConfig, PrinterControl, usePrinter } from "@/components/staff/printing";
-import { beep, Keypad, Modal, useToasts } from "@/components/staff/ui";
+import { beep, Keypad, Modal, ring, SoundBanner, useSoundUnlock, useToasts, useWakeLock } from "@/components/staff/ui";
+import { getMode, printerState } from "@/lib/printer";
 import type { StaffSession } from "@/lib/jwt";
 import type { Ticket } from "@/lib/orderView";
 import type { StampState } from "@/lib/stamps";
 import { isFreeLine, lineKey, money, priceLine } from "@/lib/pricing";
 import type { CartLine, Catalog } from "@/lib/types";
+import { NewOrderAlert } from "./NewOrderAlert";
 import { OrdersPanel } from "./OrdersPanel";
 import { PayModal } from "./PayModal";
 import { QrScan } from "./QrScan";
@@ -52,6 +54,8 @@ export function PosClient({
 }) {
   const { toast, view: toasts } = useToasts();
   const printer = usePrinter(print, toast);
+  const soundOn = useSoundUnlock();
+  useWakeLock();
 
   // ── ticket state ──
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -103,24 +107,103 @@ export function PosClient({
     if (seen.current) {
       const fresh = pending.filter((o) => !seen.current!.has(o.id));
       if (fresh.length) {
-        beep(4);
-        toast(`🔔 ${fresh.length} new online order${fresh.length > 1 ? "s" : ""}!`);
+        ring();
+        setLaterUntil(0); // a new order always shows, even after "remind me later"
       }
     }
     seen.current = new Set(pending.map((o) => o.id));
-  }, [toast]);
+  }, []);
   useEffect(() => {
     void loadOrders();
     const t = setInterval(loadOrders, 5000);
     return () => clearInterval(t);
   }, [loadOrders]);
-  // keep ringing while something waits
-  const pendingCount = orders.filter((o) => o.status === "PENDING").length;
+  // keep ringing while an order waits to be accepted (unless "remind me in 2 min")
+  const pendingOrders = orders.filter((o) => o.status === "PENDING");
+  const pendingCount = pendingOrders.length;
+  const [laterUntil, setLaterUntil] = useState(0);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!pendingCount) return;
-    const t = setInterval(() => beep(2), 15000);
+    const t = setInterval(() => {
+      setTick((x) => x + 1);
+      if (Date.now() >= laterUntil) ring();
+    }, 6000);
     return () => clearInterval(t);
-  }, [pendingCount]);
+  }, [pendingCount, laterUntil]);
+  const alertOn = pendingCount > 0 && !ordersOpen && Date.now() >= laterUntil;
+  void tick;
+
+  // ── online orders print themselves once accepted (on one device only) ──
+  const [autoPrint, setAutoPrintState] = useState(false);
+  useEffect(() => {
+    let v: string | null = null;
+    try {
+      v = localStorage.getItem("hb_auto_print");
+    } catch {}
+    // default: on for a tablet with a receipt printer set up, off for phones/laptops without one
+    setAutoPrintState(v ? v === "1" : getMode() === "rawbt" || (getMode() === "bluetooth" && !!printerState().name));
+  }, []);
+  const setAutoPrint = (on: boolean) => {
+    setAutoPrintState(on);
+    try {
+      localStorage.setItem("hb_auto_print", on ? "1" : "0");
+    } catch {}
+    toast(on ? "This device prints accepted online orders" : "Auto-printing is off on this device");
+  };
+  const printing = useRef(new Set<string>());
+  // RawBT / the print dialog only open straight after a tap: orders that arrive without one wait here for a tap
+  const [toPrint, setToPrint] = useState<Ticket[]>([]);
+  const printNow = useCallback(
+    async (t: Ticket) => {
+      setToPrint((q) => q.filter((x) => x.id !== t.id));
+      if (await printer.printOrder(t)) return toast(`🖨️ Printed #${1000 + t.number}`);
+      // nothing came out: keep a "Print #…" button at the bottom to try again once the printer is back
+      setToPrint((q) => (q.some((x) => x.id === t.id) ? q : [...q, t]));
+      toast(`#${1000 + t.number} didn't print. Check the printer, then tap "Print #${1000 + t.number}" at the bottom.`, true);
+    },
+    [printer, toast],
+  );
+  const printAccepted = useCallback(
+    async (t: Ticket) => {
+      if (printing.current.has(t.id)) return;
+      printing.current.add(t.id);
+      const r = await fetch(`/api/staff/orders/${t.id}/printed`, { method: "POST" }).catch(() => null);
+      if (!r?.ok) return void printing.current.delete(t.id); // network blip: try again on the next refresh
+      const j = (await r.json()) as { claimed: boolean };
+      if (!j.claimed) return; // another device already printed it
+      const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+      if (getMode() !== "bluetooth" && ua && !ua.isActive) {
+        setToPrint((q) => (q.some((x) => x.id === t.id) ? q : [...q, t]));
+        return;
+      }
+      await printNow(t);
+    },
+    [printNow],
+  );
+  useEffect(() => {
+    if (!autoPrint) return;
+    const due = orders.filter(
+      (o) => (o.channel === "WEB" || o.channel === "QR") && !o.printedAt && !["PENDING", "CANCELLED", "COMPLETED"].includes(o.status) && Date.now() - Date.parse(o.confirmedAt ?? o.createdAt) < 6 * 3600_000,
+    );
+    for (const o of due) void printAccepted(o);
+  }, [orders, autoPrint, printAccepted]);
+  const acceptOrder = useCallback(
+    async (o: Ticket) => {
+      const r = await fetch(`/api/staff/orders/${o.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "CONFIRMED" }) });
+      const j = await r.json();
+      if (!r.ok) {
+        toast(j.error ?? "Couldn't accept", true);
+        return false;
+      }
+      toast(`✓ Accepted #${1000 + o.number}. It's on the kitchen screen.`);
+      setOrders((os) => os.map((x) => (x.id === o.id ? (j as Ticket) : x)));
+      if (autoPrint) await printAccepted(j as Ticket);
+      void loadOrders();
+      return true;
+    },
+    [autoPrint, printAccepted, toast, loadOrders],
+  );
 
   // ── pricing ──
   const priced = useMemo(() => lines.map((l) => priceLine(catalog, l)), [lines, catalog]);
@@ -364,6 +447,21 @@ export function PosClient({
   return (
     <div className="staff flex h-[100dvh] flex-col overflow-hidden">
       {toasts}
+      <SoundBanner on={soundOn} />
+      {toPrint.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-[70] flex flex-wrap items-center gap-2 bg-char px-4 py-3 text-white shadow-2xl">
+          <span className="font-bold">🖨️ Ready to print:</span>
+          {toPrint.map((t) => (
+            <button key={t.id} onClick={() => void printNow(t)} className="rounded-xl bg-tomato px-4 py-3 text-lg font-extrabold">
+              Print #{1000 + t.number}
+            </button>
+          ))}
+          <button onClick={() => setToPrint([])} className="ml-auto rounded-xl bg-white/10 px-3 py-2 text-sm font-bold">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {alertOn && <NewOrderAlert orders={pendingOrders} autoPrint={autoPrint} onAccept={acceptOrder} onOpenOrders={() => setOrdersOpen(true)} onLater={() => setLaterUntil(Date.now() + 2 * 60_000)} />}
       {/* top bar */}
       <header className="flex h-14 shrink-0 items-center gap-2 bg-char px-3 text-cream">
         <Image src="/brand/logo.png" alt="" width={40} height={40} />
@@ -567,7 +665,7 @@ export function PosClient({
         )}
       </Modal>
 
-      <OrdersPanel open={ordersOpen} onClose={() => setOrdersOpen(false)} orders={orders} reload={loadOrders} printer={printer} toast={toast} riders={riders} isManager={["OWNER", "MANAGER"].includes(staff.role)} onSettle={async (o, pay) => {
+      <OrdersPanel open={ordersOpen} onClose={() => setOrdersOpen(false)} orders={orders} reload={loadOrders} printer={printer} toast={toast} riders={riders} isManager={["OWNER", "MANAGER"].includes(staff.role)} onAccept={acceptOrder} autoPrint={autoPrint} setAutoPrint={setAutoPrint} onSettle={async (o, pay) => {
         const r = await fetch(`/api/staff/orders/${o.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pay }) });
         const j = await r.json();
         if (!r.ok) return toast(j.error, true);

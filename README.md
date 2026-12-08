@@ -38,6 +38,9 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Cash on delivery or pickup, or PayHere card / eZ Cash.
   - **Who delivers?** Our own rider, **PickMe Flash** or **Uber**, each with its price for the customer's pinned location (see *Uber & PickMe Flash delivery* below).
   - The comeback discount, coupon, delivery and "You'll earn N points + 1 stamp" are shown before paying.
+  - On phones the total and **Place order** stay pinned at the bottom of the screen. If something is missing, the button says what (for example "👉 Add your house number and street") and jumps to it, instead of doing nothing.
+  - The 6-digit login code submits by itself once it's typed (or pasted from the SMS).
+  - **iPhone:** the app added to the Home Screen keeps its own login, separate from Safari, so customers sign in once more inside the app.
 - **Order tracking like a delivery app.** A live timeline: Order placed → Accepted → Preparing → Ready (or "Ready for pickup") → Rider picked up (our rider / PickMe / Uber) → On the way → Delivered, each with its time. **Push notifications** to the phone for every step. For Uber/PickMe orders the restaurant can add the rider's tracking link ("Track your rider"), and the customer can tap **"Yes, I got it"** when the food arrives.
 - **Review pop-up.** When an order is completed the tracking page (and the next visit to the site, for 3 days) asks "How was it?": 1–5 stars, quick tags (Hot & fresh, Fast, Cold, Late…) and a comment. 5★ reviews get a "Share on Google" button; 1–3★ reviews alert the admin.
 - **My account:** orders with reorder and track, points history and expiry, profile (birthday and anniversary can be set once), saved addresses, favourites.
@@ -124,8 +127,16 @@ POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a r
 - **Printing.** Bluetooth (Chrome on Android), the RawBT app, or the normal print dialog. Prints receipts with points, kitchen tickets, and opens the cash drawer.
 - **Kitchen tickets by section.** Each section gets its own kitchen ticket (KOT) on its own printer: **Pizza** (Pizzas + Detroit Squares), **Subs & Sandwiches**, **Juices & Mojitos**. Sides, drinks and everything else go on the **Sides & Extras** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
 
+### New online orders: ring → accept → print
+- **The POS rings.** A new website/app or table-QR order rings the POS and fills the screen: **"New order received!"** with the customer, phone, address, items, note and total. It keeps ringing every few seconds until someone acts. Several orders waiting show as "3 waiting".
+- **✓ Accept & print.** One tap accepts the order (the customer's tracking page moves to "Accepted"), sends it to the **kitchen screen**, and prints the **kitchen tickets and the receipt** together on that tablet.
+- **"See all / reject"** opens Orders to cancel or change it. **"Remind me in 2 min"** hushes it for 2 minutes. A newer order rings again straight away.
+- **Which device prints.** Each device has a switch in **Orders → "Print accepted online orders on this device"**. It's on by itself on a tablet with a printer set up. Turn it on only on the counter tablet with the printer. If an order is accepted on another device (a phone, the admin laptop), the printer tablet prints it within a few seconds. Each order prints once, even with two tablets on.
+- **"🖨️ Ready to print" bar.** With the RawBT app (or the print dialog), Android only lets the printer open straight after a tap. When an order is accepted elsewhere, or the printer is off, a big **Print #1006** button appears at the bottom: one tap prints it.
+- **Sound.** Browsers block sound until the screen is touched once. After opening the POS or kitchen screen, tap anywhere when the yellow **"Tap anywhere to turn on the new-order ring"** bar shows. Keep the tablet's volume up. The screen stays awake while the POS or kitchen screen is open.
+
 ### Kitchen display & rider app
-- **Kitchen display:** New → In the oven → Ready, with timers and combo items spelled out.
+- **Kitchen display:** New → In the oven → Ready, with timers and combo items spelled out. It rings when an accepted order arrives.
 - **Rider app:** maps link, call button, collect cash, mark delivered.
 
 ### Back-office (admin)
@@ -264,7 +275,8 @@ Text variables added here are kept on every GitHub deploy (`keep_vars` in `wrang
 4. **PayHere:** merchant account → add `hungrybar.lk` as an approved domain → add `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` (secret), `PAYHERE_SANDBOX` (`true` to test, `false` for real money).
 5. **Tablet POS:** Android tablet → Chrome → `hungrybar.lk/pos` → ⋮ → **Add to Home screen** → turn on the 80mm printer → 🖨️ **Connect printer** (or the RawBT app for Bluetooth-Classic printers).
    **Kitchen printers:** turn on every printer, then on the same tablet tap 🖨️ → *Kitchen sections* → set each section to **Its own Bluetooth printer** → **Find printer** and pick that printer. Use **Test** to check which printer is which. Choices are saved on that tablet. After the app is reopened, Chrome may ask you to tap **Reconnect** once per printer. Web Bluetooth only works with **BLE** printers. RawBT can drive just one printer, so with Bluetooth-Classic-only printers keep the sections on *Main receipt printer*.
-6. **Kitchen screen:** any screen → `hungrybar.lk/kitchen` (Kitchen PIN).
+   **New-order ring:** tap the screen once after opening the POS (the yellow bar), keep the volume up, and leave Orders → *Print accepted online orders on this device* ticked on this tablet only.
+6. **Kitchen screen:** any screen → `hungrybar.lk/kitchen` (Kitchen PIN). Tap it once to turn on the ring.
 7. **Table QR codes:** Admin → Delivery & tables → **Print QR cards**.
 8. Do a stock count (Stock → Adjust → Physical count) and check the placeholder numbers above.
 

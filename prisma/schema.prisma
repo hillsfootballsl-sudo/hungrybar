@@ -656,6 +656,7 @@ model Order {
   preparingAt  DateTime?
   readyAt      DateTime?
   pickedUpAt   DateTime?
+  printedAt    DateTime? // receipt + kitchen tickets printed for an accepted online order
   completedAt  DateTime?
   cancelledAt  DateTime?
   cancelReason String?

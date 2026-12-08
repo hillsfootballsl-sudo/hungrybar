@@ -56,6 +56,7 @@ export function toTicket(o: OrderFull) {
     stamps: null as ReceiptStamps | null, // filled in where the receipt needs it (POS sale, admin reprint)
     createdAt: o.createdAt.toISOString(),
     confirmedAt: o.confirmedAt?.toISOString() ?? null,
+    printedAt: o.printedAt?.toISOString() ?? null,
     readyAt: o.readyAt?.toISOString() ?? null,
     pickedUpAt: o.pickedUpAt?.toISOString() ?? null,
     items: o.items.map((i) => ({

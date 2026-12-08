@@ -74,12 +74,15 @@ export function usePrinter(cfg: PrintConfig, toast: (msg: string, bad?: boolean)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stationKey]);
 
+  // true when it printed, false when the printer failed (already shown as a toast)
   const run = useCallback(
-    async (fn: () => Promise<void>) => {
+    async (fn: () => Promise<void>): Promise<boolean> => {
       try {
         await fn();
+        return true;
       } catch (e) {
         toast(`Printer: ${(e as Error).message}`, true);
+        return false;
       }
     },
     [toast],
@@ -104,11 +107,12 @@ export function usePrinter(cfg: PrintConfig, toast: (msg: string, bad?: boolean)
    * everything else (and sections set to "main printer") prints on the receipt printer.
    * If a section's own printer fails, its ticket is printed on the main printer instead.
    */
-  const printKot = useCallback(
-    (t: Ticket) =>
-      run(async () => {
+  const kotJob = useCallback(
+    // extraMain: more tickets for the main printer (the receipt), sent with the main KOT as ONE job,
+    // so RawBT / the print dialog opens once instead of twice
+    async (t: Ticket, extraMain: Op[] = []) => {
         const groups = splitKot(t, kitchen ?? { splitKot: false, mainName: "Kitchen", stations: [] }, cfg.routing ?? NO_ROUTING);
-        if (!groups.length) return;
+        if (!groups.length && !extraMain.length) return;
         const titles = groups.map((g) => g.title);
         const plan = groups.map((g) => {
           const others = groups.length > 1 ? titles.filter((x) => x !== g.title) : [];
@@ -127,8 +131,8 @@ export function usePrinter(cfg: PrintConfig, toast: (msg: string, bad?: boolean)
         const ownRun = Promise.allSettled(own.map((p) => printOps(p.ops, { ...paper, copies: p.g.copies }, p.g.key)));
         const failed: typeof plan = [];
         let mainError: Error | null = null;
-        const onMain = plan.filter((p) => p.mode === "main").flatMap((p) => repeat(p.ops, p.g.copies));
-        if (onMain.length) await printOps(onMain, paper).catch((e: Error) => void (mainError = e));
+        const onMain = [...plan.filter((p) => p.mode === "main").flatMap((p) => repeat(p.ops, p.g.copies)), ...extraMain];
+        if (onMain.length) await printOps(onMain, extraMain.length ? { ...paper, logoWidth: cfg.receipt.logoWidth } : paper).catch((e: Error) => void (mainError = e));
         for (const p of plan.filter((x) => x.mode === "browser")) await printOps(p.ops, { ...paper, copies: p.g.copies }, p.g.key).catch(() => failed.push(p));
         (await ownRun).forEach((r, i) => r.status === "rejected" && failed.push(own[i]));
 
@@ -142,9 +146,18 @@ export function usePrinter(cfg: PrintConfig, toast: (msg: string, bad?: boolean)
           toast(ok ? `${names} printer not reachable: printed on the main printer instead` : `${names} printer not reachable and the main printer failed too`, true);
         }
         if (mainError) throw mainError;
-      }),
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cfg, run, toast],
+    [cfg, toast],
+  );
+  const printKot = useCallback((t: Ticket) => run(() => kotJob(t)), [run, kotJob]);
+  /** Kitchen tickets + the customer receipt in one go (accepted online orders) */
+  const printOrder = useCallback(
+    (t: Ticket) => {
+      const r = receiptOps(t, cfg.receipt, cfg.shop, { pointName: cfg.pointName });
+      return run(() => kotJob(t, Array.from({ length: Math.max(1, cfg.receipt.copies) }, () => r).flat()));
+    },
+    [cfg, run, kotJob],
   );
 
   const connect = useCallback(
@@ -178,6 +191,7 @@ export function usePrinter(cfg: PrintConfig, toast: (msg: string, bad?: boolean)
     state,
     printReceipt,
     printKot,
+    printOrder,
     connect,
     testSlot,
     setMode,

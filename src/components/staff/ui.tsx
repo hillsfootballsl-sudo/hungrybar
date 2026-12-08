@@ -87,6 +87,103 @@ export function beep(times = 2) {
   } catch {}
 }
 
+/** A loud "new order" ring: a bright two-tone bell, three times, plus a buzz on phones/tablets */
+export function ring() {
+  try {
+    audioCtx ??= new AudioContext();
+    const ctx = audioCtx;
+    if (ctx.state === "suspended") void ctx.resume();
+    const t0 = ctx.currentTime + 0.02;
+    const notes = [1318.5, 1046.5, 1318.5, 1046.5, 1318.5, 1046.5]; // E6 / C6
+    notes.forEach((f, i) => {
+      const at = t0 + i * 0.28 + Math.floor(i / 2) * 0.22;
+      for (const [mult, vol] of [[1, 0.5], [2, 0.12]] as const) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.26);
+        o.connect(g).connect(ctx.destination);
+        o.start(at);
+        o.stop(at + 0.27);
+      }
+    });
+  } catch {}
+  try {
+    navigator.vibrate?.([250, 120, 250, 120, 250]);
+  } catch {}
+}
+
+/**
+ * Tablets only play sound after someone has touched the screen. This unlocks it on the first touch
+ * and says whether sound is on, so the screen can ask for a tap.
+ */
+export function useSoundUnlock() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const check = () => setOn(!!audioCtx && audioCtx.state === "running");
+    const unlock = () => {
+      try {
+        audioCtx ??= new AudioContext();
+        void audioCtx.resume().then(check);
+        // a silent blip makes iOS/Android treat audio as started
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        g.gain.value = 0.0001;
+        o.connect(g).connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + 0.01);
+      } catch {}
+    };
+    try {
+      audioCtx ??= new AudioContext();
+    } catch {}
+    check();
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    const t = setInterval(check, 2000);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      clearInterval(t);
+    };
+  }, []);
+  return on;
+}
+
+/** Keep the tablet's screen on while this page is open, so new orders are seen and heard */
+export function useWakeLock() {
+  useEffect(() => {
+    type Lock = { release: () => Promise<void> };
+    let lock: Lock | null = null;
+    const get = async () => {
+      try {
+        const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Lock> } }).wakeLock;
+        if (wl && document.visibilityState === "visible") lock = await wl.request("screen");
+      } catch {}
+    };
+    void get();
+    const vis = () => document.visibilityState === "visible" && void get();
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      document.removeEventListener("visibilitychange", vis);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
+}
+
+/** "Tap to turn on sound" strip for screens that ring */
+export function SoundBanner({ on }: { on: boolean }) {
+  if (on) return null;
+  return (
+    <button className="fixed inset-x-0 top-0 z-[90] flex w-full items-center justify-center gap-2 bg-mustard px-4 py-2.5 text-sm font-extrabold text-char shadow-lg">
+      🔇 Tap anywhere to turn on the new-order ring
+    </button>
+  );
+}
+
 export function useInterval(fn: () => void, ms: number) {
   useEffect(() => {
     fn();
