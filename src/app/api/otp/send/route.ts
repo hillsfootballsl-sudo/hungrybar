@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fail, handle, ok } from "@/lib/api";
 import { db } from "@/lib/db";
-import { normalizePhone, sendSms } from "@/lib/sms";
+import { normalizePhone, sendSms, smsConfig } from "@/lib/sms";
 import { randomInt, sha256Hex } from "@/lib/webcrypto";
 
 export const POST = handle(async (req: Request) => {
@@ -10,10 +10,10 @@ export const POST = handle(async (req: Request) => {
   if (!phone) return fail("Enter a valid Sri Lankan mobile number (07X XXX XXXX)");
   // Test mode: show the code on screen instead of texting it. Never on the live site unless
   // OTP_TEST_MODE="true" is set deliberately (e.g. for a private trial before SMS is set up).
-  const provider = process.env.SMS_PROVIDER || "console";
+  const { provider } = await smsConfig();
   const testMode = provider === "console" && (process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true");
   if (provider === "console" && !testMode) {
-    console.error("Customer sign-in refused: no SMS provider set (SMS_PROVIDER is console). See README → Going live → SMS login codes.");
+    console.error("Customer sign-in refused: no SMS provider connected. Admin → Settings → SMS login.");
     return fail("Sign-in by SMS isn't switched on yet. Please call us to order.", 503);
   }
   const recent = await db.otpCode.findFirst({ where: { phone }, orderBy: { createdAt: "desc" } });

@@ -26,6 +26,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   return (
     <div>
       <PageHeader title="Orders" sub={`${ok.length} orders · ${lkr(ok.reduce((s, o) => s + o.total, 0))} · profit ${lkr(ok.reduce((s, o) => s + o.profit, 0))}`} />
+      {sp.deleted && <p className="mb-3 rounded-xl bg-basil/10 p-3 text-sm font-bold text-basil">Order deleted. Its stock was put back and a note was added to notifications.</p>}
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <a href={qs({ day: addDays(day, -1) })} className="btn-ghost">←</a>
         <input type="date" name="day" defaultValue={day} className="input w-auto" />

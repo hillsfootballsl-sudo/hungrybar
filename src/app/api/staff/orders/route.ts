@@ -14,10 +14,12 @@ export const GET = handle(async (req: Request) => {
     scope === "kitchen"
       ? { status: { in: ["CONFIRMED", "PREPARING", "READY"] as const } }
       : scope === "rider"
-        ? { type: "DELIVERY" as const, channel: { in: ["WEB", "POS"] as ("WEB" | "POS")[] }, status: { in: ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] as const } }
+        ? { type: "DELIVERY" as const, courier: null, channel: { in: ["WEB", "POS"] as ("WEB" | "POS")[] }, status: { in: ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] as const } }
         : scope === "recent"
           ? { createdAt: { gte: since } }
+          : scope === "done"
+            ? { createdAt: { gte: since }, status: { in: ["COMPLETED", "CANCELLED"] as const } }
           : { OR: [{ status: { in: ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] as const } }, { paymentStatus: "UNPAID" as const, status: { not: "CANCELLED" as const }, createdAt: { gte: since } }] };
-  const orders = await db.order.findMany({ where: where as never, include: orderInclude, orderBy: { createdAt: "asc" }, take: 150 });
+  const orders = await db.order.findMany({ where: where as never, include: orderInclude, orderBy: { createdAt: scope === "done" ? "desc" : "asc" }, take: 150 });
   return ok({ orders: orders.map(toTicket), now: new Date().toISOString() });
 });

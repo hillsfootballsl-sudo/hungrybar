@@ -23,6 +23,8 @@ const schema = z.object({
   paymentMethod: z.enum(["CASH", "PAYHERE"]),
   name: z.string().min(1, "Please tell us your name").max(60),
   note: z.string().max(300).nullish(),
+  courier: z.enum(["PICKME", "UBER"]).nullish(),
+  courierPay: z.enum(["RIDER", "BILL"]).nullish(),
 });
 
 export const POST = handle(async (req: Request) => {
@@ -67,6 +69,8 @@ export const POST = handle(async (req: Request) => {
     landmark: body.landmark ?? null,
     lat: body.lat ?? null,
     lng: body.lng ?? null,
+    courier: body.type === "DELIVERY" ? body.courier ?? null : null,
+    courierPay: body.type === "DELIVERY" ? body.courierPay ?? null : null,
     tableId,
     scheduledFor: body.scheduledFor ? when : null,
     promoCode: body.promoCode ?? null,

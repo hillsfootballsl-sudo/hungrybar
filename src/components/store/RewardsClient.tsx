@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { OffersToggle } from "./OffersPush";
-import { StampCard } from "./StampCard";
+import { comebackText, StampCard } from "./StampCard";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark } from "./ui";
 
@@ -30,6 +30,7 @@ export function RewardsClient() {
         </div>
       </div>
 
+      <RewardsWallet />
       <StampCard />
       <div className="mx-auto max-w-xl px-4">
         <OffersToggle className="mt-5" />
@@ -87,7 +88,7 @@ export function RewardsClient() {
       </section>
 
       <section className="mx-auto mt-12 grid grid-cols-1 max-w-5xl gap-4 px-5 text-center font-bold text-basil sm:grid-cols-3">
-        <p>No minimum order. Ever.</p>
+        <p>Points: no minimum order. Ever.</p>
         <p>Works on website, app, takeaway and dine-in (give your number at the counter).</p>
         <p>Points are personal: they follow your phone number.</p>
       </section>
@@ -96,5 +97,46 @@ export function RewardsClient() {
         <p className="mt-1 text-char-500">Add your birthday so it comes with extra cheese (and extra points).</p>
       </section>
     </div>
+  );
+}
+
+/** Points and stamps side by side: every order earns both */
+function RewardsWallet() {
+  const s = useStore();
+  const st = s.stamps?.enabled ? s.stamps : null;
+  if (!s.me) return null;
+  const pts = s.me.points ?? 0;
+  const next = s.catalog.rewards.find((x) => x.points > pts);
+  const claimable = s.catalog.rewards.filter((x) => x.points <= pts).length;
+  const cb = st ? comebackText(st) : null;
+  return (
+    <section className="mx-auto max-w-xl px-4 pt-6">
+      <p className="mb-2 text-center text-sm font-bold uppercase tracking-widest text-char-400">Every order earns both</p>
+      <div className="grid grid-cols-2 gap-3">
+        <a href="#points" className="card block p-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-char-400">{s.config.rewards.pointName}</p>
+          <p className="font-condensed text-4xl text-tomato">{pts.toLocaleString()}</p>
+          <p className="text-xs font-bold text-char-500">{claimable ? `${claimable} ${claimable === 1 ? "reward" : "rewards"} you can claim` : next ? `${(next.points - pts).toLocaleString()} to “${next.name}”` : "Keep stacking"}</p>
+        </a>
+        {st ? (
+          <a href="#stamps" className="card block p-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-char-400">Stamps</p>
+            <p className="font-condensed text-4xl text-tomato">
+              {st.progress}
+              <span className="text-2xl text-char-300">/{st.perCard}</span>
+            </p>
+            <p className="text-xs font-bold text-char-500">{st.vouchers.length ? `🎁 ${st.vouchers.length} free ${st.vouchers.length === 1 ? "item" : "items"} ready` : st.nextReward ? `${st.perCard - st.progress} to ${st.nextReward}` : ""}</p>
+          </a>
+        ) : (
+          <div className="card p-4 text-sm text-char-500">Stamp card coming soon</div>
+        )}
+      </div>
+      {cb && st?.comeback?.availableNow && (
+        <a href="#stamps" className="mt-3 block rounded-2xl bg-mustard p-3 text-char shadow">
+          <span className="block font-extrabold">{cb.title}</span>
+          <span className="block text-sm text-char/80">{cb.sub}</span>
+        </a>
+      )}
+    </section>
   );
 }

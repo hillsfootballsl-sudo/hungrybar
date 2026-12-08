@@ -3,6 +3,7 @@ import { StampSettingsForm } from "@/components/admin/StampSettingsForm";
 import { Badge, Card, lkr, PageHeader, Stat, Table } from "@/components/admin/ui";
 import { adjustPoints, adjustStamps, saveCustomer, saveReward } from "@/lib/actions/admin";
 import { db } from "@/lib/db";
+import { loyaltyEcon, loyaltyHealth } from "@/lib/loyalty";
 import { getSetting, getStampSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/time";
 
@@ -27,6 +28,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
     db.stampVoucher.count({ where: { status: "USED", usedAt: { gte: month } } }),
     db.stampVoucher.count({ where: { status: "AVAILABLE", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
   ]);
+  const [econ, health] = await Promise.all([loyaltyEcon(stampCfg, cfg), loyaltyHealth(30)]);
   const productChoices = products.map((p) => ({ id: p.id, name: p.name, variants: p.variants.map((v) => ({ id: v.id, name: v.size?.name ?? v.name })) }));
   const variantOpts = [{ value: "", label: "— default size —" }, ...products.flatMap((p) => p.variants.map((v) => ({ value: v.id, label: `${p.name} · ${v.size?.name ?? v.name}` })))];
   const productOpts = products.map((p) => ({ value: p.id, label: p.name }));
@@ -55,8 +57,28 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         <Stat label="Free items used · 30 days" value={freeUsed.toLocaleString()} />
         <Stat label="Free items waiting" value={freeWaiting.toLocaleString()} sub="earned, not used yet" />
       </div>
+      <Card title="Rewards health · last 30 days (points + stamp card together)" className="mb-4">
+        <div className="grid gap-3 text-sm md:grid-cols-4">
+          <div><p className="label">Members spent</p><p className="text-xl font-bold">{lkr(health.memberSales)}</p><p className="text-xs text-char-400">{health.memberOrders} orders</p></div>
+          <div>
+            <p className="label">Rewards cost you</p>
+            <p className={`text-xl font-bold ${health.pct > 15 ? "text-tomato" : health.pct > 10 ? "text-orange-600" : "text-basil"}`}>{lkr(health.total)} · {health.pct.toFixed(1)}%</p>
+            <p className="text-xs text-char-400">{health.pct > 15 ? "High: lower the comeback % or raise points needed" : health.pct > 10 ? "OK, keep an eye on it" : "Healthy (aim under 10%)"}</p>
+          </div>
+          <div>
+            <p className="label">Made of</p>
+            <p className="text-xs">Comeback discounts {lkr(health.given.comeback)}</p>
+            <p className="text-xs">{health.given.stampItems.n} stamp free items {lkr(health.given.stampItems.cost)} (at cost)</p>
+            <p className="text-xs">{health.given.pointsItems.n} points rewards {lkr(health.given.pointsItems.cost)} (at cost)</p>
+          </div>
+          <div><p className="label">Profit from members, after rewards</p><p className={`text-xl font-bold ${health.memberProfit < 0 ? "text-tomato" : ""}`}>{lkr(health.memberProfit)}</p></div>
+        </div>
+        <p className="mt-3 text-xs text-char-400">
+          How the two schemes work together: every order earns points (Rs {cfg.rupeesPerPoint} = 1 point, on what the customer actually pays) and one stamp a day. Free items from either scheme count at food cost and are already inside each order&apos;s profit. Discounts never stack with a promo code and stop at the profit floor.
+        </p>
+      </Card>
       <Card title={`Stamp card · ${stampCfg.perCard} visits = 1 free item`} className="mb-4">
-        <StampSettingsForm initial={stampCfg} products={productChoices} />
+        <StampSettingsForm initial={stampCfg} products={productChoices} econ={econ} />
       </Card>
 
       <Card title="Rewards menu — what points can buy" className="mb-4" actions={<FormDialog trigger="+ Reward" triggerClass="btn-ghost btn-sm" title="New reward" action={saveReward} initial={{ points: 500, sortOrder: 10, active: true, productId: productOpts[0]?.value, variantId: "" }} fields={rewardFields} />}>

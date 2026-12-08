@@ -14,10 +14,12 @@ export const GET = handle(async () => {
   if (!c) return ok({ customer: null, rewards, stamps: await stampState(null) });
   await celebrationBonuses(c.id, rewards).catch(() => 0);
   const points = await balance(db, c.id);
-  const [history, expiring, stamps] = await Promise.all([
+  const [history, expiring, stamps, toRate] = await Promise.all([
     db.pointsTxn.findMany({ where: { customerId: c.id }, orderBy: { createdAt: "desc" }, take: 40, select: { id: true, change: true, reason: true, note: true, createdAt: true, expiresAt: true } }),
     db.pointsTxn.findFirst({ where: { customerId: c.id, remaining: { gt: 0 }, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: "asc" }, select: { remaining: true, expiresAt: true } }),
     stampState(c.id),
+    // the latest completed order from the last 3 days that hasn't been rated yet (for the "How was it?" pop-up)
+    db.order.findFirst({ where: { customerId: c.id, status: "COMPLETED", completedAt: { gte: new Date(Date.now() - 3 * 86400000) }, review: null }, orderBy: { completedAt: "desc" }, select: { id: true, number: true, completedAt: true, items: { select: { name: true }, take: 3, orderBy: { sortOrder: "asc" } } } }),
   ]);
   return ok({
     customer: { id: c.id, phone: c.phone, name: c.name, email: c.email, birthday: c.birthday, anniversary: c.anniversary, addresses: c.addresses, favourites: c.favourites, points, totalOrders: c.totalOrders, createdAt: c.createdAt },
@@ -25,6 +27,7 @@ export const GET = handle(async () => {
     expiring,
     rewards,
     stamps,
+    toRate: toRate ? { id: toRate.id, code: String(1000 + toRate.number), items: toRate.items.map((i) => i.name) } : null,
   });
 });
 

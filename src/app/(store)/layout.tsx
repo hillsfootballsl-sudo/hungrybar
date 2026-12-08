@@ -6,6 +6,7 @@ import { InstallBanner } from "@/components/store/Install";
 import { LocationModal } from "@/components/store/LocationModal";
 import { LoginSheet } from "@/components/store/LoginSheet";
 import { OffersPrompt } from "@/components/store/OffersPush";
+import { RatePrompt } from "@/components/store/Review";
 import { StoreProvider } from "@/components/store/StoreProvider";
 import { loadCatalog } from "@/lib/catalog";
 import { db } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <ComboModal />
       <InstallBanner />
       <OffersPrompt />
+      <RatePrompt />
       <Toast />
     </StoreProvider>
   );

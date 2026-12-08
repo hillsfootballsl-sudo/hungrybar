@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveSettings } from "@/lib/actions/admin";
+import { type Econ, worstCase } from "@/lib/loyaltyCalc";
 import type { StampSettings } from "@/lib/settings";
 
 export interface ProductChoice {
@@ -11,7 +12,9 @@ export interface ProductChoice {
   variants: { id: string; name: string }[];
 }
 
-export function StampSettingsForm({ initial, products }: { initial: StampSettings; products: ProductChoice[] }) {
+const rs = (n: number) => `Rs. ${Math.round(n).toLocaleString("en-US")}`;
+
+export function StampSettingsForm({ initial, products, econ }: { initial: StampSettings; products: ProductChoice[]; econ: Econ }) {
   const [v, setV] = useState(initial);
   const [saved, setSaved] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -29,6 +32,8 @@ export function StampSettingsForm({ initial, products }: { initial: StampSetting
     const autoLabel = !v.levels[i].label || v.levels[i].label === `Free ${old?.name ?? ""}`;
     setLevel(i, { productId, variantId: p?.variants[0]?.id ?? null, ...(autoLabel && p ? { label: `Free ${p.name}` } : {}) });
   };
+  const [bill, setBill] = useState(Math.max(initial.minSpend, 1500));
+  const wc = worstCase(v, econ, bill);
   const save = () =>
     start(async () => {
       const r = await saveSettings("stamps", v);
@@ -75,6 +80,59 @@ export function StampSettingsForm({ initial, products }: { initial: StampSetting
             <option value="stay">keep giving the last level&apos;s item</option>
           </select>
         </label>
+      </div>
+
+      <div className="rounded-xl border border-basil/30 bg-basil/5 p-3">
+        <label className="flex items-center gap-2 font-bold">
+          <input type="checkbox" className="h-4 w-4 accent-tomato" checked={v.comebackEnabled} onChange={(e) => up({ comebackEnabled: e.target.checked })} />
+          Comeback offer: % off when they come back for their next stamp in time
+        </label>
+        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          <label>
+            <span className="label">Come back within (days)</span>
+            <input className="input" type="number" min={1} max={60} value={v.comebackDays} onChange={(e) => up({ comebackDays: Number(e.target.value) })} disabled={!v.comebackEnabled} />
+          </label>
+          <label>
+            <span className="label">Discount (%)</span>
+            <input className="input" type="number" min={1} max={50} value={v.comebackPercent} onChange={(e) => up({ comebackPercent: Number(e.target.value) })} disabled={!v.comebackEnabled} />
+          </label>
+          <label>
+            <span className="label">At most (Rs per order)</span>
+            <input className="input" type="number" min={0} step={50} value={v.comebackMax} onChange={(e) => up({ comebackMax: Number(e.target.value) })} disabled={!v.comebackEnabled} />
+          </label>
+        </div>
+        <p className="mt-2 text-xs text-char-500">
+          After each stamp the customer has {v.comebackDays} days to come back. If they do, that visit gets {v.comebackPercent}% off (up to {rs(v.comebackMax)}) and the next stamp. Miss it and the next visit is just stamped as normal. It never stacks with a promo code (the bigger one is used) and needs the smallest bill above.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-char-100 p-3">
+        <p className="font-bold">Never at a loss</p>
+        <label className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          Discounts are cut so every order keeps at least
+          <input className="input w-20 py-1" type="number" min={0} max={80} value={v.profitFloor} onChange={(e) => up({ profitFloor: Number(e.target.value) })} />
+          % profit after food, packaging, royalty and charity.
+        </label>
+        <div className="mt-3 rounded-lg bg-char-50 p-3 text-sm">
+          <p className="font-bold">
+            Worst case: a regular who comes back every {v.comebackDays} days and spends
+            <input className="input mx-2 inline-block w-28 py-1" type="number" min={100} step={100} value={bill} onChange={(e) => setBill(Number(e.target.value) || 0)} aria-label="Bill per visit" />
+            each visit
+          </p>
+          <ul className="mt-2 space-y-1">
+            <li>Spends {rs(wc.spendPerCard)} over one card of {v.perCard} visits</li>
+            <li>Comeback discounts: {rs(wc.discounts)}</li>
+            {wc.freeItem && <li>Free item: {wc.freeItem.label} (menu {rs(wc.freeItem.price)}, costs you {rs(wc.freeItem.cost)})</li>}
+            <li>Points from those visits buy up to {rs(wc.points.value)} of food (costs you {rs(wc.points.cost)})</li>
+          </ul>
+          <p className="mt-2">
+            They get back <b>{wc.givePct}%</b> at menu prices. It really costs you <b>{wc.costPct}%</b> of what they spend.{" "}
+            <span className={`font-bold ${wc.profitPct >= 15 ? "text-basil" : wc.profitPct >= 0 ? "text-orange-600" : "text-tomato"}`}>
+              Profit left on this customer: {wc.profitPct}% {wc.profitPct >= 15 ? "✓" : wc.profitPct >= 0 ? "(thin)" : "— LOSS, lower the discount or raise the smallest bill"}
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-char-400">Uses your real costs from the last 30 days (food etc. ≈ {Math.round(econ.costPct * 100)}% of menu prices) and the most generous points reward.</p>
+        </div>
       </div>
 
       <div>

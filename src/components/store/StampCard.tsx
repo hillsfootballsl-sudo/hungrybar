@@ -7,6 +7,48 @@ import { useStore } from "./StoreProvider";
 import { Icon } from "./ui";
 
 const short = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Colombo" });
+const dayName = (key: string) => new Date(`${key}T12:00:00+05:30`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Colombo" });
+/** Whole days from today (Colombo) to a YYYY-MM-DD date */
+export function daysUntil(key: string) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+  return Math.round((Date.parse(`${key}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+}
+
+/** One line about the comeback discount, for whichever state the customer is in */
+export function comebackText(st: StampState): { title: string; sub: string; hot: boolean } | null {
+  const c = st.comeback;
+  const rule = st.comebackRule;
+  if (!rule) return null;
+  const cap = rule.max > 0 ? ` (up to Rs. ${rule.max.toLocaleString()})` : "";
+  const min = st.minSpend > 0 ? ` on a bill from Rs. ${st.minSpend.toLocaleString()}` : "";
+  if (!c) {
+    if (st.progress === 0 && st.cards === 0) return { title: `Come back within ${rule.days} days, get ${rule.percent}% off`, sub: `After each stamp you have ${rule.days} days to get your next one with ${rule.percent}% off${cap}.`, hot: false };
+    return { title: `Your next stamp starts a new ${rule.days}-day offer`, sub: `Visit again soon: after it you'll have ${rule.days} days to get ${rule.percent}% off the visit after.`, hot: false };
+  }
+  const left = daysUntil(c.until);
+  if (c.availableNow)
+    return {
+      title: `⚡ ${c.percent}% off your next stamp`,
+      sub: `${left <= 0 ? "Last day today!" : left === 1 ? "Ends tomorrow" : `${left} days left`}: order or visit by ${dayName(c.until)}${min} and save ${c.percent}%${cap}. Taken off automatically.`,
+      hot: true,
+    };
+  if (st.stampedToday) return { title: `Next visit: ${c.percent}% off`, sub: `Come back by ${dayName(c.until)}${min} and save ${c.percent}%${cap}.`, hot: false };
+  return { title: `✓ ${c.percent}% comeback discount used today`, sub: `It's on today's order. Your stamp lands when it's done.`, hot: false };
+}
+
+function ComebackBanner({ st }: { st: StampState }) {
+  const t = comebackText(st);
+  if (!t) return null;
+  return (
+    <div className={`relative mt-3 flex items-start gap-3 rounded-2xl p-3 text-left ${t.hot ? "bg-mustard text-char" : "bg-char/25 text-white"}`}>
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-condensed text-lg ${t.hot ? "bg-char text-mustard" : "bg-white/15"}`}>%</span>
+      <span className="min-w-0">
+        <span className="block font-extrabold leading-tight">{t.title}</span>
+        <span className={`block text-sm ${t.hot ? "text-char/80" : "text-white/80"}`}>{t.sub}</span>
+      </span>
+    </div>
+  );
+}
 
 /** The card itself: circles that fill with a stamp of the logo */
 export function StampGrid({ st, compact }: { st: StampState; compact?: boolean }) {
@@ -99,6 +141,7 @@ export function StampCard() {
           )}
           {s.me && <p className="mt-0.5 text-sm text-white/80">{st.stampedToday ? "✓ You've been stamped today. See you next time!" : "Order or visit today to get your next stamp."}</p>}
         </div>
+        {s.me && <ComebackBanner st={st} />}
       </div>
 
       {!s.me && (
@@ -166,6 +209,11 @@ export function StampCard() {
       <ul className="mt-5 space-y-1.5 text-sm text-char-600">
         <li>• One stamp for each day you order: dine-in, takeaway or delivery{st.minSpend > 0 ? ` (bills from Rs. ${st.minSpend.toLocaleString()})` : ""}.</li>
         <li>• {st.perCard} stamps fill a card and unlock a free item. Use it online or at the counter.</li>
+        {st.comebackRule && (
+          <li>
+            • Come back within {st.comebackRule.days} days of a stamp and that visit is {st.comebackRule.percent}% off{st.comebackRule.max > 0 ? ` (up to Rs. ${st.comebackRule.max.toLocaleString()})` : ""}. Miss it and you still get the stamp, just without the discount. It doesn&apos;t add to coupon codes: you get whichever saves more.
+          </li>
+        )}
         <li>
           • You earn {s.config.rewards.pointName} as well. <Link href="#points" className="font-bold underline">See points</Link>
         </li>
@@ -190,6 +238,11 @@ export function StampMini() {
           {st.progress}/{st.perCard} stamps
         </p>
         <p className="text-sm text-white/85">{st.vouchers.length ? `🎁 ${st.vouchers.length} free ${st.vouchers.length === 1 ? "item" : "items"} to use` : st.nextReward ? `Next: ${st.nextReward}` : ""}</p>
+        {st.comeback?.availableNow && (
+          <p className="mt-1 inline-block rounded-full bg-mustard px-2 py-0.5 text-xs font-extrabold text-char">
+            ⚡ {st.comeback.percent}% off till {dayName(st.comeback.until)}
+          </p>
+        )}
       </div>
     </Link>
   );

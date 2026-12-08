@@ -1,3 +1,4 @@
+import { CourierSettingsForm } from "@/components/admin/CourierSettingsForm";
 import { ActionButton, FormDialog } from "@/components/admin/FormDialog";
 import { PrintButton } from "@/components/admin/PrintButton";
 import { QrImage } from "@/components/admin/QrImage";
@@ -5,16 +6,24 @@ import { Card, lkr, PageHeader, Table } from "@/components/admin/ui";
 import { rotateTableToken, saveTable, saveZone } from "@/lib/actions/admin";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/env";
+import { getSetting } from "@/lib/settings";
 
 export const metadata = { title: "Delivery & tables" };
 
 export default async function Delivery() {
-  const [zones, tables] = await Promise.all([db.deliveryZone.findMany({ orderBy: { sortOrder: "asc" } }), db.diningTable.findMany({ orderBy: { label: "asc" } })]);
+  const [zones, tables, delivery, shop, courierStats] = await Promise.all([
+    db.deliveryZone.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.diningTable.findMany({ orderBy: { label: "asc" } }),
+    getSetting("delivery"),
+    getSetting("shop"),
+    db.order.aggregate({ where: { courier: { not: null }, courierPay: "BILL", courierCost: { not: null }, status: { not: "CANCELLED" }, createdAt: { gte: new Date(Date.now() - 30 * 86400000) } }, _sum: { courierFee: true, courierCost: true }, _count: true }),
+  ]);
   const site = siteUrl();
   const zoneFields = [
     { name: "name", label: "Area", type: "text" as const },
     { name: "fee", label: "Delivery fee (Rs)", type: "number" as const, half: true, hint: "0 = free" },
     { name: "etaMinutes", label: "Typical time (min)", type: "number" as const, half: true },
+    { name: "km", label: "Road distance from the shop (km)", type: "number" as const, half: true, step: "0.1", hint: "Prices Uber/PickMe when the customer doesn't pin their location" },
     { name: "sortOrder", label: "Order", type: "number" as const, half: true },
     { name: "active", label: "Delivering here", type: "checkbox" as const, half: true },
   ];
@@ -26,14 +35,24 @@ export default async function Delivery() {
   return (
     <div>
       <PageHeader title="Delivery & tables" />
+      <Card title="Uber / PickMe Flash delivery (we book the rider)" className="mb-4">
+        {courierStats._count > 0 && (
+          <p className="mb-3 rounded-xl bg-cream-100 p-3 text-sm">
+            Last 30 days, delivery added to the bill: charged <b>{lkr(courierStats._sum.courierFee ?? 0)}</b>, paid riders <b>{lkr(courierStats._sum.courierCost ?? 0)}</b> on {courierStats._count} orders
+            {(courierStats._sum.courierCost ?? 0) > (courierStats._sum.courierFee ?? 0) ? " — raise the rates or the safety margin" : " ✓"}
+          </p>
+        )}
+        <CourierSettingsForm initial={delivery} shop={shop} />
+      </Card>
       <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr]">
         <Card title="Delivery areas" actions={<FormDialog trigger="+ Area" triggerClass="btn-ghost btn-sm" title="New delivery area" action={saveZone} initial={{ fee: 0, etaMinutes: 40, sortOrder: 50, active: true }} fields={zoneFields} />}>
-          <Table head={["Area", "Fee", "ETA", ""]}>
+          <Table head={["Area", "Fee", "ETA", "Km", ""]}>
             {zones.map((z) => (
               <tr key={z.id} className={z.active ? "" : "opacity-40"}>
                 <td className="font-bold">{z.name}</td>
                 <td>{z.fee ? lkr(z.fee) : "FREE"}</td>
                 <td>{z.etaMinutes} min</td>
+                <td>{z.km ?? <span className="text-tomato" title="Set the distance so Uber/PickMe can be priced without a pin">–</span>}</td>
                 <td><FormDialog trigger="Edit" triggerClass="btn-ghost btn-sm" title={`Edit ${z.name}`} action={saveZone} initial={z} fields={zoneFields} /></td>
               </tr>
             ))}

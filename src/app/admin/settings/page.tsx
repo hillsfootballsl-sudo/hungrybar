@@ -1,23 +1,27 @@
 import { SettingsForm } from "@/components/admin/SettingsForm";
-import { SmsTest } from "@/components/admin/SmsTest";
+import { SmsSetup } from "@/components/admin/SmsSetup";
 import { PageHeader } from "@/components/admin/ui";
 import { db } from "@/lib/db";
 import { siteUrl, vapidKeys } from "@/lib/env";
-import { getAllSettings } from "@/lib/settings";
+import { getAllSettings, getSetting } from "@/lib/settings";
+import { smsConfig } from "@/lib/sms";
 
 export const metadata = { title: "Settings" };
 
 export default async function Settings() {
-  const [s, packaging] = await Promise.all([
+  const [s, packaging, sms, saved] = await Promise.all([
     getAllSettings(),
     db.ingredient.findMany({ where: { isPackaging: true, active: true }, select: { id: true, name: true } }),
+    smsConfig(),
+    getSetting("sms"),
   ]);
+  const testMode = process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true";
   const integrations = [
     [
       "SMS (customer login codes + alerts)",
-      process.env.SMS_PROVIDER && process.env.SMS_PROVIDER !== "console"
-        ? `✅ ${process.env.SMS_PROVIDER}`
-        : process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true"
+      sms.provider !== "console"
+        ? `✅ ${sms.provider === "notifylk" ? "notify.lk" : "text.lk"}`
+        : testMode
           ? "🧪 Test mode — codes shown on screen"
           : "❌ Not connected — customers can't log in",
     ],
@@ -37,9 +41,18 @@ export default async function Settings() {
             <li key={k} className="flex justify-between border-b border-char-50 py-1"><span>{k}</span><span className="font-bold">{v}</span></li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-char-400">These are set as environment variables on the hosting (see README → Going live).</p>
-        <SmsTest />
+        <p className="mt-2 text-xs text-char-400">Card payments and notifications are set as variables on the hosting (see README → Going live). SMS can be connected below.</p>
       </section>
+      <SmsSetup
+        initial={{
+          provider: sms.provider,
+          userId: sms.source === "env" ? "" : saved.userId,
+          senderId: sms.source === "env" ? "" : saved.senderId,
+          keyHint: saved.apiKey ? `••••${saved.apiKey.slice(-4)}` : null,
+          source: sms.source,
+          testMode,
+        }}
+      />
     </div>
   );
 }

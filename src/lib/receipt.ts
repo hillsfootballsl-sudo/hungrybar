@@ -34,6 +34,9 @@ export interface PrintOrder {
   discountNote?: string | null;
   deliveryFee: number;
   total: number;
+  courier?: string | null; // PICKME | UBER
+  courierPay?: string | null; // RIDER | BILL
+  courierFee?: number;
   paymentMethod: string;
   paymentStatus: string;
   amountTendered?: number | null;
@@ -99,8 +102,11 @@ export function receiptOps(o: PrintOrder, tpl: ReceiptTemplate, shop: ShopSettin
   ops.push({ t: "rule" });
   ops.push({ t: "cols", left: "Subtotal", right: amt(o.subtotal) });
   if (o.discount) ops.push({ t: "cols", left: ascii(o.discountNote || "Discount"), right: `-${amt(o.discount)}` });
-  if (o.type === "DELIVERY" && o.channel !== "UBER" && o.channel !== "PICKME") ops.push({ t: "cols", left: "Delivery", right: o.deliveryFee ? amt(o.deliveryFee) : "FREE" });
+  const courier = o.courier === "PICKME" ? "PickMe Flash" : o.courier === "UBER" ? "Uber" : null;
+  if (o.type === "DELIVERY" && courier && o.courierPay === "RIDER") ops.push({ t: "cols", left: `Delivery (${courier})`, right: "pay rider" });
+  else if (o.type === "DELIVERY" && o.channel !== "UBER" && o.channel !== "PICKME") ops.push({ t: "cols", left: courier ? `Delivery (${courier})` : "Delivery", right: o.deliveryFee ? amt(o.deliveryFee) : "FREE" });
   ops.push({ t: "cols", left: "TOTAL (LKR)", right: amt(o.total), bold: true, size: tpl.largeTotal ? 2 : 1 });
+  if (courier && o.courierPay === "RIDER" && o.courierFee) ops.push({ t: "text", text: ascii(`+ about Rs. ${Math.round(o.courierFee)} to the ${courier} rider in cash`) });
   ops.push({ t: "rule" });
   ops.push({ t: "cols", left: `Payment: ${PAY[o.paymentMethod] ?? o.paymentMethod}`, right: o.paymentStatus === "PAID" ? "PAID" : "UNPAID", bold: true });
   if (o.amountTendered != null) {

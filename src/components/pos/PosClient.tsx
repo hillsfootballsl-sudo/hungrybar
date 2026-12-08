@@ -19,7 +19,10 @@ import { QrScan } from "./QrScan";
 import { ShiftModal, type ShiftSummary } from "./ShiftModal";
 
 type Mode = "TAKEAWAY" | "DINE_IN" | "DELIVERY" | "UBER" | "PICKME";
-type Quote = { subtotal: number; promoDiscount: number; promoError?: string; manualDiscount: number; discount: number; deliveryFee: number; total: number; pointsNeeded: number; pointsBalance: number | null; pointsEarnable: number; error?: string };
+type Quote = {
+  subtotal: number; promoDiscount: number; promoError?: string; manualDiscount: number; discount: number; deliveryFee: number; total: number; pointsNeeded: number; pointsBalance: number | null; pointsEarnable: number; error?: string;
+  comebackDiscount?: number; comeback?: { percent: number; until: string; availableNow: boolean; applied: boolean; why: string | null; needed: number } | null; stampEarnable?: boolean;
+};
 type Cust = { id: string; name: string | null; phone: string; points: number; totalOrders: number; birthday?: string | null; stamps?: StampState } | null;
 
 const MODES: { id: Mode; label: string; icon: string }[] = [
@@ -264,6 +267,7 @@ export function PosClient({
               <span>
                 🎟️ <b>{cust.stamps.progress}/{cust.stamps.perCard}</b> stamps{cust.stamps.levels.length > 1 ? ` · L${cust.stamps.level}` : ""}
                 <span className="text-xs text-char-400">{cust.stamps.stampedToday ? " · stamped today ✓" : mode === "UBER" || mode === "PICKME" ? "" : " · +1 stamp with this sale"}</span>
+                {cust.stamps.comeback?.availableNow && mode !== "UBER" && mode !== "PICKME" && <span className="ml-1 rounded bg-basil px-1.5 py-0.5 text-[11px] font-bold text-white">{cust.stamps.comeback.percent}% comeback</span>}
               </span>
               <span className="flex gap-0.5" aria-hidden>
                 {Array.from({ length: cust.stamps.perCard }, (_, i) => (
@@ -336,7 +340,9 @@ export function PosClient({
         {quote?.error && <p className="mb-1 text-xs font-bold text-tomato">{quote.error}</p>}
         <div className="space-y-0.5">
           <div className="flex justify-between"><span>Subtotal</span><span>{money(quote?.subtotal ?? priced.reduce((s, p) => s + p.lineTotal, 0))}</span></div>
-          {!!quote?.discount && <div className="flex justify-between text-basil"><span>Discounts</span><span>−{money(quote.discount)}</span></div>}
+          {!!quote?.comebackDiscount && <div className="flex justify-between text-basil"><span>🎟️ Comeback {quote.comeback?.percent}% (stamp card)</span><span>−{money(quote.comebackDiscount)}</span></div>}
+          {!!quote && quote.discount - (quote.comebackDiscount ?? 0) > 0 && <div className="flex justify-between text-basil"><span>Discounts</span><span>−{money(quote.discount - (quote.comebackDiscount ?? 0))}</span></div>}
+          {quote?.comeback && !quote.comeback.applied && quote.comeback.why === "min" && quote.comeback.availableNow && <p className="text-xs font-bold text-basil">🎟️ {money(quote.comeback.needed)} more for {quote.comeback.percent}% comeback off + a stamp</p>}
           {!!quote?.deliveryFee && <div className="flex justify-between"><span>Delivery</span><span>{money(quote.deliveryFee)}</span></div>}
           {!!quote?.pointsNeeded && <div className="flex justify-between text-basil"><span>Points used</span><span>{quote.pointsNeeded.toLocaleString()} pts</span></div>}
         </div>

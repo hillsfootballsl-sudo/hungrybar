@@ -13,11 +13,12 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const o = await db.order.findUnique({ where: { id }, include: orderInclude });
   if (!o) notFound();
-  const [moves, settings, routing, stamps] = await Promise.all([
+  const [moves, settings, routing, stamps, review] = await Promise.all([
     db.stockMovement.findMany({ where: { orderId: id }, include: { ingredient: { select: { name: true, unit: true } } }, orderBy: { createdAt: "asc" } }),
     getAllSettings(),
     loadKotRouting(),
     receiptStamps(o.customerId, o.id),
+    db.review.findUnique({ where: { orderId: id } }),
   ]);
   const sectors: Record<string, number> = { FOOD: o.foodCost, PACKAGING: o.packagingCost, ROYALTY: o.royalty, CHARITY: o.charity, DELIVERY: o.deliveryFee, PLATFORM: o.platformFee, PROFIT: o.profit };
   return (
@@ -56,7 +57,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <dl className="mt-3 space-y-1 border-t border-char-100 pt-3 text-sm">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{lkr(o.subtotal)}</dd></div>
               {o.discount > 0 && <div className="flex justify-between text-basil"><dt>Discount ({o.discountNote})</dt><dd>−{lkr(o.discount)}</dd></div>}
-              {o.deliveryFee > 0 && <div className="flex justify-between"><dt>Delivery ({o.zone?.name})</dt><dd>{lkr(o.deliveryFee)}</dd></div>}
+              {o.deliveryFee > 0 && <div className="flex justify-between"><dt>Delivery ({o.courier ? (o.courier === "PICKME" ? "PickMe Flash" : "Uber") : o.zone?.name})</dt><dd>{lkr(o.deliveryFee)}</dd></div>}
+              {o.courierPay === "RIDER" && <div className="flex justify-between text-char-500"><dt>Delivery paid to the {o.courier === "PICKME" ? "PickMe" : "Uber"} rider by the customer</dt><dd>≈ {lkr(o.courierFee)}</dd></div>}
               <div className="flex justify-between text-lg font-bold"><dt>Total</dt><dd>{lkr(o.total)}</dd></div>
               {o.amountTendered != null && <div className="flex justify-between text-char-500"><dt>Cash received / change</dt><dd>{lkr(o.amountTendered)} / {lkr(o.changeGiven ?? 0)}</dd></div>}
             </dl>
@@ -85,6 +87,32 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               {SECTORS.map((s) => (
                 <li key={s.key} className="flex justify-between"><span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />{s.label}</span><b>{lkr(sectors[s.key])}</b></li>
               ))}
+            </ul>
+          </Card>
+          {review && (
+            <Card title="Customer's rating">
+              <p className="text-2xl text-mustard">{"★".repeat(review.rating)}<span className="text-char-100">{"★".repeat(5 - review.rating)}</span></p>
+              {review.tags.length > 0 && <p className="mt-1 text-sm">{review.tags.join(" · ")}</p>}
+              {review.comment && <p className="mt-2 rounded bg-cream-100 p-2 text-sm">“{review.comment}”</p>}
+            </Card>
+          )}
+          <Card title="Timeline">
+            <ul className="space-y-1 text-sm">
+              {(
+                [
+                  ["Placed", o.createdAt],
+                  ["Accepted", o.confirmedAt],
+                  ["Preparing", o.preparingAt],
+                  ["Ready", o.readyAt],
+                  ["Rider picked up", o.pickedUpAt],
+                  [o.type === "DELIVERY" ? "Delivered" : "Completed", o.completedAt],
+                  ["Cancelled", o.cancelledAt],
+                ] as const
+              )
+                .filter(([, d]) => d)
+                .map(([k, d]) => (
+                  <li key={k} className="flex justify-between"><span>{k}</span><b>{fmtDateTime(d!)}</b></li>
+                ))}
             </ul>
           </Card>
           <Card title="Customer">

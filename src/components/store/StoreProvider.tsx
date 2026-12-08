@@ -79,6 +79,7 @@ interface Store {
   // account
   me: Me | null | undefined;
   stamps: StampState | null;
+  toRate: { id: string; code: string; items: string[] } | null;
   refreshMe: () => Promise<void>;
   logout: () => Promise<void>;
   favourites: string[];
@@ -110,6 +111,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [stamps, setStamps] = useState<StampState | null>(null);
+  const [toRate, setToRate] = useState<Store["toRate"]>(null);
   const [localFavs, setLocalFavs] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -138,6 +140,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
     const r = await fetch("/api/me").then((x) => x.json()).catch(() => ({ customer: null }));
     setMe(r.customer ?? null);
     if (r.stamps) setStamps(r.stamps);
+    setToRate(r.toRate ?? null);
   }, []);
   useEffect(() => {
     void refreshMe();
@@ -193,6 +196,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
     zone,
     me,
     stamps,
+    toRate,
     refreshMe,
     logout,
     favourites,

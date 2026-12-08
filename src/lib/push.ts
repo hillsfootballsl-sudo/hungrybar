@@ -40,11 +40,16 @@ export async function notifyStamp(e: StampEvent, cardName: string) {
 
 export async function notifyOrder(orderId: string) {
   if (!vapidKeys()) return;
-  const o = await db.order.findUnique({ where: { id: orderId }, select: { id: true, number: true, status: true, customerId: true, type: true } });
+  const o = await db.order.findUnique({ where: { id: orderId }, select: { id: true, number: true, status: true, customerId: true, type: true, courier: true } });
   if (!o) return;
-  const msg = MESSAGES[o.status];
+  let msg = MESSAGES[o.status];
   if (!msg) return;
-  if (o.status === "READY" && o.type === "DELIVERY") return; // "on the way" follows
+  if (o.status === "READY" && o.type === "DELIVERY") return; // "rider picked up" follows
+  const rider = o.courier === "PICKME" ? "PickMe Flash" : o.courier === "UBER" ? "Uber" : null;
+  if (o.status === "READY" && o.type === "TAKEAWAY") msg = ["Ready to pick up 🛍️", "Your order is boxed and hot. Come and collect it at the counter."];
+  if (o.status === "OUT_FOR_DELIVERY" && rider) msg = ["Rider picked up 🛵", `Your ${rider} rider has your order and is on the way.`];
+  if (o.status === "COMPLETED") msg = ["Enjoy! 🍕 How was it?", "Tap to rate your order. It takes 5 seconds."];
   const subs = await db.pushSubscription.findMany({ where: { OR: [{ orderIds: { has: o.id } }, ...(o.customerId ? [{ customerId: o.customerId }] : [])] } });
-  await Promise.all(subs.map((s) => sendPush(s, { title: `${msg[0]} · #${orderCode(o.number)}`, body: msg[1], url: `/order/${o.id}`, tag: `order-${o.id}` })));
+  const url = o.status === "COMPLETED" ? `/order/${o.id}?rate=1` : `/order/${o.id}`;
+  await Promise.all(subs.map((s) => sendPush(s, { title: `${msg[0]} · #${orderCode(o.number)}`, body: msg[1], url, tag: `order-${o.id}` })));
 }

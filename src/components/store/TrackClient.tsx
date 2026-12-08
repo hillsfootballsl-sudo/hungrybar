@@ -1,24 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { PizzaArt } from "@/components/PizzaArt";
 import { money } from "@/lib/pricing";
 import { fmtClock, fmtDateTime } from "@/lib/time";
+import { courierLabel, headline, timeline } from "@/lib/timeline";
+import type { Track } from "@/lib/track";
 import type { CartLine } from "@/lib/types";
+import { ReviewSheet, skipRating } from "./Review";
 import { useStore } from "./StoreProvider";
 import { Icon } from "./ui";
 
-type Item = { id: string; name: string; quantity: number; sizeName: string | null; summary: string | null; lineTotal: number; kind: string; line: unknown };
-type O = { id: string; code: string; status: string; type: string; paymentStatus: string; paymentMethod: string; createdAt: string; scheduledFor: string | null; eta: number; table: string | null; subtotal: number; discount: number; deliveryFee: number; total: number; cancelReason: string | null; pointsEarned: number; pointsRedeemed: number; items: Item[] };
-
-const STEPS = [
-  { s: "PENDING", t: "Order sent", d: "Waiting for Hungry Bar to accept", icon: "📨" },
-  { s: "CONFIRMED", t: "Accepted", d: "We've got your order", icon: "👍" },
-  { s: "PREPARING", t: "In the oven", d: "Made fresh, right now", icon: "🔥" },
-  { s: "READY", t: "Ready", d: "Boxed and hot", icon: "📦" },
-  { s: "OUT_FOR_DELIVERY", t: "On the way", d: "Our rider is heading to you", icon: "🛵" },
-  { s: "COMPLETED", t: "Enjoy!", d: "Thanks for ordering", icon: "🍕" },
-];
+type O = Track;
 
 const b64ToU8 = (b64: string) => {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -54,8 +48,8 @@ function PushPrompt({ orderId }: { orderId: string }) {
     <div className="card flex items-center gap-3 p-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mustard"><Icon name="bell" /></span>
       <div className="min-w-0 flex-1">
-        <p className="font-bold">{state === "done" ? "Notifications on ✓" : state === "denied" ? "Notifications are blocked" : "Get notified when it's on the way"}</p>
-        <p className="text-xs text-char-500">{state === "done" ? "We'll ping this device as your order moves." : state === "denied" ? "You can allow them in your browser settings." : "We'll only message you about your orders."}</p>
+        <p className="font-bold">{state === "done" ? "Notifications on ✓" : state === "denied" ? "Notifications are blocked" : "Get notified at every step"}</p>
+        <p className="text-xs text-char-500">{state === "done" ? "We'll ping this phone as your order moves." : state === "denied" ? "You can allow them in your browser settings." : "We'll only message you about this order."}</p>
       </div>
       {state === "ask" && (
         <div className="flex gap-2">
@@ -69,88 +63,208 @@ function PushPrompt({ orderId }: { orderId: string }) {
 
 export function TrackClient({ initial }: { initial: O }) {
   const s = useStore();
+  const params = useSearchParams();
   const [o, setO] = useState(initial);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const refresh = async () => {
+    const r = await fetch(`/api/orders/${o.id}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    setO((x) => ({ ...x, ...j }));
+    if (j.status === "COMPLETED") void s.refreshMe();
+  };
   useEffect(() => {
     if (["COMPLETED", "CANCELLED"].includes(o.status)) return;
-    const t = setInterval(async () => {
-      const r = await fetch(`/api/orders/${o.id}`);
-      if (r.ok) {
-        const j = await r.json();
-        setO((x) => ({ ...x, status: j.status, paymentStatus: j.paymentStatus, cancelReason: j.cancelReason }));
-        if (j.status === "COMPLETED") void s.refreshMe();
-      }
-    }, 6000);
-    return () => clearInterval(t);
+    const t = setInterval(refresh, 6000);
+    const vis = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", vis);
+    };
   }, [o.id, o.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const steps = STEPS.filter((x) => (o.type === "DELIVERY" ? true : x.s !== "OUT_FOR_DELIVERY"));
-  const cur = Math.max(0, steps.findIndex((x) => x.s === o.status));
+  // "How was it?" once it's done (straight away if they came from the notification)
+  useEffect(() => {
+    if (o.status !== "COMPLETED" || o.rating) return;
+    if (o.hasCustomer && !s.me) return;
+    const fromPush = params.get("rate") === "1";
+    let skippedBefore = false;
+    try {
+      skippedBefore = localStorage.getItem(`hb_rate_skip_${o.id}`) === "1";
+    } catch {}
+    if (skippedBefore && !fromPush) return;
+    const t = setTimeout(() => setRateOpen(true), fromPush ? 300 : 1800);
+    return () => clearTimeout(t);
+  }, [o.status, o.rating, o.id, o.hasCustomer, s.me, params]);
+
+  const steps = useMemo(() => timeline(o), [o]);
   const cancelled = o.status === "CANCELLED";
+  const head = headline(steps, cancelled);
   const pizza = o.items.find((i) => i.kind === "PIZZA")?.line as CartLine | undefined;
+  const rider = courierLabel(o.courier);
+  const doneCount = steps.filter((x) => x.state === "done").length;
+  const pct = cancelled ? 0 : Math.min(100, Math.round((doneCount / steps.length) * 100));
+  const etaLine =
+    o.status === "COMPLETED" || cancelled
+      ? null
+      : o.scheduledFor
+        ? null
+        : o.type === "DELIVERY"
+          ? `Usually ${o.eta}–${o.eta + 15} min after ordering`
+          : `Usually ready in ${s.config.prepMinutes}–${s.config.prepMinutes + 5} min`;
+
+  const confirmReceived = async () => {
+    setConfirming(true);
+    const r = await fetch(`/api/orders/${o.id}/received`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    setConfirming(false);
+    if (!r.ok) return setMsg(j.error ?? "Couldn't update. Please try again.");
+    await refresh();
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-28 pt-6">
       <div className="overflow-hidden rounded-[28px] bg-char text-white">
-        <div className="doodles-dark grid grid-cols-1 items-center gap-6 p-6 md:grid-cols-[1fr_200px] md:p-10">
-          <div>
+        <div className="doodles-dark grid grid-cols-[1fr_auto] items-center gap-4 p-5 md:p-8">
+          <div className="min-w-0">
             <p className="text-sm font-bold uppercase tracking-[.25em] text-mustard">Order #{o.code}</p>
-            <h1 className="mt-2 text-4xl font-extrabold md:text-5xl">{cancelled ? "Cancelled" : steps[cur]?.t}</h1>
-            <p className="mt-1 text-white/80">{cancelled ? o.cancelReason || "This order was cancelled. Call us if this is unexpected." : steps[cur]?.d}</p>
-            {o.scheduledFor && !cancelled && <p className="mt-3 inline-block rounded-full bg-mustard px-3 py-1 text-sm font-bold text-char">Scheduled · {fmtDateTime(o.scheduledFor)}</p>}
-            {!o.scheduledFor && !cancelled && o.status !== "COMPLETED" && <p className="mt-3 text-sm text-white/70">Placed {fmtClock(o.createdAt)} · usually {o.type === "DELIVERY" ? `${o.eta}–${o.eta + 15}` : "20–25"} min</p>}
+            <h1 className="mt-1 text-3xl font-extrabold md:text-5xl">{cancelled ? "Cancelled" : head?.title}</h1>
+            <p className="mt-1 text-white/80">{cancelled ? o.cancelReason || "This order was cancelled. Call us if this is unexpected." : head?.sub}</p>
+            {o.scheduledFor && !cancelled && o.status !== "COMPLETED" && <p className="mt-3 inline-block rounded-full bg-mustard px-3 py-1 text-sm font-bold text-char">Scheduled · {fmtDateTime(o.scheduledFor)}</p>}
+            {etaLine && <p className="mt-2 text-sm text-white/60">Placed {fmtClock(o.createdAt)} · {etaLine}</p>}
             {o.paymentMethod === "PAYHERE" && <p className="mt-2 text-sm">{o.paymentStatus === "PAID" ? "✅ Card payment received" : o.paymentStatus === "FAILED" ? "❌ Card payment failed — pay cash or call us" : "⏳ Waiting for card payment"}</p>}
           </div>
-          {pizza?.sizeId && (
-            <div className={`mx-auto h-44 w-44 ${o.status === "PREPARING" ? "animate-wiggle" : ""}`}>
-              <PizzaArt catalog={s.catalog} sizeId={pizza.sizeId} crustId={pizza.crustId} toppings={pizza.toppings ?? {}} sliced={cur >= 3} steam={o.status === "PREPARING" || o.status === "READY"} board={false} className="h-full w-full" />
+          {pizza?.sizeId ? (
+            <div className={`h-28 w-28 md:h-40 md:w-40 ${o.status === "PREPARING" ? "animate-wiggle" : ""}`}>
+              <PizzaArt catalog={s.catalog} sizeId={pizza.sizeId} crustId={pizza.crustId} toppings={pizza.toppings ?? {}} sliced={doneCount >= 4} steam={o.status === "PREPARING" || o.status === "READY"} board={false} className="h-full w-full" />
             </div>
+          ) : (
+            <span className="text-6xl md:text-7xl">{head?.icon ?? "🍕"}</span>
           )}
         </div>
         {!cancelled && (
-          <ol className="grid grid-cols-1 bg-white text-char sm:grid-cols-6">
-            {steps.map((st, i) => (
-              <li key={st.s} className={`flex items-center gap-3 border-b border-char-50 p-3 sm:flex-col sm:border-b-0 sm:text-center ${i <= cur ? "" : "opacity-35"}`}>
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg ${i < cur ? "bg-basil/15" : i === cur ? "animate-pulse bg-mustard" : "bg-char-50"}`}>{st.icon}</span>
-                <span className="text-sm font-bold">{st.t}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="px-5 pb-5 md:px-8">
+            <div className="h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Order progress">
+              <div className="h-full rounded-full bg-mustard transition-[width] duration-700" style={{ width: `${Math.max(6, pct)}%` }} />
+            </div>
+          </div>
         )}
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-[1fr_300px]">
-        <div className="card p-5">
-          <h2 className="text-lg font-extrabold">Items</h2>
-          <ul className="mt-2 divide-y divide-char-100 text-sm">
-            {o.items.map((i) => (
-              <li key={i.id} className="flex justify-between gap-3 py-2.5">
-                <div>
-                  <p className="font-bold">{i.quantity}× {i.name} {i.sizeName && <span className="font-normal text-char-400">· {i.sizeName}</span>}</p>
-                  {i.summary && <p className="text-xs text-tomato-700">{i.summary}</p>}
+        <div className="space-y-5">
+          {!cancelled && (
+            <section className="card p-5" aria-label="Order progress">
+              <ol className="relative">
+                {steps.map((st, i) => (
+                  <li key={st.key} className="relative flex gap-4 pb-6 last:pb-0">
+                    {i < steps.length - 1 && <span className={`absolute left-[19px] top-10 h-[calc(100%-2.5rem)] w-0.5 ${st.state === "done" ? "bg-basil" : "bg-char-100"}`} aria-hidden="true" />}
+                    <span
+                      className={`relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg ${
+                        st.state === "done" ? "bg-basil text-white" : st.state === "now" ? "bg-mustard ring-4 ring-mustard/30" : "bg-char-50 grayscale"
+                      }`}
+                    >
+                      {st.state === "done" ? <Icon name="check" className="h-5 w-5" /> : st.icon}
+                      {st.state === "now" && <span className="absolute inset-0 animate-ping rounded-full bg-mustard/40" aria-hidden="true" />}
+                    </span>
+                    <div className={`min-w-0 flex-1 pt-1 ${st.state === "next" ? "opacity-40" : ""}`}>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className={`font-bold ${st.state === "now" ? "text-lg" : ""}`}>{st.title}</p>
+                        {st.at && <span className="shrink-0 text-xs font-bold text-char-400">{fmtClock(st.at)}</span>}
+                      </div>
+                      {st.state !== "next" && <p className="text-sm text-char-500">{st.sub}</p>}
+                      {st.key === "pickedup" && st.state !== "next" && o.courierLink && (
+                        <a href={o.courierLink} target="_blank" rel="noreferrer noopener" className="btn-dark btn-sm mt-2">
+                          <Icon name="pin" className="h-4 w-4" /> Track your {rider ?? ""} rider
+                        </a>
+                      )}
+                      {st.key === "ontheway" && st.state === "now" && rider && (
+                        <div className="mt-3 rounded-2xl bg-cream-100 p-3">
+                          <p className="text-sm">Got your order?</p>
+                          <button onClick={confirmReceived} disabled={confirming} className="btn-primary btn-sm mt-2 w-full">
+                            {confirming ? "Updating…" : "Yes, I got it 👍"}
+                          </button>
+                          {msg && <p className="mt-2 text-xs font-bold text-tomato">{msg}</p>}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {o.status === "COMPLETED" && (
+            <section className="card flex items-center gap-4 p-5">
+              <span className="text-4xl">{o.rating ? "⭐" : "🍕"}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold">{o.rating ? `You rated it ${o.rating} star${o.rating > 1 ? "s" : ""}. Thanks!` : "How was your order?"}</p>
+                <p className="text-sm text-char-500">{o.rating ? "Your feedback goes straight to the owner." : "Tell us in 5 seconds."}</p>
+              </div>
+              {!o.rating && (!o.hasCustomer || s.me) && (
+                <button onClick={() => setRateOpen(true)} className="btn-primary btn-sm">
+                  Rate
+                </button>
+              )}
+            </section>
+          )}
+
+          <div className="card p-5">
+            <h2 className="text-lg font-extrabold">Items</h2>
+            <ul className="mt-2 divide-y divide-char-100 text-sm">
+              {o.items.map((i) => (
+                <li key={i.id} className="flex justify-between gap-3 py-2.5">
+                  <div>
+                    <p className="font-bold">{i.quantity}× {i.name} {i.sizeName && <span className="font-normal text-char-400">· {i.sizeName}</span>}</p>
+                    {i.summary && <p className="text-xs text-tomato-700">{i.summary}</p>}
+                  </div>
+                  <span className="font-bold">{i.lineTotal ? money(i.lineTotal) : <span className="text-basil">FREE</span>}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-2 space-y-1 border-t border-char-100 pt-3 text-sm">
+              {o.discount > 0 && <div className="flex justify-between text-basil"><dt>{o.discountNote || "Discount"}</dt><dd>−{money(o.discount)}</dd></div>}
+              {o.type === "DELIVERY" && (
+                <div className="flex justify-between">
+                  <dt>Delivery{rider ? ` by ${rider}` : ""}</dt>
+                  <dd>{o.courierPay === "RIDER" ? "pay the rider" : o.deliveryFee ? money(o.deliveryFee) : "FREE"}</dd>
                 </div>
-                <span className="font-bold">{i.lineTotal ? money(i.lineTotal) : <span className="text-basil">FREE</span>}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="mt-2 space-y-1 border-t border-char-100 pt-3 text-sm">
-            {o.discount > 0 && <div className="flex justify-between text-basil"><dt>Discount</dt><dd>−{money(o.discount)}</dd></div>}
-            {o.type === "DELIVERY" && <div className="flex justify-between"><dt>Delivery</dt><dd>{o.deliveryFee ? money(o.deliveryFee) : "FREE"}</dd></div>}
-            <div className="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd>{money(o.total)}</dd></div>
-          </dl>
+              )}
+              <div className="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd>{money(o.total)}</dd></div>
+            </dl>
+            {o.courierPay === "RIDER" && o.courierFee > 0 && (
+              <p className="mt-3 rounded-xl bg-mustard/20 p-3 text-sm">
+                🛵 Please pay the {rider} rider about <b>{money(o.courierFee)}</b> in cash for the delivery{o.paymentMethod === "CASH" && o.paymentStatus !== "PAID" ? `, plus ${money(o.total)} for your food` : ""}.
+              </p>
+            )}
+          </div>
         </div>
         <div className="space-y-3">
-          <PushPrompt orderId={o.id} />
-          {o.pointsEarned > 0 && (
+          {!["COMPLETED", "CANCELLED"].includes(o.status) && <PushPrompt orderId={o.id} />}
+          {o.pointsEarned > 0 && !cancelled && (
             <div className="card bg-mustard/20 p-4">
               <p className="font-extrabold">⭐ {o.status === "COMPLETED" ? `${o.pointsEarned} points added` : `${o.pointsEarned} points on the way`}</p>
-              <p className="text-xs text-char-500">{o.status === "COMPLETED" ? "Check your balance in My account." : "Added when your order is completed."}</p>
+              <p className="text-xs text-char-500">{o.status === "COMPLETED" ? "Your stamp card and points are updated in Rewards." : "Points and your stamp are added when the order is completed."}</p>
             </div>
           )}
           <a href={`https://wa.me/${s.config.shop.whatsapp}?text=${encodeURIComponent(`Hi Hungry Bar! About my order #${o.code}`)}`} target="_blank" rel="noreferrer" className="btn w-full bg-[#25D366] text-white">WhatsApp us</a>
-          <p className="text-center text-sm">or call <span className="select-all font-bold">{s.config.shop.phone}</span></p>
+          <p className="text-center text-sm">or call <a href={`tel:${s.config.shop.phone.replace(/\s/g, "")}`} className="font-bold underline">{s.config.shop.phone}</a></p>
           <Link href="/menu" className="btn-dark w-full">Order more</Link>
         </div>
       </div>
+      <ReviewSheet
+        order={{ id: o.id, code: o.code, items: o.items.map((i) => i.name) }}
+        open={rateOpen}
+        onClose={() => {
+          setRateOpen(false);
+          skipRating(o.id);
+        }}
+        onDone={(rating) => setO((x) => ({ ...x, rating }))}
+      />
     </div>
   );
 }

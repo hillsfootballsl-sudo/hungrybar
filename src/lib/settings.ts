@@ -13,6 +13,8 @@ export interface ShopSettings {
   halal: boolean;
   since: string;
   email: string;
+  lat: number; // the shop's map pin: Uber/PickMe prices are worked out from here
+  lng: number;
 }
 
 export interface HoursSettings {
@@ -61,6 +63,42 @@ export interface StampSettings {
   afterLast: "restart" | "stay"; // after the last level: back to level 1, or keep the last level's reward
   validDays: number; // free item must be used within this many days (0 = no limit)
   levels: StampLevel[];
+  // Come back within `comebackDays` of the last stamp → `comebackPercent` off the visit that earns the next stamp
+  comebackEnabled: boolean;
+  comebackDays: number;
+  comebackPercent: number;
+  comebackMax: number; // Rs cap per order
+  // Safety net for every loyalty discount: an order never drops below this profit (% of what the customer pays)
+  profitFloor: number;
+}
+
+/** Uber / PickMe price: base fare covers the first `baseKm`, then `perKm` */
+export interface CourierRate {
+  id: "PICKME" | "UBER";
+  name: string;
+  enabled: boolean;
+  base: number;
+  baseKm: number;
+  perKm: number;
+}
+
+export interface DeliverySettings {
+  ownRiders: boolean; // our own riders (fee per delivery area)
+  couriers: CourierRate[];
+  roadFactor: number; // straight-line km × this ≈ road km
+  buffer: number; // % added to the estimate to cover surge/rounding
+  roundTo: number;
+  maxKm: number; // furthest we send an Uber/PickMe
+  payRider: boolean; // customer may pay the rider in cash
+  addToBill: boolean; // customer may pay the delivery with the bill (we pay the rider)
+  cashOnDelivery: boolean; // cash for the food is OK with Uber/PickMe (the rider collects it)
+}
+
+export interface SmsSettings {
+  provider: "console" | "notifylk" | "textlk";
+  userId: string; // notify.lk User ID
+  apiKey: string; // notify.lk API key / text.lk API token (never sent to the browser)
+  senderId: string;
 }
 
 export interface ReceiptTemplate {
@@ -98,6 +136,8 @@ export const DEFAULTS = {
     halal: true,
     since: "2021",
     email: "",
+    lat: 6.8519,
+    lng: 79.8656,
   } as ShopSettings,
   hours: { open: "16:00", close: "24:00", note: "Open daily, 4pm till midnight" } as HoursSettings,
   orders: {
@@ -144,7 +184,36 @@ export const DEFAULTS = {
     copies: 1,
   } as ReceiptTemplate,
   // Levels are filled from the menu until the owner saves their own (see getStampSettings)
-  stamps: { enabled: true, cardName: "Hungry Stamp Card", perCard: 8, minSpend: 0, countDelivery: true, afterLast: "restart", validDays: 60, levels: [] } as StampSettings,
+  stamps: {
+    enabled: true,
+    cardName: "Hungry Stamp Card",
+    perCard: 8,
+    minSpend: 1000,
+    countDelivery: true,
+    afterLast: "restart",
+    validDays: 60,
+    levels: [],
+    comebackEnabled: true,
+    comebackDays: 7,
+    comebackPercent: 15,
+    comebackMax: 500,
+    profitFloor: 25,
+  } as StampSettings,
+  delivery: {
+    ownRiders: true,
+    couriers: [
+      { id: "PICKME", name: "PickMe Flash", enabled: true, base: 250, baseKm: 2, perKm: 65 },
+      { id: "UBER", name: "Uber", enabled: true, base: 280, baseKm: 2, perKm: 70 },
+    ],
+    roadFactor: 1.3,
+    buffer: 10,
+    roundTo: 10,
+    maxKm: 15,
+    payRider: true,
+    addToBill: true,
+    cashOnDelivery: true,
+  } as DeliverySettings,
+  sms: { provider: "console", userId: "", apiKey: "", senderId: "" } as SmsSettings,
   // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
   kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
 };
@@ -165,15 +234,17 @@ export async function setSetting<K extends SettingKey>(key: K, value: (typeof DE
 }
 
 export async function getAllSettings() {
-  const [shop, hours, orders, rewards, receipt, kitchen] = await Promise.all([
+  const [shop, hours, orders, rewards, receipt, kitchen, delivery] = await Promise.all([
     getSetting("shop"),
     getSetting("hours"),
     getSetting("orders"),
     getSetting("rewards"),
     getSetting("receipt"),
     getKitchenSettings(),
+    getSetting("delivery"),
   ]);
-  return { shop, hours, orders, rewards, receipt, kitchen };
+  // never add "sms" here: it holds the SMS API key and some of these go to the browser
+  return { shop, hours, orders, rewards, receipt, kitchen, delivery };
 }
 
 /** Kitchen sections. Until the owner saves their own, sections come from the menu's categories:

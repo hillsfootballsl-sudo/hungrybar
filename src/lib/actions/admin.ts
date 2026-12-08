@@ -326,10 +326,20 @@ export async function savePromo(input: unknown) {
 // ───────── Delivery & tables ─────────
 export async function saveZone(input: unknown) {
   return guard(async () => {
-    const d = z.object({ id: z.string().optional(), name: str(60).min(1), fee: num.min(0), etaMinutes: z.coerce.number().int().min(5).max(180), sortOrder: z.coerce.number().int(), active: bool }).parse(input);
+    const d = z
+      .object({
+        id: z.string().optional(),
+        name: str(60).min(1),
+        fee: num.min(0),
+        etaMinutes: z.coerce.number().int().min(5).max(180),
+        km: z.union([z.literal(""), z.null(), z.coerce.number().min(0).max(100)]).optional().transform((v) => (v === "" || v == null || v === 0 ? null : v)),
+        sortOrder: z.coerce.number().int(),
+        active: bool,
+      })
+      .parse(input);
     const { id, ...data } = d;
     return id ? db.deliveryZone.update({ where: { id }, data }) : db.deliveryZone.create({ data });
-  }, ["/admin/delivery", "/"]);
+  }, ["/admin/delivery", "/", "/checkout"]);
 }
 export async function saveTable(input: unknown) {
   return guard(async () => {
@@ -401,16 +411,65 @@ const stampsSchema = z.object({
     .array(z.object({ label: z.string().trim().min(2, "Every level needs a name").max(60), productId: z.string().min(1, "Choose the free item for every level"), variantId: z.string().nullish().transform((v) => v || null) }))
     .min(1, "Add at least one level")
     .max(10, "Up to 10 levels"),
+  comebackEnabled: z.boolean(),
+  comebackDays: z.coerce.number().int().min(1, "At least 1 day").max(60),
+  comebackPercent: z.coerce.number().min(1).max(50, "At most 50% off"),
+  comebackMax: z.coerce.number().min(0).max(100000),
+  profitFloor: z.coerce.number().min(0).max(80),
 });
+
+const deliverySchema = z.object({
+  ownRiders: z.boolean(),
+  couriers: z
+    .array(
+      z.object({
+        id: z.enum(["PICKME", "UBER"]),
+        name: z.string().trim().min(2).max(30),
+        enabled: z.boolean(),
+        base: z.coerce.number().min(0).max(10000),
+        baseKm: z.coerce.number().min(0).max(50),
+        perKm: z.coerce.number().min(0).max(2000),
+      }),
+    )
+    .length(2),
+  roadFactor: z.coerce.number().min(1).max(3),
+  buffer: z.coerce.number().min(0).max(100),
+  roundTo: z.coerce.number().int().min(1).max(500),
+  maxKm: z.coerce.number().min(1).max(100),
+  payRider: z.boolean(),
+  addToBill: z.boolean(),
+  cashOnDelivery: z.boolean(),
+}).refine((d) => d.payRider || d.addToBill, "Allow at least one way to pay the delivery");
 
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {
-    if (!(key in DEFAULTS)) throw new Error("Unknown setting");
+    if (!(key in DEFAULTS) || key === "sms") throw new Error("Unknown setting");
     if (key === "kitchen") value = kitchenSchema.parse(value);
     if (key === "stamps") value = stampsSchema.parse(value);
+    if (key === "delivery") value = deliverySchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout"]);
+}
+
+/** SMS provider keys, typed into Admin → Settings. A blank key keeps the saved one (it's never shown again). */
+export async function saveSmsSettings(input: unknown) {
+  return guard(async () => {
+    const d = z
+      .object({
+        provider: z.enum(["console", "notifylk", "textlk"]),
+        userId: z.string().trim().max(40).default(""),
+        apiKey: z.string().trim().max(200).default(""),
+        senderId: z.string().trim().max(11, "Sender IDs are at most 11 letters").default(""),
+      })
+      .parse(input);
+    const { getSetting } = await import("../settings");
+    const old = await getSetting("sms");
+    const apiKey = d.apiKey || (d.provider === old.provider ? old.apiKey : "");
+    if (d.provider === "notifylk" && (!d.userId || !apiKey)) throw new Error("Enter your notify.lk User ID and API Key");
+    if (d.provider === "textlk" && !apiKey) throw new Error("Enter your text.lk API token");
+    await setSetting("sms", { ...d, apiKey });
+  }, ["/admin/settings"]);
 }
 
 /** Text a test message to check the SMS provider (customer login codes use the same route) */
@@ -419,7 +478,8 @@ export async function sendTestSms(phone: string) {
     const { normalizePhone, sendSms } = await import("../sms");
     const to = normalizePhone(phone);
     if (!to) throw new Error("Enter a Sri Lankan mobile number, e.g. 077 123 4567");
-    if ((process.env.SMS_PROVIDER || "console") === "console") throw new Error("No SMS provider connected yet: set SMS_PROVIDER and its keys (README → Going live → SMS login codes)");
+    const { smsConfig } = await import("../sms");
+    if ((await smsConfig()).provider === "console") throw new Error("No SMS provider connected yet. Choose notify.lk or text.lk above, add your keys and save first.");
     const r = await sendSms(to, "Hungry Bar test message: SMS is working, customers can log in now.");
     if (!r.ok) throw new Error(`The SMS provider said no: ${r.error ?? "unknown error"}`);
   }, []);

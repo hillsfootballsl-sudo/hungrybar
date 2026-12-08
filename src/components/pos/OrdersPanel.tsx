@@ -20,7 +20,10 @@ export function OrdersPanel({
   open: boolean; onClose: () => void; orders: Ticket[]; reload: () => void; printer: ReturnType<typeof usePrinter>; toast: (m: string, bad?: boolean) => void;
   riders: { id: string; name: string }[]; isManager: boolean; onSettle: (o: Ticket, pay: { method: "CASH" | "CARD"; tendered?: number | null }) => Promise<void>;
 }) {
-  const [tab, setTab] = useState<"new" | "active" | "unpaid">("new");
+  const [tab, setTab] = useState<"new" | "active" | "unpaid" | "done">("new");
+  const [done, setDone] = useState<Ticket[]>([]);
+  const [del, setDel] = useState<Ticket | null>(null);
+  const [courierFor, setCourierFor] = useState<Ticket | null>(null);
   const [now, setNow] = useState(Date.now());
   const [settle, setSettle] = useState<Ticket | null>(null);
   const [cancel, setCancel] = useState<Ticket | null>(null);
@@ -34,6 +37,22 @@ export function OrdersPanel({
   useEffect(() => {
     if (open && pending.length) setTab("new");
   }, [open, pending.length]);
+  const loadDone = async () => {
+    const r = await fetch("/api/staff/orders?scope=done");
+    if (r.ok) setDone(((await r.json()) as { orders: Ticket[] }).orders);
+  };
+  useEffect(() => {
+    if (open && tab === "done") void loadDone();
+  }, [open, tab]);
+  const remove = async (o: Ticket, reason: string, pin?: string) => {
+    const r = await fetch(`/api/staff/orders/${o.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason, approvalPin: pin }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return toast(j.error ?? "Couldn't delete", true);
+    setDel(null);
+    toast(`Order #${1000 + o.number} deleted — stock put back`);
+    reload();
+    void loadDone();
+  };
 
   const act = async (o: Ticket, body: Record<string, unknown>, after?: (t: Ticket) => void) => {
     const r = await fetch(`/api/staff/orders/${o.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -43,7 +62,7 @@ export function OrdersPanel({
     reload();
   };
 
-  const list = tab === "new" ? pending : tab === "active" ? active : unpaid;
+  const list = tab === "new" ? pending : tab === "active" ? active : tab === "unpaid" ? unpaid : done;
   return (
     <>
       <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}>
@@ -51,7 +70,7 @@ export function OrdersPanel({
         <aside className={`absolute right-0 top-0 flex h-full w-full max-w-xl flex-col bg-[#F6F3EE] shadow-2xl transition-transform ${open ? "translate-x-0" : "translate-x-full"}`}>
           <div className="flex items-center justify-between bg-char p-3 text-cream">
             <div className="flex gap-1">
-              {([["new", `🔔 New (${pending.length})`], ["active", `🔥 Active (${active.length})`], ["unpaid", `💵 Unpaid (${unpaid.length})`]] as const).map(([k, l]) => (
+              {([["new", `🔔 New (${pending.length})`], ["active", `🔥 Active (${active.length})`], ["unpaid", `💵 Unpaid (${unpaid.length})`], ["done", "📋 Done today"]] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-2 text-sm font-bold ${tab === k ? "bg-tomato" : "bg-white/10"}`}>{l}</button>
               ))}
             </div>
@@ -69,6 +88,12 @@ export function OrdersPanel({
                     </p>
                     {(o.customerName || o.customerPhone) && <p className="text-sm">{o.customerName} {o.customerPhone ? `· 0${o.customerPhone.slice(2)}` : ""}</p>}
                     {o.address && <p className="text-sm text-char-500">📍 {o.address}{o.zone ? ` (${o.zone})` : ""}{o.landmark ? ` — ${o.landmark}` : ""}</p>}
+                    {o.courier && (
+                      <p className={`mt-1 inline-block rounded-lg px-2 py-1 text-xs font-bold ${o.courier === "PICKME" ? "bg-[#ffd400] text-char" : "bg-char text-white"}`}>
+                        🛵 Book {o.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {o.distanceKm} km · {o.courierPay === "RIDER" ? `customer pays rider ≈${money(o.courierFee)}` : `on the bill ${money(o.courierFee)}, we pay the rider`}
+                        {o.courierLink ? " · link added ✓" : ""}
+                      </p>
+                    )}
                     {o.scheduledFor && <p className="text-sm font-bold text-tomato">⏰ Scheduled {new Date(o.scheduledFor).toLocaleString("en-GB", { timeZone: "Asia/Colombo", weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>}
                   </div>
                   <div className="text-right">
@@ -94,7 +119,11 @@ export function OrdersPanel({
                   )}
                   {o.status === "CONFIRMED" && <button className="btn-ghost" onClick={() => act(o, { status: "PREPARING" })}>🔥 Preparing</button>}
                   {["CONFIRMED", "PREPARING"].includes(o.status) && <button className="btn-ghost" onClick={() => act(o, { status: "READY" })}>✅ Ready</button>}
-                  {o.status === "READY" && o.type === "DELIVERY" && !["UBER", "PICKME"].includes(o.channel) && (
+                  {o.courier && ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(o.status) && (
+                    <button className="btn-ghost" onClick={() => setCourierFor(o)}>🔗 {o.courierLink ? "Rider details" : "Add rider link"}</button>
+                  )}
+                  {o.status === "READY" && o.courier && <button className="btn-dark" onClick={() => act(o, { status: "OUT_FOR_DELIVERY" })}>🏍️ Rider picked up</button>}
+                  {o.status === "READY" && o.type === "DELIVERY" && !o.courier && !["UBER", "PICKME"].includes(o.channel) && (
                     <select className="input w-auto" defaultValue="" onChange={(e) => e.target.value && act(o, { status: "OUT_FOR_DELIVERY", riderId: e.target.value })}>
                       <option value="">🛵 Send with…</option>
                       {riders.map((r) => (
@@ -105,10 +134,12 @@ export function OrdersPanel({
                   {["READY", "OUT_FOR_DELIVERY", "PREPARING", "CONFIRMED"].includes(o.status) && (o.paymentStatus === "PAID" || ["UBER", "PICKME"].includes(o.channel) || o.type === "DELIVERY") && (
                     <button className="btn-dark" onClick={() => act(o, { status: "COMPLETED" })}>Complete</button>
                   )}
-                  {o.paymentStatus === "UNPAID" && o.status !== "PENDING" && !["UBER", "PICKME"].includes(o.channel) && <button className="btn-primary" onClick={() => setSettle(o)}>💵 Settle {money(o.total)}</button>}
+                  {o.paymentStatus === "UNPAID" && o.status !== "PENDING" && o.status !== "CANCELLED" && !["UBER", "PICKME"].includes(o.channel) && <button className="btn-primary" onClick={() => setSettle(o)}>💵 Settle {money(o.total)}</button>}
                   <button className="btn-ghost" onClick={() => printer.printReceipt(o)}>🧾</button>
                   <button className="btn-ghost" onClick={() => printer.printKot(o)}>KOT</button>
-                  {o.status !== "PENDING" && <button className="btn-ghost text-tomato" onClick={() => setCancel(o)}>Void</button>}
+                  {o.status !== "PENDING" && o.status !== "CANCELLED" && o.status !== "COMPLETED" && <button className="btn-ghost text-tomato" onClick={() => setCancel(o)}>Void</button>}
+                  {tab === "done" && <span className={`self-center rounded px-2 py-1 text-xs font-bold ${o.status === "CANCELLED" ? "bg-tomato/10 text-tomato" : "bg-basil/10 text-basil"}`}>{o.status}</span>}
+                  {o.status !== "PENDING" && <button className="btn-ghost text-tomato" onClick={() => setDel(o)} title="Delete an order placed by mistake">🗑 Delete</button>}
                 </div>
               </div>
             ))}
@@ -124,6 +155,14 @@ export function OrdersPanel({
             await onSettle(settle, p);
             setSettle(null);
           }}
+        />
+      )}
+      {del && <DeleteModal order={del} isManager={isManager} onClose={() => setDel(null)} onConfirm={(reason, pin) => remove(del, reason, pin)} />}
+      {courierFor && (
+        <CourierModal
+          order={courierFor}
+          onClose={() => setCourierFor(null)}
+          onSave={(c) => act(courierFor, { courier: c }, () => { setCourierFor(null); toast("Saved — the customer can follow the rider"); })}
         />
       )}
       {cancel && <CancelModal order={cancel} isManager={isManager} onClose={() => setCancel(null)} onConfirm={(reason, pin) => act(cancel, { status: "CANCELLED", reason, approvalPin: pin }, () => { setCancel(null); toast("Order cancelled — stock returned"); })} />}
@@ -150,6 +189,69 @@ function CancelModal({ order, isManager, onClose, onConfirm }: { order: Ticket; 
         </div>
       )}
       <button disabled={!reason || (needPin && pin.length < 4)} onClick={() => onConfirm(reason, pin || undefined)} className="btn-primary mt-4 w-full">Confirm</button>
+    </Modal>
+  );
+}
+
+function DeleteModal({ order, isManager, onClose, onConfirm }: { order: Ticket; isManager: boolean; onClose: () => void; onConfirm: (reason: string, pin?: string) => void }) {
+  const [reason, setReason] = useState("");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal open onClose={onClose} title={`Delete #${1000 + order.number}?`}>
+      <p className="rounded-xl bg-tomato/10 p-3 text-sm">
+        For orders placed <b>by mistake</b>. The order is removed from sales, its stock is put back, and any points, stamp or free item it used or earned is undone. The owner sees a note of who deleted it.
+      </p>
+      <div className="my-3 flex flex-wrap gap-2">
+        {["Entered by mistake", "Duplicate order", "Test order", "Wrong customer"].map((r) => (
+          <button key={r} onClick={() => setReason(r)} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${reason === r ? "bg-char text-cream" : "bg-char-50"}`}>{r}</button>
+        ))}
+      </div>
+      <input className="input" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+      {!isManager && (
+        <div className="mt-3">
+          <p className="label">Manager PIN</p>
+          <Keypad value={pin} onChange={setPin} masked max={6} />
+        </div>
+      )}
+      <button
+        disabled={reason.trim().length < 2 || (!isManager && pin.length < 4) || busy}
+        onClick={async () => {
+          setBusy(true);
+          await onConfirm(reason, pin || undefined);
+          setBusy(false);
+        }}
+        className="btn mt-4 w-full bg-tomato text-white"
+      >
+        {busy ? "Deleting…" : `Delete order (${money(order.total)})`}
+      </button>
+    </Modal>
+  );
+}
+
+function CourierModal({ order, onClose, onSave }: { order: Ticket; onClose: () => void; onSave: (c: { link: string | null; cost?: number | null }) => void }) {
+  const [link, setLink] = useState(order.courierLink ?? "");
+  const [cost, setCost] = useState(order.courierCost != null ? String(order.courierCost) : "");
+  const name = order.courier === "PICKME" ? "PickMe Flash" : "Uber";
+  const details = [`Hungry Bar order #${1000 + order.number}`, order.customerName, order.customerPhone ? `0${order.customerPhone.slice(2)}` : null, order.address, order.landmark, order.lat && order.lng ? `https://maps.google.com/?q=${order.lat},${order.lng}` : null].filter(Boolean).join("\n");
+  return (
+    <Modal open onClose={onClose} title={`${name} rider · #${1000 + order.number}`}>
+      <ol className="list-decimal space-y-1 pl-5 text-sm">
+        <li>Book a {name} delivery in the app to the address below{order.courierPay === "RIDER" ? " with the customer paying the rider" : ""}.</li>
+        <li>Paste the trip&apos;s share/tracking link here so the customer can follow the rider.</li>
+        <li>When the rider leaves with the food, tap <b>Rider picked up</b>.</li>
+      </ol>
+      <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-char-50 p-3 text-sm">{details}</pre>
+      <button className="btn-ghost btn-sm mt-2" onClick={() => navigator.clipboard?.writeText(details)}>📋 Copy details</button>
+      <label className="label mt-3">Tracking link or trip ID</label>
+      <input className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" inputMode="url" />
+      {order.courierPay === "BILL" && (
+        <>
+          <label className="label mt-3">What the ride actually cost (Rs) — charged {money(order.courierFee)}</label>
+          <input className="input" value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder={String(order.courierFee)} />
+        </>
+      )}
+      <button onClick={() => onSave({ link: link.trim() || null, ...(order.courierPay === "BILL" ? { cost: cost ? Number(cost) : null } : {}) })} className="btn-primary mt-4 w-full">Save</button>
     </Modal>
   );
 }

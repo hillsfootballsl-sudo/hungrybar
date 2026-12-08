@@ -33,5 +33,5 @@ export const POST = handle(async (req: Request) => {
     manualDiscount: b.manualDiscount ? { amount: b.manualDiscount } : null,
   }).catch((e) => ({ error: (e as Error).message }));
   if ("error" in q) return ok({ error: q.error });
-  return ok({ subtotal: q.subtotal, promoDiscount: q.promoDiscount, promoError: q.promoError, manualDiscount: q.manualDiscount, discount: q.discount, deliveryFee: q.deliveryFee, total: q.total, pointsNeeded: q.pointsNeeded, pointsBalance: q.pointsBalance, pointsEarnable: q.pointsEarnable });
+  return ok({ subtotal: q.subtotal, promoDiscount: q.promoDiscount, promoError: q.promoError, manualDiscount: q.manualDiscount, discount: q.discount, deliveryFee: q.deliveryFee, total: q.total, pointsNeeded: q.pointsNeeded, pointsBalance: q.pointsBalance, pointsEarnable: q.pointsEarnable, comebackDiscount: q.comebackDiscount, comeback: q.comeback, stampEarnable: q.stampEarnable });
 });

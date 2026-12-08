@@ -391,6 +391,7 @@ model Customer {
   stampCards            Int                @default(0) // cards completed so far
   stamps                Stamp[]
   vouchers              StampVoucher[]
+  reviews               Review[]
 }
 
 // Stamp card: one stamp per visit-day (Asia/Colombo date of the order)
@@ -552,6 +553,7 @@ model DeliveryZone {
   name       String
   fee        Float   @default(0)
   etaMinutes Int     @default(40)
+  km         Float? // road distance from the shop, used for Uber/PickMe prices when the customer hasn't pinned their location
   sortOrder  Int     @default(0)
   active     Boolean @default(true)
   orders     Order[]
@@ -614,6 +616,15 @@ model Order {
   pointsEarned   Int     @default(0)
   pointsAwarded  Boolean @default(false)
   stampAwarded   Boolean @default(false)
+  comebackDiscount Float  @default(0) // stamp card "come back within N days" discount (part of discount)
+
+  // Delivery by Uber / PickMe, booked by the restaurant
+  courier     String? // PICKME | UBER (null = our own rider)
+  courierPay  String? // RIDER (customer pays the rider in cash) | BILL (added to the bill, we pay the rider)
+  courierFee  Float   @default(0) // estimate shown at checkout
+  courierCost Float? // what we actually paid the rider
+  courierLink String? // tracking link or trip id from the Uber/PickMe app
+  distanceKm  Float?
 
   paymentMethod  PaymentMethod @default(CASH)
   paymentStatus  PaymentStatus @default(UNPAID)
@@ -642,11 +653,14 @@ model Order {
 
   createdAt    DateTime    @default(now())
   confirmedAt  DateTime?
+  preparingAt  DateTime?
   readyAt      DateTime?
+  pickedUpAt   DateTime?
   completedAt  DateTime?
   cancelledAt  DateTime?
   cancelReason String?
   items        OrderItem[]
+  review       Review?
 
   @@index([createdAt])
   @@index([status])
@@ -680,11 +694,13 @@ model SectorEntry {
   sector    Sector
   amount    Float // money taken out of the sector (payout / spend). Negative = top-up.
   note      String?
+  orderId   String? // e.g. the Uber/PickMe fee paid for an order
   date      DateTime @default(now())
   staffId   String?
   createdAt DateTime @default(now())
 
   @@index([sector, date])
+  @@index([orderId])
 }
 
 model Notification {
@@ -697,4 +713,20 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([read, createdAt])
+}
+
+/// Customer rating after an order is completed
+model Review {
+  id         String    @id @default(cuid())
+  orderId    String    @unique
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  rating     Int // 1-5
+  tags       String[]  @default([])
+  comment    String?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([rating])
 }

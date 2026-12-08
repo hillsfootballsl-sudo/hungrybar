@@ -24,6 +24,7 @@ export interface StampOrder {
   deliveryFee: number;
   createdAt: Date;
   stampAwarded: boolean;
+  comebackDiscount?: number;
 }
 
 export interface StampEvent {
@@ -38,7 +39,34 @@ export function earnsStamp(o: Omit<StampOrder, "id" | "createdAt" | "stampAwarde
   if (!cfg.enabled || !o.customerId || cfg.levels.length === 0) return false;
   if (o.channel === "UBER" || o.channel === "PICKME") return false;
   if (!cfg.countDelivery && o.type === "DELIVERY") return false;
-  return o.total - o.deliveryFee >= cfg.minSpend;
+  // the comeback discount doesn't count against the minimum bill: the visit it rewards still earns its stamp
+  return o.total - o.deliveryFee + (o.comebackDiscount ?? 0) >= cfg.minSpend;
+}
+
+export interface ComebackOffer {
+  percent: number;
+  max: number;
+  minSpend: number;
+  lastVisit: string; // YYYY-MM-DD of the last stamp
+  until: string; // YYYY-MM-DD: last day the offer can be used
+  availableNow: boolean; // false when already stamped today (it starts tomorrow) or a discounted order is already waiting today
+}
+
+/** "Come back within N days of your last stamp and get X% off the visit that earns your next stamp" */
+export async function comebackOffer(customerId: string | null | undefined, cfg: StampSettings, now = new Date(), tx: Tx = db): Promise<ComebackOffer | null> {
+  if (!customerId || !cfg.enabled || !cfg.comebackEnabled || cfg.comebackPercent <= 0 || cfg.levels.length === 0) return null;
+  const last = await tx.stamp.findFirst({ where: { customerId }, orderBy: { createdAt: "desc" }, select: { day: true, createdAt: true } });
+  if (!last) return null;
+  const today = colomboDateKey(now);
+  const lastVisit = last.day ?? colomboDateKey(last.createdAt);
+  const until = addDays(lastVisit, cfg.comebackDays);
+  if (today > until) return null;
+  let availableNow = lastVisit < today;
+  if (availableNow) {
+    const waiting = await tx.order.count({ where: { customerId, comebackDiscount: { gt: 0 }, status: { not: "CANCELLED" }, createdAt: { gte: startOfColomboDay(today) } } });
+    if (waiting) availableNow = false;
+  }
+  return { percent: cfg.comebackPercent, max: cfg.comebackMax, minSpend: cfg.minSpend, lastVisit, until, availableNow };
 }
 
 async function addOne(tx: Tx, customerId: string, cfg: StampSettings, sourceOrderId: string | null): Promise<StampEvent> {
@@ -148,6 +176,8 @@ export interface StampState {
   stampedToday: boolean;
   dates: string[]; // when each stamp on the current card was given (ISO)
   vouchers: VoucherView[];
+  comeback: ComebackOffer | null;
+  comebackRule: { percent: number; days: number; max: number } | null; // the rule, for "how it works"
 }
 
 /** Everything a customer's stamp card screen needs */
@@ -160,8 +190,9 @@ export async function stampState(customerId: string | null, cfgIn?: StampSetting
     minSpend: cfg.minSpend,
     levels: cfg.levels.map((l, i) => ({ level: i + 1, label: l.label })),
     restart: cfg.afterLast === "restart",
+    comebackRule: cfg.comebackEnabled && cfg.comebackPercent > 0 ? { percent: cfg.comebackPercent, days: cfg.comebackDays, max: cfg.comebackMax } : null,
   };
-  if (!customerId) return { ...base, progress: 0, cards: 0, level: 1, nextReward: cfg.levels[0]?.label ?? null, stampedToday: false, dates: [], vouchers: [] };
+  if (!customerId) return { ...base, progress: 0, cards: 0, level: 1, nextReward: cfg.levels[0]?.label ?? null, stampedToday: false, dates: [], vouchers: [], comeback: null };
   const now = new Date();
   const [c, today, vouchers] = await Promise.all([
     db.customer.findUnique({ where: { id: customerId }, select: { stampProgress: true, stampCards: true } }),
@@ -171,9 +202,10 @@ export async function stampState(customerId: string | null, cfgIn?: StampSetting
   const progress = Math.min(c?.stampProgress ?? 0, cfg.perCard);
   const cards = c?.stampCards ?? 0;
   const level = levelForCard(cards + 1, cfg);
-  const [recent, products] = await Promise.all([
+  const [recent, products, comeback] = await Promise.all([
     progress > 0 ? db.stamp.findMany({ where: { customerId }, orderBy: { createdAt: "desc" }, take: progress, select: { day: true, createdAt: true } }) : Promise.resolve([]),
     vouchers.length ? db.product.findMany({ where: { id: { in: vouchers.map((v) => v.productId) } }, select: { id: true, kind: true } }) : Promise.resolve([]),
+    comebackOffer(customerId, cfg, now),
   ]);
   return {
     ...base,
@@ -193,6 +225,7 @@ export async function stampState(customerId: string | null, cfgIn?: StampSetting
       kind: products.find((p) => p.id === v.productId)?.kind === "PIZZA" ? "PIZZA" : "ITEM",
       expiresAt: v.expiresAt?.toISOString() ?? null,
     })),
+    comeback,
   };
 }
 

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/menu", label: "Menu", icon: "🍕" },
   { href: "/admin/builder", label: "Pizza builder & recipes", icon: "🧪" },
   { href: "/admin/customers", label: "Customers & rewards", icon: "⭐" },
+  { href: "/admin/reviews", label: "Reviews", icon: "💬" },
   { href: "/admin/promos", label: "Promo codes", icon: "🏷️" },
   { href: "/admin/banners", label: "Homepage banners", icon: "🖼️" },
   { href: "/admin/offers", label: "Offers & notifications", icon: "🔔" },

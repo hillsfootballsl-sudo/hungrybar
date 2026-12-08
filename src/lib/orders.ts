@@ -4,11 +4,12 @@ import { db } from "./db";
 import { loadCatalog } from "./catalog";
 import { addUsage, costLine, loadCostCtx, type Usage } from "./costing";
 import { background } from "./background";
+import { type CourierId, type CourierPay, type DeliveryOption, deliveryOptions, roadKm } from "./delivery";
 import { balance, credit, debit, PointsError } from "./points";
 import { isFreeLine, pointsFor, priceLine, round2 } from "./pricing";
 import { getSetting, getStampSettings } from "./settings";
 import { sendSms } from "./sms";
-import { awardStamp, reverseStamp, type StampEvent } from "./stamps";
+import { awardStamp, comebackOffer, type ComebackOffer, reverseStamp, type StampEvent } from "./stamps";
 import type { CartLine, ChannelT, OrderTypeT, PaymentMethodT, PricedLine } from "./types";
 
 export class OrderError extends Error {}
@@ -23,6 +24,11 @@ export interface QuoteInput {
   zoneId?: string | null;
   promoCode?: string | null;
   manualDiscount?: { amount: number; note?: string } | null;
+  // website delivery by Uber / PickMe (booked by the restaurant)
+  courier?: CourierId | null;
+  courierPay?: CourierPay | null;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export interface Quote {
@@ -39,6 +45,19 @@ export interface Quote {
   pointsNeeded: number;
   pointsBalance: number | null;
   pointsEarnable: number;
+  comebackDiscount: number;
+  /** the stamp card's comeback offer for this customer, and why it isn't on this order if it isn't */
+  comeback: (ComebackOffer & { applied: boolean; why: "min" | "promo" | "later" | "channel" | null; needed: number }) | null;
+  stampEarnable: boolean;
+  delivery: {
+    options: DeliveryOption[];
+    courier: { id: CourierId; name: string; fee: number; km: number; pay: CourierPay } | null;
+    needsChoice: boolean; // our riders are off and no Uber/PickMe was chosen yet
+    couriersOn: boolean; // Uber/PickMe offered at all (prices need a pin or the area's distance)
+    payRider: boolean;
+    addToBill: boolean;
+    cashOnDelivery: boolean;
+  } | null;
 }
 
 /** Stamp-card free items: check each voucher belongs to the customer and is unused, and fix the line to its item */
@@ -102,21 +121,75 @@ export async function quoteOrder(input: QuoteInput): Promise<Quote> {
   }
 
   const manualDiscount = Math.max(0, input.manualDiscount?.amount ?? 0);
-  const discount = round2(Math.min(subtotal, promoDiscount + manualDiscount));
+
+  // Stamp card comeback offer: X% off the visit that earns the next stamp, if it's within N days of the last one.
+  // Never on top of a promo code (the bigger one wins), and never below the profit floor.
+  const stampCfg = await getStampSettings();
+  const platform = input.channel === "UBER" || input.channel === "PICKME";
+  const stampable = (amount: number) => stampCfg.enabled && stampCfg.levels.length > 0 && !!input.customerId && !platform && (stampCfg.countDelivery || input.type !== "DELIVERY") && amount >= stampCfg.minSpend;
+  let comebackDiscount = 0;
+  let comeback: Quote["comeback"] = null;
+  const offer = platform ? null : await comebackOffer(input.customerId, stampCfg);
+  if (offer) {
+    let why: NonNullable<Quote["comeback"]>["why"] = null;
+    const base = subtotal - manualDiscount;
+    const raw = round2(Math.min((subtotal * offer.percent) / 100, offer.max > 0 ? offer.max : Infinity));
+    if (!offer.availableNow) why = "later";
+    else if (!stampable(base - promoDiscount) && !stampable(base)) why = input.type === "DELIVERY" && !stampCfg.countDelivery ? "channel" : "min";
+    else if (promoDiscount >= raw) why = "promo";
+    if (!why && raw > 0) {
+      // profit floor: what the customer pays must still cover costs + profitFloor%
+      const ctx = await loadCostCtx();
+      const cost = priced.reduce((sum, p) => {
+        const c = costLine(ctx, p.line);
+        return sum + c.foodCost + c.packagingCost + c.royalty + c.charity;
+      }, 0);
+      const floor = Math.min(0.9, Math.max(0, stampCfg.profitFloor / 100));
+      const room = Math.max(0, subtotal - manualDiscount - cost / (1 - floor));
+      comebackDiscount = round2(Math.min(raw, Math.floor(room)));
+      if (promoDiscount > 0 && comebackDiscount <= promoDiscount) {
+        // the floor shrank it below the code: keep the code
+        comebackDiscount = 0;
+        why = "promo";
+      } else if (comebackDiscount > 0 && promoDiscount > 0) {
+        promoError = `Your ${offer.percent}% comeback offer is bigger, so we used that instead of the code`;
+        promoDiscount = 0;
+        promoCode = undefined;
+      }
+    }
+    comeback = { ...offer, applied: comebackDiscount > 0, why, needed: why === "min" ? Math.max(0, round2(stampCfg.minSpend - (base - promoDiscount))) : 0 };
+  }
+  const discount = round2(Math.min(subtotal, promoDiscount + manualDiscount + comebackDiscount));
 
   let deliveryFee = 0;
+  let delivery: Quote["delivery"] = null;
   if (input.type === "DELIVERY" && ["WEB", "QR", "POS"].includes(input.channel)) {
     if (!input.zoneId) throw new OrderError("Choose your delivery area");
     const zone = await db.deliveryZone.findUnique({ where: { id: input.zoneId } });
     if (!zone || !zone.active) throw new OrderError("We don't deliver to that area yet");
     deliveryFee = zone.fee;
+    if (input.channel === "WEB") {
+      const [dcfg, shop] = await Promise.all([getSetting("delivery"), getSetting("shop")]);
+      const km = roadKm(shop, { lat: input.lat, lng: input.lng }, zone.km, dcfg);
+      const options = deliveryOptions(dcfg, zone, km);
+      let courier: NonNullable<Quote["delivery"]>["courier"] = null;
+      if (input.courier) {
+        const o = options.find((x) => x.id === input.courier);
+        if (!o || o.km == null) throw new OrderError(km == null ? "Pin your location so we can price the Uber / PickMe ride" : `${input.courier === "UBER" ? "Uber" : "PickMe"} delivery isn't available for this address`);
+        const pay: CourierPay = input.courierPay === "RIDER" && dcfg.payRider ? "RIDER" : dcfg.addToBill ? "BILL" : "RIDER";
+        courier = { id: input.courier, name: o.name, fee: o.fee, km: o.km, pay };
+        deliveryFee = pay === "BILL" ? o.fee : 0;
+      } else if (!dcfg.ownRiders) deliveryFee = 0;
+      delivery = { options, courier, needsChoice: !courier && !dcfg.ownRiders, couriersOn: dcfg.couriers.some((c) => c.enabled), payRider: dcfg.payRider, addToBill: dcfg.addToBill, cashOnDelivery: dcfg.cashOnDelivery };
+    }
   }
 
   const notes: string[] = [];
   if (promoCode) notes.push(`Promo ${promoCode}`);
+  if (comebackDiscount) notes.push(`Comeback ${comeback?.percent}%`);
   if (manualDiscount) notes.push(input.manualDiscount?.note || "Manual discount");
   const total = round2(subtotal - discount + deliveryFee);
-  const earnable = input.channel === "UBER" || input.channel === "PICKME" ? 0 : pointsFor(total - deliveryFee, rewards);
+  const earnable = platform ? 0 : pointsFor(total - deliveryFee, rewards);
 
   return {
     priced,
@@ -132,6 +205,10 @@ export async function quoteOrder(input: QuoteInput): Promise<Quote> {
     pointsNeeded,
     pointsBalance,
     pointsEarnable: earnable,
+    comebackDiscount,
+    comeback,
+    stampEarnable: stampable(total - deliveryFee + comebackDiscount),
+    delivery,
   };
 }
 
@@ -156,7 +233,9 @@ export interface CreateOrderInput extends QuoteInput {
 
 export async function createOrder(input: CreateOrderInput) {
   const quote = await quoteOrder(input);
-  if (quote.promoError && input.promoCode) throw new OrderError(quote.promoError);
+  if (quote.promoError && input.promoCode && !quote.comeback?.applied) throw new OrderError(quote.promoError);
+  if (quote.delivery?.needsChoice) throw new OrderError("Choose Uber or PickMe for the delivery");
+  if (quote.delivery?.courier && input.paymentMethod === "CASH" && !quote.delivery.cashOnDelivery) throw new OrderError("Please pay by card for Uber / PickMe delivery");
   const ctx = await loadCostCtx();
   const orderSettings = await getSetting("orders");
   const stampCfg = await getStampSettings();
@@ -232,6 +311,11 @@ export async function createOrder(input: CreateOrderInput) {
         deliveryFee: quote.deliveryFee,
         total: quote.total,
         promoCode: quote.promoCode ?? null,
+        comebackDiscount: quote.comebackDiscount,
+        courier: quote.delivery?.courier?.id ?? null,
+        courierPay: quote.delivery?.courier?.pay ?? null,
+        courierFee: quote.delivery?.courier?.fee ?? 0,
+        distanceKm: quote.delivery?.courier?.km ?? null,
         pointsRedeemed: quote.pointsNeeded,
         pointsEarned: quote.pointsEarnable,
         paymentMethod: input.paymentMethod,
@@ -344,7 +428,9 @@ export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: 
 
     if (to !== "CANCELLED" && !o.stockDeducted) await deductStock(tx, o.id, staffId);
     if (to !== "CANCELLED" && !o.confirmedAt) data.confirmedAt = now;
+    if (to === "PREPARING") data.preparingAt = now;
     if (to === "READY") data.readyAt = now;
+    if (to === "OUT_FOR_DELIVERY") data.pickedUpAt = now;
     if (to === "OUT_FOR_DELIVERY" && extra.riderId) data.rider = { connect: { id: extra.riderId } };
     if (to === "COMPLETED") {
       data.completedAt = now;
@@ -364,27 +450,10 @@ export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: 
     if (to === "CANCELLED") {
       data.cancelledAt = now;
       data.cancelReason = extra.reason || null;
-      if (o.stockDeducted) {
-        for (const [ingredientId, qty] of Object.entries((o.usage ?? {}) as Usage)) {
-          const ing = await tx.ingredient.update({ where: { id: ingredientId }, data: { stock: { increment: qty } } }).catch(() => null);
-          if (ing) await tx.stockMovement.create({ data: { ingredientId, change: qty, balance: ing.stock, reason: "VOID", orderId: o.id, staffId } });
-        }
-        data.stockDeducted = false;
-      }
-      if (o.promoCode) await tx.promo.update({ where: { code: o.promoCode }, data: { uses: { decrement: 1 } } }).catch(() => null);
-      if (o.customerId) {
-        if (o.pointsRedeemed > 0) await credit(tx, o.customerId, o.pointsRedeemed, "REVERSAL", { note: `Refund for cancelled order #${orderCode(o.number)}`, orderId: o.id });
-        if (o.pointsAwarded) {
-          const earned = await tx.pointsTxn.aggregate({ where: { orderId: o.id, reason: { in: ["EARN", "WELCOME"] } }, _sum: { change: true } });
-          const take = earned._sum.change ?? 0;
-          if (take > 0) await debit(tx, o.customerId, take, "REVERSAL", { note: `Points removed: order #${orderCode(o.number)} cancelled`, orderId: o.id, partial: true });
-          await tx.customer.update({ where: { id: o.customerId }, data: { totalOrders: { decrement: 1 }, totalSpent: { decrement: o.total } } });
-        }
-      }
-      if (o.customerId) {
-        await reverseStamp(tx, o, stampCfg);
-        await tx.stampVoucher.updateMany({ where: { orderId: o.id, status: "USED" }, data: { status: "AVAILABLE", orderId: null, usedAt: null } });
-      }
+      await undoOrderEffects(tx, o, staffId, stampCfg, "cancelled");
+      data.stockDeducted = false;
+      data.pointsAwarded = false;
+      data.stampAwarded = false;
       if (o.paymentStatus === "PAID") data.paymentStatus = "REFUNDED";
     }
     return tx.order.update({ where: { id: orderId }, data });
@@ -394,6 +463,58 @@ export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: 
   background(import("./push").then((m) => m.notifyOrder(orderId)));
   if (stampEvent) background(import("./push").then((m) => m.notifyStamp(stampEvent!, stampCfg.cardName)));
   return result;
+}
+
+type OrderRow = NonNullable<Awaited<ReturnType<typeof db.order.findUnique>>>;
+
+/** Put everything an order changed back: stock, promo uses, points (spent and earned), stamp, free items used */
+async function undoOrderEffects(tx: Tx, o: OrderRow, staffId: string | null, stampCfg: Awaited<ReturnType<typeof getStampSettings>>, why: "cancelled" | "deleted") {
+  if (o.stockDeducted) {
+    for (const [ingredientId, qty] of Object.entries((o.usage ?? {}) as Usage)) {
+      const ing = await tx.ingredient.update({ where: { id: ingredientId }, data: { stock: { increment: qty } } }).catch(() => null);
+      if (ing) await tx.stockMovement.create({ data: { ingredientId, change: qty, balance: ing.stock, reason: "VOID", orderId: o.id, staffId, note: `Order #${orderCode(o.number)} ${why}` } });
+    }
+  }
+  if (o.promoCode) await tx.promo.update({ where: { code: o.promoCode }, data: { uses: { decrement: 1 } } }).catch(() => null);
+  if (o.customerId) {
+    if (o.pointsRedeemed > 0) await credit(tx, o.customerId, o.pointsRedeemed, "REVERSAL", { note: `Refund for ${why} order #${orderCode(o.number)}`, orderId: o.id });
+    if (o.pointsAwarded) {
+      const earned = await tx.pointsTxn.aggregate({ where: { orderId: o.id, reason: { in: ["EARN", "WELCOME"] } }, _sum: { change: true } });
+      const take = earned._sum.change ?? 0;
+      if (take > 0) await debit(tx, o.customerId, take, "REVERSAL", { note: `Points removed: order #${orderCode(o.number)} ${why}`, orderId: o.id, partial: true });
+      await tx.customer.update({ where: { id: o.customerId }, data: { totalOrders: { decrement: 1 }, totalSpent: { decrement: o.total } } });
+    }
+    await reverseStamp(tx, o, stampCfg);
+    await tx.stampVoucher.updateMany({ where: { orderId: o.id, status: "USED" }, data: { status: "AVAILABLE", orderId: null, usedAt: null } });
+  }
+}
+
+/** Delete an order placed by mistake: undo its stock, points, stamps and free items, then remove it from sales.
+ *  A note is left in the admin notifications so the owner can see what was deleted, by whom and why. */
+export async function deleteOrder(orderId: string, by: { id: string; name: string }, reason: string) {
+  const stampCfg = await getStampSettings();
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o) throw new OrderError("Order not found");
+  await db.$transaction(async (tx) => {
+    const fresh = await tx.order.findUnique({ where: { id: orderId } });
+    if (!fresh) throw new OrderError("Order not found");
+    // a cancelled order was already undone when it was cancelled
+    if (fresh.status !== "CANCELLED") await undoOrderEffects(tx, fresh, by.id, stampCfg, "deleted");
+    // a stamp handed over from this order when it was cancelled may still point at it
+    await tx.stamp.updateMany({ where: { orderId }, data: { orderId: null } });
+    await tx.sectorEntry.deleteMany({ where: { orderId } });
+    await tx.notification.deleteMany({ where: { link: `/admin/orders/${orderId}` } });
+    await tx.order.delete({ where: { id: orderId } });
+    await tx.notification.create({
+      data: {
+        type: "ORDER_DELETED",
+        title: `Order #${orderCode(o.number)} deleted by ${by.name}`,
+        body: `${o.channel} · ${o.customerName ?? "Walk-in"} · Rs. ${o.total.toLocaleString()} · ${o.status.toLowerCase()} · Reason: ${reason}`,
+        read: false,
+      },
+    });
+  });
+  await checkLowStock();
 }
 
 /** A POS order paid later (pay-later tab) is a visit too: stamp it once it's paid */

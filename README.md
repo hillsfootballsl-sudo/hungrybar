@@ -36,9 +36,12 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Sign in with a phone code.
   - Saved addresses and "pin my exact location".
   - Cash on delivery or pickup, or PayHere card / eZ Cash.
-- **Order tracking** with a live timeline, plus **push notifications** to the phone ("In the oven 🔥", "On the way 🛵").
+  - **Who delivers?** Our own rider, **PickMe Flash** or **Uber**, each with its price for the customer's pinned location (see *Uber & PickMe Flash delivery* below).
+  - The comeback discount, coupon, delivery and "You'll earn N points + 1 stamp" are shown before paying.
+- **Order tracking like a delivery app.** A live timeline: Order placed → Accepted → Preparing → Ready (or "Ready for pickup") → Rider picked up (our rider / PickMe / Uber) → On the way → Delivered, each with its time. **Push notifications** to the phone for every step. For Uber/PickMe orders the restaurant can add the rider's tracking link ("Track your rider"), and the customer can tap **"Yes, I got it"** when the food arrives.
+- **Review pop-up.** When an order is completed the tracking page (and the next visit to the site, for 3 days) asks "How was it?": 1–5 stars, quick tags (Hot & fresh, Fast, Cold, Late…) and a comment. 5★ reviews get a "Share on Google" button; 1–3★ reviews alert the admin.
 - **My account:** orders with reorder and track, points history and expiry, profile (birthday and anniversary can be set once), saved addresses, favourites.
-- **Hungry Rewards page:** how points work, perks and the rewards menu, with progress bars once signed in.
+- **Hungry Rewards page:** points and stamps side by side ("Every order earns both"), the comeback countdown, how points work, perks and the rewards menu, with progress bars once signed in.
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
 - **Info pages:** store info and delivery areas, help/FAQ (halal, allergens, contact), about, terms, privacy, and table QR ordering.
 
@@ -63,7 +66,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - A daily job (a Cloudflare scheduled trigger, 6:00 am Sri Lanka time) expires old points and drops birthday bonuses.
 
 ### Stamp card (visits)
-- **One stamp per visit-day.** A customer gets **1 stamp a day** for any order (dine-in, takeaway, delivery; not Uber/PickMe), on top of their points. A second order the same day doesn't add another stamp.
+- **One stamp per visit-day.** A customer gets **1 stamp a day** for any order from **Rs. 1,000** (dine-in, takeaway, delivery; not Uber Eats/PickMe Food orders), on top of their points. A second order the same day doesn't add another stamp.
   - Website/app orders are stamped when the order is **completed**.
   - POS sales paid at the counter are stamped straight away.
 - **8 stamps fill a card.** Each full card gives a **free item** for its level:
@@ -77,9 +80,20 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   After level 3 the card starts again at level 1 (or keeps giving level 3's item; you choose). Free items are valid for **60 days**.
 - **On the phone.** Rewards shows the card: 8 circles that stamp in with the date, the level, "3 more visits for a FREE …", the free items ready to use, and a **QR code** to show at the counter. A mini card is on the home page and Account.
 - **Using a free item.** Online: **Use now** adds it to the cart (it needs at least one paid item). At the counter: scan the QR (📷 on the POS) or type the number, then tap **Add free**.
+- **Comeback discount (7 days, 15%).** After each stamp the customer has **7 days** to earn the next one, and that visit gets **15% off** (up to Rs. 500), taken off automatically online and on the POS. If they come back later, they still get the stamp, just without the discount, and the next 7 days start again. The card shows a countdown ("⚡ 15% off your next stamp, 3 days left, by Fri 11 Dec").
+  - It only applies to a bill that earns a stamp (the Rs. 1,000 minimum is counted before the discount), once per day.
+  - It never stacks with a coupon code: the customer gets whichever saves more.
+  - It is cut back automatically if it would push the order's profit below the **profit floor** (see below).
 - **Receipts** print the card (`[X][X][X][ ]…`) and "CARD COMPLETE!" when one fills up (Receipt designer → *Stamp card*).
 - **Cancelling** an order takes its stamp back. If that order filled a card, the unused free item goes too, and a free item used on a cancelled order becomes available again.
-- **Admin → Customers & rewards** has the rules (stamps per card, smallest bill, delivery counts or not, days to use it, the levels) and **± Stamps** for each customer.
+- **Admin → Customers & rewards** has the rules (stamps per card, smallest bill, delivery counts or not, days to use it, the levels, the comeback days/percent/cap) and **± Stamps** for each customer.
+
+### Points + stamps without losing money
+Both schemes run together: every order earns points **and** (once a day) a stamp. To keep the shop profitable:
+- **Profit floor (25%).** A comeback discount is reduced so the order still keeps at least 25% profit after food, packaging, royalty and charity costs. Free items are only added to an order with at least one paid item.
+- **No double discounts.** The comeback discount and a coupon don't stack. Points are earned on what the customer actually paid, never on free items or discounts.
+- **Worst-case calculator** (Admin → Customers & rewards → Stamp card). For a regular who fills a card at a given bill size, it shows what they get back (comeback discounts + the dearest free item + the points they can cash in), what that really costs you at food cost, and the profit left (orange under 15% profit, red at a loss).
+- **Rewards health · last 30 days** (Admin → Customers & rewards): comeback discounts, stamp free items and points free items actually given, at cost, against members' sales.
 
 ### Offer notifications (push)
 - **Who gets them.** Customers who turn on **Offers & free-item alerts**:
@@ -89,6 +103,19 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Sending.** **Admin → Offers & notifications** → title, message and which page it opens → **Send**. You can send to everyone with offers on, or only to signed-in members who agreed to marketing. Sent offers are listed with how many phones got them.
 - **Stamp alerts.** Customers with notifications on also get "Stamp 5 of 8 ✅" and "Card complete! 🎁" alerts.
 - **iPhone.** Notifications only work once Hungry Bar is **added to the Home Screen** (iOS 16.4+) and opened from there. The switch explains this.
+
+### Uber & PickMe Flash delivery
+For website/app delivery orders the customer chooses **who delivers**: our own rider (the delivery-area fee), **PickMe Flash** or **Uber**. The restaurant books the PickMe/Uber ride by hand and sends the food.
+- **Price shown to the customer.** Measured from the shop's map pin to the customer's pinned location (or the delivery area's distance): straight-line km × 1.3 for roads → base fare + per km → +10% safety margin → rounded up to Rs. 10. The customer sees "≈ Rs. 480".
+- **Who pays the rider.** The customer picks:
+  - **Add to my bill:** the delivery is in the total; we pay the rider. Staff type what the rider really cost, and the difference shows in Admin → Delivery & tables.
+  - **Pay the rider:** the bill is food only; the customer pays the rider in cash.
+  - Cash on delivery for the food can be switched off for courier orders.
+- **At the shop.** POS → Orders shows a 🏍️ PickMe/Uber badge, **"Add rider link"** (copies the address and phone for the PickMe/Uber app, and saves the rider's tracking link and real cost) and **"Rider picked up"**, which tells the customer "On the way".
+- **Admin → Delivery & tables → Uber / PickMe Flash** has the rates, margin, furthest distance, payment choices and the shop's map pin.
+
+### Fixing mistakes: delete an order
+POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a reason. Owners and managers can delete straight away; a cashier needs a manager PIN. Deleting puts back the stock (recorded as "VOID" movements with the reason), returns points/stamps/free items/promo uses, removes the order from sales and sector balances, and leaves a note in the admin notifications saying who deleted what. **POS → Orders → 📋 Done today** lists the last 18 hours' finished and cancelled orders so a mistaken one can still be found.
 
 ### POS (tablet)
 - **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
@@ -123,7 +150,8 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Printable table QR codes
   - Staff PINs and shifts
   - **Receipt designer**
-  - Settings (hours, ordering, points rules)
+  - **Reviews** (average stars, tags, every comment, low ratings flagged)
+  - Settings (hours, ordering, points rules, **SMS login**)
 
 ---
 
@@ -147,6 +175,9 @@ The menu and prices come from **Menu Board 3**. These are **placeholders** — e
 | Food photos | Admin → Menu → each item → Upload photo | The site shows drawn art until you add photos |
 | Delivery areas outside Dehiwala | Delivery & tables | Rs 200–400 |
 | Uber / PickMe commission | Settings | 30% / 25% |
+| **Uber / PickMe Flash delivery rates** | Delivery & tables → Uber / PickMe Flash | **Guesses:** PickMe Rs 250 for 2 km + Rs 65/km, Uber Rs 280 for 2 km + Rs 70/km. Check a few addresses in the PickMe and Uber apps and adjust |
+| Shop map pin & area distances | Delivery & tables | The pin is a guess near Dehiwala: set it from the shop; set each area's km so customers who don't pin still see a price |
+| Comeback discount & profit floor | Customers & rewards → Stamp card | 15% within 7 days, up to Rs 500; 25% profit floor |
 | Staff PINs | Staff | **Owner 1234, Cashier 1111, Kitchen 2222, Rider 3333 — change them!** |
 
 ---
@@ -214,7 +245,9 @@ Text variables added here are kept on every GitHub deploy (`keep_vars` in `wrang
 2. **SMS login codes (customers can't sign in until this is done).** Customers sign in with a code sent by SMS. While `SMS_PROVIDER` is `console`, the live site refuses to send codes ("Sign-in by SMS isn't switched on yet").
    1. Make a [notify.lk](https://notify.lk) account and top it up. Request a sender ID such as `HungryBar` (approval takes a day or two). Until it's approved, use `NotifyDEMO`.
    2. In notify.lk → **Settings → API Keys**, copy your **User ID** and **API Key**.
-   3. Cloudflare → Workers & Pages → `hungrybar` → **Settings → Variables and Secrets** → add:
+   3. **Easiest:** hungrybar.lk → Admin → **Settings → SMS login** → choose **notify.lk** → paste the User ID, API Key and sender ID → **Save**. It works straight away; no redeploy. (The key is stored in the database and never shown again; only its last 4 characters are.)
+
+      **Or** in Cloudflare (this wins over the admin form if both are set): Workers & Pages → `hungrybar` → **Settings → Variables and Secrets** → add:
 
       | Name | Type | Value |
       |---|---|---|
