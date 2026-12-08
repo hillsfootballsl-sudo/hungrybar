@@ -235,21 +235,7 @@ export function StampCard({ top }: { top?: boolean } = {}) {
 export function StampMini() {
   const s = useStore();
   const st = s.stamps;
-  if (!st?.enabled) return null;
-  if (!s.me)
-    return (
-      <button onClick={() => s.openLogin()} className="mt-4 flex w-full items-center gap-4 rounded-[22px] bg-tomato p-4 text-left text-white shadow-lg">
-        <div className="w-36 shrink-0 sm:w-44">
-          <StampGrid st={st} compact />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-white/80">{st.cardName}</p>
-          <p className="text-xl font-extrabold leading-tight">Collect {st.perCard} stamps, eat free</p>
-          <p className="text-sm text-white/85">1 stamp every visit{st.comebackRule ? ` · come back within ${st.comebackRule.days} days for ${st.comebackRule.percent}% off` : ""}</p>
-          <p className="mt-1.5 inline-block rounded-full bg-white px-3 py-1 text-xs font-extrabold text-tomato">Log in to start →</p>
-        </div>
-      </button>
-    );
+  if (!st?.enabled || !s.me) return null;
   return (
     <Link href="/rewards#stamps" className="mt-4 flex items-center gap-4 rounded-[22px] bg-tomato p-4 text-white shadow-lg">
       <div className="w-36 shrink-0 sm:w-44">

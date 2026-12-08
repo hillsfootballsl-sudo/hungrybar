@@ -70,9 +70,8 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
   const favs = s.catalog.products.filter((p) => s.me!.favourites.includes(p.id));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-28 pt-2">
-      <StampMini />
-      <div className="doodles-dark mt-4 grid grid-cols-1 items-center gap-4 rounded-[28px] p-6 text-white md:grid-cols-[1fr_auto] md:p-8">
+    <div className="mx-auto max-w-5xl px-4 pb-28 pt-6">
+      <div className="doodles-dark grid grid-cols-1 items-center gap-4 rounded-[28px] p-6 text-white md:grid-cols-[1fr_auto] md:p-8">
         <div>
           <p className="text-white/70">Hi {s.me.name || "there"} 👋</p>
           <h1 className="text-3xl font-extrabold">{s.me.points.toLocaleString()} <span className="text-mustard">{s.config.rewards.pointName}</span></h1>
@@ -83,6 +82,7 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
           <button onClick={() => { void s.logout(); router.push("/"); }} className="btn btn-sm border border-white/30 text-white">Log out</button>
         </div>
       </div>
+      <StampMini />
       <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto">
         {TABS.map(([k, label, icon]) => (
           <button key={k} onClick={() => { setTab(k); setMsg(null); }} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold ${tab === k ? "bg-char text-white" : "bg-char-50"}`}>

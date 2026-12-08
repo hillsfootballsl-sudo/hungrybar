@@ -116,67 +116,33 @@ export function Favourites() {
 export function RewardsBand() {
   const s = useStore();
   const r = s.config.rewards;
-  const st = s.stamps?.enabled ? s.stamps : null;
-  if (!r.enabled && !st) return null;
+  if (!r.enabled) return null;
   return (
     <section className="mx-auto max-w-[1400px] px-4 pt-14 md:px-6">
       <div className="doodles-dark relative overflow-hidden rounded-[28px] p-6 text-white md:p-12">
         <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1.2fr_1fr]">
           <div>
             <RewardsMark light className="text-2xl md:text-3xl" />
-            {st ? (
-              <>
-                <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">
-                  Collect {st.perCard} stamps, <span className="text-mustard">eat free.</span>
-                </h2>
-                <p className="mt-3 max-w-lg text-white/80">
-                  1 stamp every day you visit or order{st.minSpend > 0 ? ` (bills from Rs. ${st.minSpend.toLocaleString()})` : ""}. A full card gets you a free item.
-                  {st.comebackRule ? ` Come back within ${st.comebackRule.days} days and that visit is ${st.comebackRule.percent}% off.` : ""}
-                  {r.enabled ? ` Plus 1 point for every Rs. ${r.rupeesPerPoint}.` : ""}
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Where every bite <span className="text-mustard">pays you back.</span></h2>
-                <p className="mt-3 max-w-lg text-white/80">Spend Rs. {r.rupeesPerPoint} → earn 1 point. Swap points for free garlic bread, mojitos, subs and pizzas. {r.welcomeBonus} bonus points after your first order.</p>
-              </>
-            )}
+            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Where every bite <span className="text-mustard">pays you back.</span></h2>
+            <p className="mt-3 max-w-lg text-white/80">Spend Rs. {r.rupeesPerPoint} → earn 1 point. Swap points for free garlic bread, mojitos, subs and pizzas. {r.welcomeBonus} bonus points after your first order.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {s.me ? (
-                st ? (
-                  <Link href="/rewards" className="btn-mustard">You have {st.progress}/{st.perCard} stamps →</Link>
-                ) : (
-                  <Link href="/account?tab=points" className="btn-mustard">You have {s.me.points.toLocaleString()} points →</Link>
-                )
+                <Link href="/account?tab=points" className="btn-mustard">You have {s.me.points.toLocaleString()} points →</Link>
               ) : (
                 <button onClick={() => s.openLogin()} className="btn-mustard">Login / Register →</button>
               )}
               <Link href="/rewards" className="btn border border-white/30 text-white hover:bg-white/10">How it works</Link>
             </div>
           </div>
-          {st ? (
-            <div className="space-y-2">
-              {st.levels.map((l) => (
-                <div key={l.level} className="flex items-center gap-3 rounded-2xl bg-white/10 p-3 backdrop-blur">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mustard font-condensed text-lg text-char">{l.level}</span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold uppercase tracking-wider text-white/60">Card {l.level} · {st.perCard} stamps</span>
-                    <span className="block font-bold">{l.label}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {s.catalog.rewards.slice(0, 4).map((rw) => (
-                <div key={rw.id} className="rounded-2xl bg-white/10 p-4 backdrop-blur">
-                  <p className="font-condensed text-3xl text-mustard">{rw.points.toLocaleString()}</p>
-                  <p className="text-xs font-bold uppercase tracking-wider text-white/60">points</p>
-                  <p className="mt-1 text-sm font-bold">{rw.name}</p>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="grid grid-cols-2 gap-3">
+            {s.catalog.rewards.slice(0, 4).map((rw) => (
+              <div key={rw.id} className="rounded-2xl bg-white/10 p-4 backdrop-blur">
+                <p className="font-condensed text-3xl text-mustard">{rw.points.toLocaleString()}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-white/60">points</p>
+                <p className="mt-1 text-sm font-bold">{rw.name}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
