@@ -99,7 +99,7 @@ function CounterQr({ phone }: { phone: string }) {
 }
 
 /** Full stamp card section (Rewards page) */
-export function StampCard() {
+export function StampCard({ top }: { top?: boolean } = {}) {
   const s = useStore();
   const st = s.stamps;
   if (!st?.enabled) return null;
@@ -112,7 +112,8 @@ export function StampCard() {
   };
 
   return (
-    <section id="stamps" className="mx-auto max-w-xl scroll-mt-20 px-4 pt-8">
+    <section id="stamps" className={`mx-auto max-w-xl scroll-mt-20 px-4 ${top ? "pt-5" : "pt-8"}`}>
+      {top && <h1 className="mb-3 text-center text-sm font-bold uppercase tracking-[.2em] text-char-400">Your rewards</h1>}
       <div className="relative overflow-hidden rounded-[28px] bg-tomato p-5 text-white shadow-xl sm:p-7">
         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative mb-4 flex items-start justify-between gap-3">
@@ -143,6 +144,14 @@ export function StampCard() {
         </div>
         {s.me && <ComebackBanner st={st} />}
       </div>
+
+      {s.me && top && !st.stampedToday && (
+        <div className="mt-4 text-center">
+          <Link href="/menu" className="btn-dark">
+            {st.comeback?.availableNow ? `Order now · ${st.comeback.percent}% off + a stamp` : "Order now & get stamped"} <Icon name="arrow" className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
 
       {!s.me && (
         <div className="mt-4 text-center">
@@ -226,7 +235,21 @@ export function StampCard() {
 export function StampMini() {
   const s = useStore();
   const st = s.stamps;
-  if (!st?.enabled || !s.me) return null;
+  if (!st?.enabled) return null;
+  if (!s.me)
+    return (
+      <button onClick={() => s.openLogin()} className="mt-4 flex w-full items-center gap-4 rounded-[22px] bg-tomato p-4 text-left text-white shadow-lg">
+        <div className="w-36 shrink-0 sm:w-44">
+          <StampGrid st={st} compact />
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-white/80">{st.cardName}</p>
+          <p className="text-xl font-extrabold leading-tight">Collect {st.perCard} stamps, eat free</p>
+          <p className="text-sm text-white/85">1 stamp every visit{st.comebackRule ? ` · come back within ${st.comebackRule.days} days for ${st.comebackRule.percent}% off` : ""}</p>
+          <p className="mt-1.5 inline-block rounded-full bg-white px-3 py-1 text-xs font-extrabold text-tomato">Log in to start →</p>
+        </div>
+      </button>
+    );
   return (
     <Link href="/rewards#stamps" className="mt-4 flex items-center gap-4 rounded-[22px] bg-tomato p-4 text-white shadow-lg">
       <div className="w-36 shrink-0 sm:w-44">

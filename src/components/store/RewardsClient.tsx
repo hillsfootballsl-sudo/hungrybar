@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { OffersToggle } from "./OffersPush";
-import { comebackText, StampCard } from "./StampCard";
+import { StampCard } from "./StampCard";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark } from "./ui";
 
@@ -10,28 +10,36 @@ export function RewardsClient() {
   const r = s.config.rewards;
   const pts = s.me?.points ?? 0;
   const next = s.catalog.rewards.find((x) => x.points > pts);
+  const stampsOn = !!s.stamps?.enabled;
   return (
     <div className="doodles pb-10">
-      <section className="doodles-dark relative overflow-hidden pb-20 pt-10 text-center text-white md:pb-24 md:pt-14">
-        <div className="absolute right-4 top-4 hidden text-xl md:block"><RewardsMark light /></div>
-        <div className="mx-auto grid h-20 w-20 place-items-center rounded-[22px] bg-mustard text-char shadow-xl md:h-24 md:w-24" style={{ clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }}>
-          <Icon name="star" className="h-10 w-10" />
-        </div>
-        <h1 className="mt-4 px-4 text-3xl font-extrabold md:text-5xl">{s.me ? `${pts.toLocaleString()} points` : "Don't miss a bite"}</h1>
-        <p className="mt-1 px-4 font-bold text-white/85">{s.me ? (next ? `${(next.points - pts).toLocaleString()} more to unlock “${next.name}”` : "You can claim every reward on the list!") : `Enroll in ${r.programName} today!`}</p>
-      </section>
-      <div className="relative -mt-9 flex justify-center px-4">
-        <div className="rounded-full bg-char px-6 py-4 shadow-xl">
-          {s.me ? (
-            <Link href="/menu" className="btn-mustard">Order & earn <Icon name="arrow" className="h-4 w-4" /></Link>
-          ) : (
-            <button onClick={() => s.openLogin()} className="btn-mustard">Login / Register <Icon name="arrow" className="h-4 w-4" /></button>
-          )}
-        </div>
-      </div>
-
-      <RewardsWallet />
-      <StampCard />
+      {stampsOn ? (
+        <>
+          {/* the stamp card leads; points come second */}
+          <StampCard top />
+          <PointsStrip />
+        </>
+      ) : (
+        <>
+          <section className="doodles-dark relative overflow-hidden pb-20 pt-10 text-center text-white md:pb-24 md:pt-14">
+            <div className="absolute right-4 top-4 hidden text-xl md:block"><RewardsMark light /></div>
+            <div className="mx-auto grid h-20 w-20 place-items-center rounded-[22px] bg-mustard text-char shadow-xl md:h-24 md:w-24" style={{ clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }}>
+              <Icon name="star" className="h-10 w-10" />
+            </div>
+            <h1 className="mt-4 px-4 text-3xl font-extrabold md:text-5xl">{s.me ? `${pts.toLocaleString()} points` : "Don't miss a bite"}</h1>
+            <p className="mt-1 px-4 font-bold text-white/85">{s.me ? (next ? `${(next.points - pts).toLocaleString()} more to unlock “${next.name}”` : "You can claim every reward on the list!") : `Enroll in ${r.programName} today!`}</p>
+          </section>
+          <div className="relative -mt-9 flex justify-center px-4">
+            <div className="rounded-full bg-char px-6 py-4 shadow-xl">
+              {s.me ? (
+                <Link href="/menu" className="btn-mustard">Order & earn <Icon name="arrow" className="h-4 w-4" /></Link>
+              ) : (
+                <button onClick={() => s.openLogin()} className="btn-mustard">Login / Register <Icon name="arrow" className="h-4 w-4" /></button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
       <div className="mx-auto max-w-xl px-4">
         <OffersToggle className="mt-5" />
       </div>
@@ -100,43 +108,35 @@ export function RewardsClient() {
   );
 }
 
-/** Points and stamps side by side: every order earns both */
-function RewardsWallet() {
+/** Under the stamp card: the points you also earn on every order */
+function PointsStrip() {
   const s = useStore();
-  const st = s.stamps?.enabled ? s.stamps : null;
-  if (!s.me) return null;
-  const pts = s.me.points ?? 0;
+  const r = s.config.rewards;
+  if (!r.enabled) return null;
+  const pts = s.me?.points ?? 0;
   const next = s.catalog.rewards.find((x) => x.points > pts);
   const claimable = s.catalog.rewards.filter((x) => x.points <= pts).length;
-  const cb = st ? comebackText(st) : null;
   return (
-    <section className="mx-auto max-w-xl px-4 pt-6">
-      <p className="mb-2 text-center text-sm font-bold uppercase tracking-widest text-char-400">Every order earns both</p>
-      <div className="grid grid-cols-2 gap-3">
-        <a href="#points" className="card block p-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-char-400">{s.config.rewards.pointName}</p>
-          <p className="font-condensed text-4xl text-tomato">{pts.toLocaleString()}</p>
-          <p className="text-xs font-bold text-char-500">{claimable ? `${claimable} ${claimable === 1 ? "reward" : "rewards"} you can claim` : next ? `${(next.points - pts).toLocaleString()} to “${next.name}”` : "Keep stacking"}</p>
-        </a>
-        {st ? (
-          <a href="#stamps" className="card block p-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-char-400">Stamps</p>
-            <p className="font-condensed text-4xl text-tomato">
-              {st.progress}
-              <span className="text-2xl text-char-300">/{st.perCard}</span>
-            </p>
-            <p className="text-xs font-bold text-char-500">{st.vouchers.length ? `🎁 ${st.vouchers.length} free ${st.vouchers.length === 1 ? "item" : "items"} ready` : st.nextReward ? `${st.perCard - st.progress} to ${st.nextReward}` : ""}</p>
-          </a>
-        ) : (
-          <div className="card p-4 text-sm text-char-500">Stamp card coming soon</div>
-        )}
-      </div>
-      {cb && st?.comeback?.availableNow && (
-        <a href="#stamps" className="mt-3 block rounded-2xl bg-mustard p-3 text-char shadow">
-          <span className="block font-extrabold">{cb.title}</span>
-          <span className="block text-sm text-char/80">{cb.sub}</span>
-        </a>
-      )}
+    <section className="mx-auto max-w-xl px-4 pt-4">
+      <a href="#points" className="flex items-center gap-3 rounded-2xl bg-char p-3 pr-4 text-white shadow">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mustard text-char">
+          <Icon name="star" className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold uppercase tracking-widest text-white/60">Plus {r.pointName} on every order</span>
+          <span className="block font-extrabold leading-tight">
+            {s.me ? (
+              <>
+                {pts.toLocaleString()} points
+                <span className="font-bold text-white/70"> · {claimable ? `${claimable} ${claimable === 1 ? "reward" : "rewards"} to claim` : next ? `${(next.points - pts).toLocaleString()} to “${next.name}”` : "keep stacking"}</span>
+              </>
+            ) : (
+              `Rs. ${r.rupeesPerPoint} = 1 point · swap for free food`
+            )}
+          </span>
+        </span>
+        <Icon name="arrow" className="h-4 w-4 shrink-0 rotate-90 text-mustard" />
+      </a>
     </section>
   );
 }

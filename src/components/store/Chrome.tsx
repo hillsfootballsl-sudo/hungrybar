@@ -59,10 +59,27 @@ export function Header() {
               <RewardsMark />
             </Link>
             {s.me ? (
-              <Link href="/account" className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-char px-3 text-sm font-bold text-white md:px-4">
-                <Icon name="user" className="h-5 w-5" />
+              <Link href="/account" className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-char px-3 text-sm font-bold text-white max-[359px]:px-2 md:px-4">
+                <Icon name="user" className="h-5 w-5 max-[359px]:hidden" />
                 <span className="hidden md:inline">{s.me.name?.split(" ")[0] || "Account"}</span>
-                <span className="whitespace-nowrap rounded-full bg-mustard px-2 py-0.5 text-xs text-char">{s.me.points.toLocaleString()} pts</span>
+                {s.stamps?.enabled ? (
+                  <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-mustard py-0.5 pl-0.5 pr-2 text-xs text-char" aria-label={`${s.stamps.progress} of ${s.stamps.perCard} stamps`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/brand/logo.png" alt="" className="h-4 w-4 rounded-full bg-cream-100" />
+                    {s.stamps.vouchers.length ? (
+                      <>
+                        🎁<span className="hidden sm:inline">Free item</span>
+                      </>
+                    ) : (
+                      <>
+                        {s.stamps.progress}/{s.stamps.perCard}
+                        <span className="hidden sm:inline">stamps</span>
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <span className="whitespace-nowrap rounded-full bg-mustard px-2 py-0.5 text-xs text-char">{s.me.points.toLocaleString()} pts</span>
+                )}
               </Link>
             ) : (
               <button onClick={() => s.openLogin()} className="btn-dark btn-sm h-11 whitespace-nowrap px-4 md:px-6">
@@ -111,12 +128,27 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
           {s.me ? (
             <>
               <p className="text-sm text-white/70">Hi {s.me.name || "there"} 👋</p>
-              <p className="mt-1 font-condensed text-3xl">{s.me.points.toLocaleString()} <span className="text-base text-mustard">{s.config.rewards.pointName}</span></p>
+              {s.stamps?.enabled ? (
+                <Link href="/rewards" onClick={onClose} className="block">
+                  <p className="mt-1 font-condensed text-3xl">
+                    {s.stamps.progress}/{s.stamps.perCard} <span className="text-base text-mustard">stamps</span>
+                  </p>
+                  <p className="text-sm text-white/80">
+                    {s.stamps.vouchers.length ? `🎁 ${s.stamps.vouchers.length} free ${s.stamps.vouchers.length === 1 ? "item" : "items"} to use` : s.stamps.nextReward ? `Next: ${s.stamps.nextReward}` : ""}
+                    {s.stamps.comeback?.availableNow ? ` · ⚡ ${s.stamps.comeback.percent}% off your next visit` : ""}
+                  </p>
+                  <p className="mt-1 text-xs text-white/60">+ {s.me.points.toLocaleString()} {s.config.rewards.pointName}</p>
+                </Link>
+              ) : (
+                <p className="mt-1 font-condensed text-3xl">{s.me.points.toLocaleString()} <span className="text-base text-mustard">{s.config.rewards.pointName}</span></p>
+              )}
             </>
           ) : (
             <>
               <RewardsMark light className="text-xl" />
-              <p className="mt-2 text-sm text-white/80">Earn 1 point for every Rs. {s.config.rewards.rupeesPerPoint}. Spend them on free food.</p>
+              <p className="mt-2 text-sm text-white/80">
+                {s.stamps?.enabled ? `1 stamp every visit, ${s.stamps.perCard} stamps = free food. Plus points on every order.` : `Earn 1 point for every Rs. ${s.config.rewards.rupeesPerPoint}. Spend them on free food.`}
+              </p>
               <button onClick={() => { onClose(); s.openLogin(); }} className="btn-mustard btn-sm mt-3">Login / Register</button>
             </>
           )}
