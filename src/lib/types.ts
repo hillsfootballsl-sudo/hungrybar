@@ -125,6 +125,7 @@ export interface CartLine {
   kind: "PIZZA" | "ITEM" | "COMBO";
   picks?: ComboPick[]; // COMBO only
   rewardId?: string; // claimed with points: price 0
+  voucherId?: string; // free item from a completed stamp card (the server checks it and sets productId/variantId)
   productId?: string; // undefined => fully custom pizza
   variantId?: string; // for ITEM (and resolved for preset pizzas)
   sizeId?: string;

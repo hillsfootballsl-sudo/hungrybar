@@ -134,9 +134,31 @@ function priceCombo(cat: Catalog, line: CartLine, qty: number, bad: Bad): Priced
   };
 }
 
+/** Lines that cost nothing: rewards bought with points and stamp-card free items */
+export const isFreeLine = (l: Pick<CartLine, "rewardId" | "voucherId">) => !!(l.rewardId || l.voucherId);
+
 export function priceLine(cat: Catalog, line: CartLine): PricedLine {
   const qty = Math.max(1, Math.floor(line.quantity || 1));
   const bad: Bad = (error) => ({ line, name: "Unavailable item", unitPrice: 0, lineTotal: 0, basePrice: 0, points: 0, summary: "", valid: false, error });
+
+  // Stamp card free item: one per voucher
+  if (line.voucherId) {
+    const product = findProduct(cat, line.productId);
+    if (!product) return bad("This free item is no longer on the menu");
+    const v = product.variants.find((x) => x.id === line.variantId) ?? product.variants[0];
+    const size = cat.sizes.find((s) => s.id === v?.sizeId);
+    return {
+      line,
+      name: product.name,
+      sizeName: size?.name ?? (product.variants.length > 1 ? v?.name : undefined),
+      unitPrice: 0,
+      lineTotal: 0,
+      basePrice: v?.price ?? 0,
+      points: 0,
+      summary: "Stamp card reward",
+      valid: true,
+    };
+  }
 
   // Reward claimed with points: the item is free, fixed recipe, one per line
   if (line.rewardId) {
@@ -213,7 +235,7 @@ export function lineKey(line: Omit<CartLine, "key" | "quantity" | "note">) {
     .map(([k, n]) => `${k}:${n}`)
     .join(",");
   const picks = (line.picks ?? []).map((p) => `${p.slotId}=${p.productId}/${p.sizeId ?? p.variantId ?? ""}`).join(";");
-  return [line.kind, line.rewardId ? `R${line.rewardId}` : "", line.productId ?? "custom", line.variantId ?? "", line.sizeId ?? "", line.crustId ?? "", tops, adds, picks].join("|");
+  return [line.kind, line.rewardId ? `R${line.rewardId}` : line.voucherId ? `V${line.voucherId}` : "", line.productId ?? "custom", line.variantId ?? "", line.sizeId ?? "", line.crustId ?? "", tops, adds, picks].join("|");
 }
 
 export const money = (n: number) => "Rs. " + (Math.round(n * 100) / 100).toLocaleString("en-LK", { maximumFractionDigits: 2 });

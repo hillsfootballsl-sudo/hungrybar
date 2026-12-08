@@ -1,4 +1,5 @@
 import { SettingsForm } from "@/components/admin/SettingsForm";
+import { SmsTest } from "@/components/admin/SmsTest";
 import { PageHeader } from "@/components/admin/ui";
 import { db } from "@/lib/db";
 import { siteUrl, vapidKeys } from "@/lib/env";
@@ -12,7 +13,14 @@ export default async function Settings() {
     db.ingredient.findMany({ where: { isPackaging: true, active: true }, select: { id: true, name: true } }),
   ]);
   const integrations = [
-    ["SMS (OTP + alerts)", process.env.SMS_PROVIDER && process.env.SMS_PROVIDER !== "console" ? `✅ ${process.env.SMS_PROVIDER}` : "⚠️ Test mode — codes shown on screen"],
+    [
+      "SMS (customer login codes + alerts)",
+      process.env.SMS_PROVIDER && process.env.SMS_PROVIDER !== "console"
+        ? `✅ ${process.env.SMS_PROVIDER}`
+        : process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true"
+          ? "🧪 Test mode — codes shown on screen"
+          : "❌ Not connected — customers can't log in",
+    ],
     ["PayHere card payments", process.env.PAYHERE_MERCHANT_ID ? (process.env.PAYHERE_SANDBOX === "false" ? "✅ Live" : "🧪 Sandbox") : "⚠️ Not configured"],
     ["Order notifications (push)", vapidKeys() ? "✅ Ready" : "⚠️ Not configured"],
     ["Daily points job (expiry & birthdays)", process.env.CRON_SECRET ? "✅ Scheduled" : "⚠️ Set CRON_SECRET"],
@@ -30,6 +38,7 @@ export default async function Settings() {
           ))}
         </ul>
         <p className="mt-2 text-xs text-char-400">These are set as environment variables on the hosting (see README → Going live).</p>
+        <SmsTest />
       </section>
     </div>
   );

@@ -387,6 +387,60 @@ model Customer {
   orders                Order[]
   pointsTxns            PointsTxn[]
   pushSubs              PushSubscription[]
+  stampProgress         Int                @default(0) // stamps on the card they're filling now
+  stampCards            Int                @default(0) // cards completed so far
+  stamps                Stamp[]
+  vouchers              StampVoucher[]
+}
+
+// Stamp card: one stamp per visit-day (Asia/Colombo date of the order)
+model Stamp {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  day        String? // YYYY-MM-DD; null for stamps added by hand
+  orderId    String?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@unique([customerId, day])
+  @@index([orderId])
+}
+
+// A free item earned by completing a stamp card
+model StampVoucher {
+  id            String    @id @default(cuid())
+  customerId    String
+  customer      Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  card          Int // 1st, 2nd, 3rd… completed card
+  level         Int
+  label         String // "Free Classic Mint Mojito"
+  productId     String
+  variantId     String?
+  status        String    @default("AVAILABLE") // AVAILABLE | USED
+  sourceOrderId String? // the visit that completed the card
+  orderId       String? // the order it was used on
+  usedAt        DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([customerId, status])
+}
+
+// Offer notifications sent from the admin panel
+model Campaign {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  url       String   @default("/")
+  audience  String   @default("ALL") // ALL | MEMBERS (signed-in customers only)
+  total     Int      @default(0)
+  sent      Int      @default(0)
+  failed    Int      @default(0)
+  cursor    String? // last subscription id processed (sending goes in batches)
+  done      Boolean  @default(false)
+  staffId   String?
+  createdAt DateTime @default(now())
 }
 
 model PointsTxn {
@@ -412,6 +466,7 @@ model PushSubscription {
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   orderIds   String[]  @default([])
+  offers     Boolean   @default(true) // wants offer notifications (not just order updates)
   createdAt  DateTime  @default(now())
 }
 
@@ -558,6 +613,7 @@ model Order {
   pointsRedeemed Int     @default(0)
   pointsEarned   Int     @default(0)
   pointsAwarded  Boolean @default(false)
+  stampAwarded   Boolean @default(false)
 
   paymentMethod  PaymentMethod @default(CASH)
   paymentStatus  PaymentStatus @default(UNPAID)

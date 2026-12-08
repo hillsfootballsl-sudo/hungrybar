@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { ReceiptStamps } from "./stamps";
 
 export const orderInclude = {
   items: { orderBy: { sortOrder: "asc" } },
@@ -45,6 +46,7 @@ export function toTicket(o: OrderFull) {
     pointsBalance: o.customer?.points ?? null,
     pointsEarned: o.pointsEarned,
     pointsRedeemed: o.pointsRedeemed,
+    stamps: null as ReceiptStamps | null, // filled in where the receipt needs it (POS sale, admin reprint)
     createdAt: o.createdAt.toISOString(),
     confirmedAt: o.confirmedAt?.toISOString() ?? null,
     readyAt: o.readyAt?.toISOString() ?? null,

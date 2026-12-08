@@ -45,6 +45,24 @@ export interface RewardsSettings {
   bonusDaysBefore: number;
 }
 
+/** One level of the stamp card: what a completed card of this level gives for free */
+export interface StampLevel {
+  label: string; // "Free Classic Mint Mojito"
+  productId: string;
+  variantId: string | null;
+}
+
+export interface StampSettings {
+  enabled: boolean;
+  cardName: string;
+  perCard: number; // stamps to fill one card (one stamp per visit-day)
+  minSpend: number; // smallest bill (Rs, before delivery) that earns a stamp
+  countDelivery: boolean; // delivery orders count as a visit
+  afterLast: "restart" | "stay"; // after the last level: back to level 1, or keep the last level's reward
+  validDays: number; // free item must be used within this many days (0 = no limit)
+  levels: StampLevel[];
+}
+
 export interface ReceiptTemplate {
   paperWidth: 58 | 80;
   showLogo: boolean;
@@ -57,6 +75,7 @@ export interface ReceiptTemplate {
   showCashier: boolean;
   showModifiers: boolean;
   showPoints: boolean;
+  showStamps: boolean;
   showQr: boolean;
   qrText: string;
   footerLines: string[];
@@ -115,6 +134,7 @@ export const DEFAULTS = {
     showCashier: true,
     showModifiers: true,
     showPoints: true,
+    showStamps: true,
     showQr: true,
     qrText: "https://hungrybar.lk",
     footerLines: ["Thank you! Come hungry again :)", "Earn Hungry Points on every order", "IG @hungrybar.sl"],
@@ -123,6 +143,8 @@ export const DEFAULTS = {
     autoPrint: true,
     copies: 1,
   } as ReceiptTemplate,
+  // Levels are filled from the menu until the owner saves their own (see getStampSettings)
+  stamps: { enabled: true, cardName: "Hungry Stamp Card", perCard: 8, minSpend: 0, countDelivery: true, afterLast: "restart", validDays: 60, levels: [] } as StampSettings,
   // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
   kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
 };
@@ -163,6 +185,23 @@ export async function getKitchenSettings(): Promise<KitchenSettings> {
   const bySlug = new Map(cats.map((c) => [c.slug, c.id]));
   const stations = DEFAULT_STATIONS.map((d) => ({ id: d.id, name: d.name, copies: 1, categoryIds: d.slugs.map((x) => bySlug.get(x)).filter((x): x is string => !!x) })).filter((s) => s.categoryIds.length > 0);
   return { ...DEFAULTS.kitchen, stations };
+}
+
+/** Stamp card rules. Until the owner saves their own, the levels are: garlic bread → mojito → 1-person pizza. */
+export async function getStampSettings(): Promise<StampSettings> {
+  const row = await db.setting.findUnique({ where: { key: "stamps" } });
+  if (row) return { ...DEFAULTS.stamps, ...(row.value as object) } as StampSettings;
+  const picks: [string, string][] = [
+    ["garlic-bread", "Free Garlic Bread"],
+    ["classic-mint-mojito", "Free Classic Mint Mojito"],
+    ["margherita", "Free 1-Person Margherita"],
+  ];
+  const products = await db.product.findMany({ where: { slug: { in: picks.map((p) => p[0]) }, active: true }, select: { id: true, slug: true, variants: { where: { active: true }, orderBy: { price: "asc" }, take: 1, select: { id: true } } } });
+  const levels = picks.flatMap(([slug, label]) => {
+    const p = products.find((x) => x.slug === slug);
+    return p ? [{ label, productId: p.id, variantId: p.variants[0]?.id ?? null }] : [];
+  });
+  return { ...DEFAULTS.stamps, levels };
 }
 
 /** Which category every product belongs to, for routing order lines to kitchen sections */

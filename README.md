@@ -62,6 +62,34 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Cancelling** gives back the points that were spent and takes back the points that were earned.
 - A daily job (a Cloudflare scheduled trigger, 6:00 am Sri Lanka time) expires old points and drops birthday bonuses.
 
+### Stamp card (visits)
+- **One stamp per visit-day.** A customer gets **1 stamp a day** for any order (dine-in, takeaway, delivery; not Uber/PickMe), on top of their points. A second order the same day doesn't add another stamp.
+  - Website/app orders are stamped when the order is **completed**.
+  - POS sales paid at the counter are stamped straight away.
+- **8 stamps fill a card.** Each full card gives a **free item** for its level:
+
+  | Level | Free item (change in Admin → Customers & rewards) |
+  |---|---|
+  | 1 | Garlic Bread |
+  | 2 | Classic Mint Mojito |
+  | 3 | 1-Person Margherita |
+
+  After level 3 the card starts again at level 1 (or keeps giving level 3's item; you choose). Free items are valid for **60 days**.
+- **On the phone.** Rewards shows the card: 8 circles that stamp in with the date, the level, "3 more visits for a FREE …", the free items ready to use, and a **QR code** to show at the counter. A mini card is on the home page and Account.
+- **Using a free item.** Online: **Use now** adds it to the cart (it needs at least one paid item). At the counter: scan the QR (📷 on the POS) or type the number, then tap **Add free**.
+- **Receipts** print the card (`[X][X][X][ ]…`) and "CARD COMPLETE!" when one fills up (Receipt designer → *Stamp card*).
+- **Cancelling** an order takes its stamp back. If that order filled a card, the unused free item goes too, and a free item used on a cancelled order becomes available again.
+- **Admin → Customers & rewards** has the rules (stamps per card, smallest bill, delivery counts or not, days to use it, the levels) and **± Stamps** for each customer.
+
+### Offer notifications (push)
+- **Who gets them.** Customers who turn on **Offers & free-item alerts**:
+  - The installed app asks once, a few seconds after it opens ("Not now" asks again after 2 weeks).
+  - There is also a switch on Rewards and Account → Profile.
+  - Allowing order-tracking notifications does **not** sign someone up for offers.
+- **Sending.** **Admin → Offers & notifications** → title, message and which page it opens → **Send**. You can send to everyone with offers on, or only to signed-in members who agreed to marketing. Sent offers are listed with how many phones got them.
+- **Stamp alerts.** Customers with notifications on also get "Stamp 5 of 8 ✅" and "Card complete! 🎁" alerts.
+- **iPhone.** Notifications only work once Hungry Bar is **added to the Home Screen** (iOS 16.4+) and opened from there. The switch explains this.
+
 ### POS (tablet)
 - **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
@@ -88,7 +116,8 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Suppliers
   - Wastage
   - **Homepage banners**
-  - **Customers & rewards** (rewards menu, add or remove points with a reason)
+  - **Customers & rewards** (rewards menu, stamp card levels, add or remove points/stamps with a reason)
+  - **Offers & notifications** (send an offer to customers' phones)
   - Promo codes
   - Delivery areas
   - Printable table QR codes
@@ -137,7 +166,7 @@ npm run dev
 
 Open http://localhost:3000. Staff login is at http://localhost:3000/staff/login.
 
-While `SMS_PROVIDER="console"`, OTP codes are shown on screen. Real SMS is sent only once a provider is set.
+While `SMS_PROVIDER="console"`, login codes are shown on screen on your own computer (`npm run dev`). The live site refuses to sign anyone in until a real SMS provider is set (see step 4.2 below).
 
 ---
 
@@ -182,8 +211,23 @@ Text variables added here are kept on every GitHub deploy (`keep_vars` in `wrang
 
 ### 4. First things on the live site
 1. `hungrybar.lk/staff/login` → Owner PIN **1234** → Admin → Staff → **change every PIN**.
-2. **SMS login codes:** [notify.lk](https://notify.lk) or [text.lk](https://text.lk) account + sender ID (e.g. `HungryBar`) → add `SMS_PROVIDER` (`notifylk`/`textlk`) and its keys as variables/secrets.
-3. **Order notifications:** run `npx web-push generate-vapid-keys` once on any computer with Node.js, then add `VAPID_PUBLIC_KEY` (text), `VAPID_PRIVATE_KEY` (secret), `VAPID_SUBJECT` (`mailto:you@example.com`).
+2. **SMS login codes (customers can't sign in until this is done).** Customers sign in with a code sent by SMS. While `SMS_PROVIDER` is `console`, the live site refuses to send codes ("Sign-in by SMS isn't switched on yet").
+   1. Make a [notify.lk](https://notify.lk) account and top it up. Request a sender ID such as `HungryBar` (approval takes a day or two). Until it's approved, use `NotifyDEMO`.
+   2. In notify.lk → **Settings → API Keys**, copy your **User ID** and **API Key**.
+   3. Cloudflare → Workers & Pages → `hungrybar` → **Settings → Variables and Secrets** → add:
+
+      | Name | Type | Value |
+      |---|---|---|
+      | `SMS_PROVIDER` | Text | `notifylk` (replaces `console`) |
+      | `NOTIFYLK_USER_ID` | Text | your User ID |
+      | `NOTIFYLK_API_KEY` | Secret | your API Key |
+      | `NOTIFYLK_SENDER_ID` | Text | your approved sender ID |
+
+      Then click **Deploy**.
+   4. Admin → Settings → **Send test SMS** to your own phone. A failed send shows notify.lk's own error message.
+
+   [text.lk](https://text.lk) works too: `SMS_PROVIDER=textlk`, `TEXTLK_API_TOKEN` (secret), `TEXTLK_SENDER_ID`.
+3. **Notifications (order updates, stamps and offers):** run `npx web-push generate-vapid-keys` once on any computer with Node.js. Add `VAPID_PUBLIC_KEY` (text), `VAPID_PRIVATE_KEY` (secret) and `VAPID_SUBJECT` (`mailto:you@example.com`). Never change the keys afterwards: every phone already signed up would stop getting notifications.
 4. **PayHere:** merchant account → add `hungrybar.lk` as an approved domain → add `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` (secret), `PAYHERE_SANDBOX` (`true` to test, `false` for real money).
 5. **Tablet POS:** Android tablet → Chrome → `hungrybar.lk/pos` → ⋮ → **Add to Home screen** → turn on the 80mm printer → 🖨️ **Connect printer** (or the RawBT app for Bluetooth-Classic printers).
    **Kitchen printers:** turn on every printer, then on the same tablet tap 🖨️ → *Kitchen sections* → set each section to **Its own Bluetooth printer** → **Find printer** and pick that printer. Use **Test** to check which printer is which. Choices are saved on that tablet. After the app is reopened, Chrome may ask you to tap **Reconnect** once per printer. Web Bluetooth only works with **BLE** printers. RawBT can drive just one printer, so with Bluetooth-Classic-only printers keep the sections on *Main receipt printer*.

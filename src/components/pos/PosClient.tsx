@@ -10,15 +10,17 @@ import { type PrintConfig, PrinterControl, usePrinter } from "@/components/staff
 import { beep, Keypad, Modal, useToasts } from "@/components/staff/ui";
 import type { StaffSession } from "@/lib/jwt";
 import type { Ticket } from "@/lib/orderView";
-import { lineKey, money, priceLine } from "@/lib/pricing";
+import type { StampState } from "@/lib/stamps";
+import { isFreeLine, lineKey, money, priceLine } from "@/lib/pricing";
 import type { CartLine, Catalog } from "@/lib/types";
 import { OrdersPanel } from "./OrdersPanel";
 import { PayModal } from "./PayModal";
+import { QrScan } from "./QrScan";
 import { ShiftModal, type ShiftSummary } from "./ShiftModal";
 
 type Mode = "TAKEAWAY" | "DINE_IN" | "DELIVERY" | "UBER" | "PICKME";
 type Quote = { subtotal: number; promoDiscount: number; promoError?: string; manualDiscount: number; discount: number; deliveryFee: number; total: number; pointsNeeded: number; pointsBalance: number | null; pointsEarnable: number; error?: string };
-type Cust = { id: string; name: string | null; phone: string; points: number; totalOrders: number; birthday?: string | null } | null;
+type Cust = { id: string; name: string | null; phone: string; points: number; totalOrders: number; birthday?: string | null; stamps?: StampState } | null;
 
 const MODES: { id: Mode; label: string; icon: string }[] = [
   { id: "TAKEAWAY", label: "Takeaway", icon: "🛍️" },
@@ -59,6 +61,7 @@ export function PosClient({
   const [cust, setCust] = useState<Cust>(null);
   const [custName, setCustName] = useState("");
   const [rewardsOpen, setRewardsOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [combo, setCombo] = useState<{ productId: string; editKey?: string; line?: CartLine } | null>(null);
   const [promo, setPromo] = useState("");
   const [discount, setDiscount] = useState<{ amount: number; note: string; pin?: string } | null>(null);
@@ -141,6 +144,15 @@ export function PosClient({
     setCust(j.customer);
     if (j.customer?.name) setCustName(j.customer.name);
   };
+
+  const scanned = useCallback((text: string) => {
+    setScanOpen(false);
+    const digits = text.replace(/\D/g, "");
+    setPhone(digits);
+    void lookup(digits);
+    beep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addLine = (l: Omit<CartLine, "key">) => {
     const key = lineKey(l);
@@ -243,15 +255,40 @@ export function PosClient({
         {(mode === "UBER" || mode === "PICKME") && <input className="input" placeholder={`${mode === "UBER" ? "Uber" : "PickMe"} order ID`} value={extRef} onChange={(e) => setExtRef(e.target.value)} />}
         <div className="flex gap-2">
           <input className="input" inputMode="tel" placeholder="Customer phone (stamps)" value={phone} onChange={(e) => { setPhone(e.target.value); void lookup(e.target.value); }} />
+          <button onClick={() => setScanOpen(true)} className="shrink-0 rounded-lg bg-char-50 px-3 text-lg" title="Scan the customer's stamp card QR" aria-label="Scan customer QR">📷</button>
           <input className="input" placeholder="Name" value={custName} onChange={(e) => setCustName(e.target.value)} />
         </div>
+        {cust?.stamps?.enabled && (
+          <div className="rounded-lg bg-tomato-50 px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                🎟️ <b>{cust.stamps.progress}/{cust.stamps.perCard}</b> stamps{cust.stamps.levels.length > 1 ? ` · L${cust.stamps.level}` : ""}
+                <span className="text-xs text-char-400">{cust.stamps.stampedToday ? " · stamped today ✓" : mode === "UBER" || mode === "PICKME" ? "" : " · +1 stamp with this sale"}</span>
+              </span>
+              <span className="flex gap-0.5" aria-hidden>
+                {Array.from({ length: cust.stamps.perCard }, (_, i) => (
+                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < cust.stamps!.progress ? "bg-tomato" : "border border-tomato/40"}`} />
+                ))}
+              </span>
+            </div>
+            {cust.stamps.vouchers.map((v) => {
+              const added = lines.some((l) => l.voucherId === v.id);
+              return (
+                <button key={v.id} disabled={added} onClick={() => setLines((ls) => [...ls, { kind: v.kind, productId: v.productId, variantId: v.variantId ?? undefined, voucherId: v.id, quantity: 1, key: `voucher-${v.id}` }])} className="mt-1.5 flex w-full items-center justify-between rounded-md border border-dashed border-basil bg-white px-2.5 py-1.5 text-left text-sm font-bold text-basil disabled:opacity-60">
+                  <span>🎁 {v.label}</span>
+                  <span className="text-xs">{added ? "Added ✓" : "Add free"}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {cust && loyaltyEnabled && (
           <div className="flex items-center justify-between rounded-lg bg-cream-100 px-3 py-2">
             <span>⭐ <b>{cust.points.toLocaleString()}</b> pts · {cust.totalOrders} orders{quote?.pointsEarnable ? ` · earns +${quote.pointsEarnable}` : ""}</span>
             <button onClick={() => setRewardsOpen(true)} className="rounded-md bg-char px-2.5 py-1 text-xs font-bold text-white">Use points</button>
           </div>
         )}
-        {phone.replace(/\D/g, "").length >= 9 && !cust && <p className="text-xs text-char-400">New customer — points start with this order.</p>}
+        {phone.replace(/\D/g, "").length >= 9 && !cust && <p className="text-xs text-char-400">New customer — points and stamps start with this order.</p>}
         {mode === "DELIVERY" && (
           <div className="flex gap-2">
             <select className="input w-40" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
@@ -271,9 +308,9 @@ export function PosClient({
           <div key={p.line.key} className="flex items-start gap-2 border-b border-char-50 px-3 py-2">
             <button
               className="min-w-0 flex-1 text-left"
-              onClick={() => (p.line.rewardId ? null : p.line.kind === "PIZZA" ? setBuilder({ initial: { productId: p.line.productId, sizeId: p.line.sizeId, crustId: p.line.crustId, toppings: p.line.toppings, quantity: p.line.quantity, note: p.line.note }, editKey: p.line.key }) : p.line.kind === "COMBO" ? setCombo({ productId: p.line.productId!, editKey: p.line.key, line: p.line }) : null)}
+              onClick={() => (isFreeLine(p.line) ? null : p.line.kind === "PIZZA" ? setBuilder({ initial: { productId: p.line.productId, sizeId: p.line.sizeId, crustId: p.line.crustId, toppings: p.line.toppings, quantity: p.line.quantity, note: p.line.note }, editKey: p.line.key }) : p.line.kind === "COMBO" ? setCombo({ productId: p.line.productId!, editKey: p.line.key, line: p.line }) : null)}
             >
-              <p className="font-bold leading-tight">{p.line.rewardId && "🎁 "}{p.name} {p.sizeName && <span className="font-normal text-char-400">· {p.sizeName}</span>}</p>
+              <p className="font-bold leading-tight">{isFreeLine(p.line) && "🎁 "}{p.name} {p.sizeName && <span className="font-normal text-char-400">· {p.sizeName}</span>}</p>
               {p.summary && <p className="text-xs text-tomato-700">{p.summary}</p>}
               {p.line.note && <p className="text-xs italic text-char-400">“{p.line.note}”</p>}
               {!p.valid && <p className="text-xs font-bold text-tomato">{p.error}</p>}
@@ -283,7 +320,7 @@ export function PosClient({
               <span className="w-6 text-center font-bold">{p.line.quantity}</span>
               <button className="h-8 w-8 font-bold" onClick={() => setQty(p.line.key, p.line.quantity + 1)}>+</button>
             </div>
-            <span className="w-20 text-right font-bold">{p.line.rewardId ? <span className="text-basil">FREE</span> : money(p.lineTotal).replace("Rs. ", "")}</span>
+            <span className="w-20 text-right font-bold">{isFreeLine(p.line) ? <span className="text-basil">FREE</span> : money(p.lineTotal).replace("Rs. ", "")}</span>
           </div>
         ))}
       </div>
@@ -476,6 +513,7 @@ export function PosClient({
           setCombo(null);
         }}
       />
+      <QrScan open={scanOpen} onClose={() => setScanOpen(false)} onResult={scanned} />
       <Modal open={rewardsOpen} onClose={() => setRewardsOpen(false)} title={`Use points · ${Math.max(0, pointsLeft).toLocaleString()} available`}>
         <ul className="space-y-2">
           {catalog.rewards.map((r) => {
@@ -508,6 +546,12 @@ export function PosClient({
             <p className="font-display text-6xl">#{1000 + done.number}</p>
             <p className="mt-1 text-char-400">{done.type.replace("_", "-")} · {money(done.total)} · {done.paymentStatus === "PAID" ? "Paid" : "Unpaid"}</p>
             {done.changeGiven != null && done.changeGiven > 0 && <p className="mt-4 rounded-xl bg-mustard p-4 font-display text-3xl">Change: {money(done.changeGiven)}</p>}
+            {done.stamps && (
+              <div className="mt-4 rounded-xl bg-tomato-50 p-3">
+                <p className="font-bold">🎟️ Stamp card: {done.stamps.have} of {done.stamps.of}</p>
+                {done.stamps.earned.map((e) => <p key={e} className="mt-1 rounded-lg bg-basil p-2 font-bold text-white">🎁 Card complete! {e} unlocked</p>)}
+              </div>
+            )}
             <div className="mt-6 grid grid-cols-2 gap-2">
               <button className="btn-ghost" onClick={() => printer.printReceipt(done)}>🧾 Receipt</button>
               <button className="btn-ghost" onClick={() => printer.printKot(done)}>🔥 Kitchen ticket</button>

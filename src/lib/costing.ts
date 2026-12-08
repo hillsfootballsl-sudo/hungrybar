@@ -64,12 +64,12 @@ export interface LineCost {
 
 /** Turn a reward line into the plain item it stands for */
 function resolveReward(ctx: CostCtx, line: CartLine): CartLine {
-  const r = line.rewardId ? ctx.rewards.get(line.rewardId) : undefined;
+  const r = line.rewardId ? ctx.rewards.get(line.rewardId) : line.voucherId && line.productId ? { productId: line.productId, variantId: line.variantId ?? null } : undefined;
   if (!r) return line;
   const p = ctx.products.get(r.productId);
   const v = p?.variants.find((x) => x.id === r.variantId) ?? p?.variants[0];
-  if (p?.kind === "PIZZA") return { ...line, rewardId: undefined, kind: "PIZZA", productId: r.productId, sizeId: v?.sizeId ?? undefined, crustId: ctx.defaultCrustId ?? undefined, toppings: p.toppings };
-  return { ...line, rewardId: undefined, kind: "ITEM", productId: r.productId, variantId: v?.id };
+  if (p?.kind === "PIZZA") return { ...line, rewardId: undefined, voucherId: undefined, kind: "PIZZA", productId: r.productId, sizeId: v?.sizeId ?? undefined, crustId: ctx.defaultCrustId ?? undefined, toppings: p.toppings, addons: undefined };
+  return { ...line, rewardId: undefined, voucherId: undefined, kind: "ITEM", productId: r.productId, variantId: v?.id, addons: undefined };
 }
 
 export function costLine(ctx: CostCtx, input: CartLine): LineCost {

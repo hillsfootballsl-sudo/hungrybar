@@ -31,8 +31,9 @@ export async function sendSms(to: string, message: string): Promise<{ ok: boolea
       url.searchParams.set("to", phone);
       url.searchParams.set("message", message);
       const r = await fetch(url, { method: "GET" });
-      const j = (await r.json().catch(() => ({}))) as { status?: string };
-      return { ok: r.ok && j.status === "success", error: r.ok ? undefined : `notify.lk ${r.status}` };
+      const j = (await r.json().catch(() => ({}))) as { status?: string; message?: string; errors?: unknown };
+      const ok = r.ok && j.status === "success";
+      return { ok, error: ok ? undefined : `notify.lk ${r.status}${j.message ? `: ${j.message}` : ""}` };
     }
     if (provider === "textlk") {
       const r = await fetch("https://app.text.lk/api/v3/sms/send", {
@@ -44,7 +45,9 @@ export async function sendSms(to: string, message: string): Promise<{ ok: boolea
         },
         body: JSON.stringify({ recipient: phone, sender_id: process.env.TEXTLK_SENDER_ID || "TextLKDemo", type: "plain", message }),
       });
-      return { ok: r.ok, error: r.ok ? undefined : `text.lk ${r.status}` };
+      const j = (await r.json().catch(() => ({}))) as { status?: string; message?: string };
+      const ok = r.ok && j.status !== "error";
+      return { ok, error: ok ? undefined : `text.lk ${r.status}${j.message ? `: ${j.message}` : ""}` };
     }
     console.log(`[sms:console] -> ${phone}: ${message}`);
     return { ok: true };

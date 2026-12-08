@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { OffersToggle } from "./OffersPush";
+import { StampCard } from "./StampCard";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark } from "./ui";
 
@@ -28,7 +30,12 @@ export function RewardsClient() {
         </div>
       </div>
 
-      <section className="mx-auto max-w-4xl px-5 pt-12 text-center">
+      <StampCard />
+      <div className="mx-auto max-w-xl px-4">
+        <OffersToggle className="mt-5" />
+      </div>
+
+      <section id="points" className="mx-auto max-w-4xl scroll-mt-20 px-5 pt-12 text-center">
         <div className="text-3xl md:text-4xl"><RewardsMark /></div>
         <h2 className="mt-3 text-2xl font-extrabold md:text-4xl">Where <span className="italic text-tomato">every bite</span> pays you back.</h2>
       </section>

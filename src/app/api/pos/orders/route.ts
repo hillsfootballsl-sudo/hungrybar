@@ -7,6 +7,7 @@ import { orderInclude, toTicket } from "@/lib/orderView";
 import { linesSchema } from "@/lib/schemas";
 import { currentShift } from "@/lib/shift";
 import { normalizePhone } from "@/lib/sms";
+import { receiptStamps } from "@/lib/stamps";
 
 const schema = z.object({
   lines: linesSchema,
@@ -69,5 +70,5 @@ export const POST = handle(async (req: Request) => {
     confirm: true,
   });
   const full = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
-  return ok(toTicket(full));
+  return ok({ ...toTicket(full), stamps: await receiptStamps(full.customerId, full.id) });
 });

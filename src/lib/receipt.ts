@@ -1,6 +1,7 @@
 // Receipt / kitchen-ticket layout. Produces printer-agnostic "ops" that are rendered either to
 // ESC/POS bytes (Bluetooth / RawBT) or to HTML (preview + browser printing).
 import type { ReceiptTemplate, ShopSettings } from "./settings";
+import type { ReceiptStamps } from "./stamps";
 
 export type Op =
   | { t: "logo" }
@@ -41,6 +42,7 @@ export interface PrintOrder {
   pointsBalance?: number | null;
   pointsEarned?: number;
   pointsRedeemed?: number;
+  stamps?: ReceiptStamps | null;
 }
 
 export const charsFor = (paper: number) => (paper === 58 ? 32 : 48);
@@ -112,6 +114,15 @@ export function receiptOps(o: PrintOrder, tpl: ReceiptTemplate, shop: ShopSettin
     if (o.pointsRedeemed) ops.push({ t: "cols", left: "Points used", right: `-${o.pointsRedeemed}` });
     if (o.pointsEarned) ops.push({ t: "cols", left: "Points you'll earn", right: `+${o.pointsEarned}` });
     ops.push({ t: "cols", left: "Balance", right: `${o.pointsBalance}`, bold: true });
+  }
+  if (tpl.showStamps !== false && o.stamps) {
+    const s = o.stamps;
+    ops.push({ t: "rule" });
+    ops.push({ t: "text", text: ascii(s.name).toUpperCase(), align: "center", bold: true });
+    // [X][X][X][ ][ ][ ][ ][ ]  — one box per stamp
+    ops.push({ t: "text", text: Array.from({ length: s.of }, (_, i) => (i < s.have ? "[X]" : "[ ]")).join(""), align: "center", bold: true });
+    for (const e of s.earned) ops.push({ t: "text", text: `CARD COMPLETE! ${ascii(e)} is yours`, align: "center", bold: true, invert: true });
+    if (s.next) ops.push({ t: "text", text: `${s.have} of ${s.of} - ${s.of - s.have} more ${s.of - s.have === 1 ? "visit" : "visits"} for ${ascii(s.next)}`, align: "center" });
   }
   if (o.note) {
     ops.push({ t: "rule" });

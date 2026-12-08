@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { lineKey, priceLine } from "@/lib/pricing";
 import type { HoursSettings, RewardsSettings, ShopSettings } from "@/lib/settings";
+import type { StampState } from "@/lib/stamps";
 import type { CartLine, Catalog, PricedLine } from "@/lib/types";
 
 export type OrderMode = "DELIVERY" | "TAKEAWAY" | "DINE_IN";
@@ -29,7 +30,8 @@ function cartReducer(lines: CartLine[], a: CartAction): CartLine[] {
       return a.lines;
     case "add": {
       const key = lineKey(a.line);
-      const ex = !a.line.rewardId && lines.find((l) => l.key.split("#")[0] === key && (l.note ?? "") === (a.line.note ?? ""));
+      if (a.line.voucherId && lines.some((l) => l.voucherId === a.line.voucherId)) return lines;
+      const ex = !a.line.rewardId && !a.line.voucherId && lines.find((l) => l.key.split("#")[0] === key && (l.note ?? "") === (a.line.note ?? ""));
       if (ex) return lines.map((l) => (l === ex ? { ...l, quantity: Math.min(50, l.quantity + a.line.quantity) } : l));
       return [...lines, { ...a.line, key: key + "#" + Math.random().toString(36).slice(2, 8) }];
     }
@@ -76,6 +78,7 @@ interface Store {
   zone: Zone | null;
   // account
   me: Me | null | undefined;
+  stamps: StampState | null;
   refreshMe: () => Promise<void>;
   logout: () => Promise<void>;
   favourites: string[];
@@ -106,6 +109,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const [mode, setModeState] = useState<ModeState>({ type: null, zoneId: null, tableToken: null, tableLabel: null, when: "ASAP" });
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [stamps, setStamps] = useState<StampState | null>(null);
   const [localFavs, setLocalFavs] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -133,6 +137,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const refreshMe = useCallback(async () => {
     const r = await fetch("/api/me").then((x) => x.json()).catch(() => ({ customer: null }));
     setMe(r.customer ?? null);
+    if (r.stamps) setStamps(r.stamps);
   }, []);
   useEffect(() => {
     void refreshMe();
@@ -187,6 +192,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
     setMode: (m) => setModeState((x) => ({ ...x, ...m })),
     zone,
     me,
+    stamps,
     refreshMe,
     logout,
     favourites,

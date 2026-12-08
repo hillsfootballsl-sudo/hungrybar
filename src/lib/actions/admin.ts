@@ -1,6 +1,7 @@
 "use server";
 // All admin mutations. Every action re-checks the staff role on the server.
 import bcrypt from "bcryptjs";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MANAGERS, requireStaff } from "../auth";
@@ -9,6 +10,8 @@ import { saveImage } from "../media";
 import { checkLowStock } from "../orders";
 import { credit, debit } from "../points";
 import { DEFAULTS, setSetting, type SettingKey } from "../settings";
+import { adjustStamps as adjustStampsFor } from "../stamps";
+import { vapidKeys } from "../env";
 import { randomHex } from "../webcrypto";
 
 type Res = { ok: true; id?: string } | { ok: false; error: string };
@@ -276,6 +279,14 @@ export async function adjustPoints(input: unknown) {
   }, ["/admin/customers"]);
 }
 
+/** Add or remove stamp-card stamps by hand (missed visit, goodwill, corrections) */
+export async function adjustStamps(input: unknown) {
+  return guard(async () => {
+    const d = z.object({ id: z.string(), stamps: z.coerce.number().int().min(-20).max(20).refine((v) => v !== 0, "Enter stamps to add or remove"), note: str(120).min(2, "Say why") }).parse(input);
+    await adjustStampsFor(d.id, d.stamps, `${d.note} (by staff)`);
+  }, ["/admin/customers"]);
+}
+
 export async function saveReward(input: unknown) {
   return guard(async () => {
     const d = z.object({ id: z.string().optional(), name: str(60).min(2), description: str(120).optional(), points: z.coerce.number().int().min(1), productId: z.string(), variantId: optId, sortOrder: z.coerce.number().int(), active: bool }).parse(input);
@@ -378,13 +389,85 @@ const kitchenSchema = z
     }
   });
 
+const stampsSchema = z.object({
+  enabled: z.boolean(),
+  cardName: z.string().trim().min(2, "Name the card").max(40),
+  perCard: z.coerce.number().int().min(3, "At least 3 stamps").max(20, "At most 20 stamps"),
+  minSpend: z.coerce.number().min(0).max(100000),
+  countDelivery: z.boolean(),
+  afterLast: z.enum(["restart", "stay"]),
+  validDays: z.coerce.number().int().min(0).max(3650),
+  levels: z
+    .array(z.object({ label: z.string().trim().min(2, "Every level needs a name").max(60), productId: z.string().min(1, "Choose the free item for every level"), variantId: z.string().nullish().transform((v) => v || null) }))
+    .min(1, "Add at least one level")
+    .max(10, "Up to 10 levels"),
+});
+
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {
     if (!(key in DEFAULTS)) throw new Error("Unknown setting");
     if (key === "kitchen") value = kitchenSchema.parse(value);
+    if (key === "stamps") value = stampsSchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers"]);
+}
+
+/** Text a test message to check the SMS provider (customer login codes use the same route) */
+export async function sendTestSms(phone: string) {
+  return guard(async () => {
+    const { normalizePhone, sendSms } = await import("../sms");
+    const to = normalizePhone(phone);
+    if (!to) throw new Error("Enter a Sri Lankan mobile number, e.g. 077 123 4567");
+    if ((process.env.SMS_PROVIDER || "console") === "console") throw new Error("No SMS provider connected yet: set SMS_PROVIDER and its keys (README → Going live → SMS login codes)");
+    const r = await sendSms(to, "Hungry Bar test message: SMS is working, customers can log in now.");
+    if (!r.ok) throw new Error(`The SMS provider said no: ${r.error ?? "unknown error"}`);
+  }, []);
+}
+
+// ───────── Offer notifications (Web Push) ─────────
+function audienceWhere(audience: string) {
+  return {
+    offers: true,
+    ...(audience === "MEMBERS" ? { customerId: { not: null }, customer: { marketingOk: true } } : { OR: [{ customerId: null }, { customer: { marketingOk: true } }] }),
+  } satisfies Prisma.PushSubscriptionWhereInput;
+}
+
+/** Save a new offer notification; the admin page then sends it in batches with sendCampaignBatch */
+export async function createCampaign(input: unknown) {
+  return guard(async (staffId) => {
+    if (!vapidKeys()) throw new Error("Notifications aren't set up on this site yet (VAPID keys missing)");
+    const d = z
+      .object({
+        title: str(60).min(3, "Add a short title"),
+        body: str(160).min(3, "Add a message"),
+        url: z.string().trim().max(200).regex(/^\/[^\s]*$/, "Link must be a page on this site, e.g. /menu").default("/"),
+        audience: z.enum(["ALL", "MEMBERS"]),
+      })
+      .parse(input);
+    const total = await db.pushSubscription.count({ where: audienceWhere(d.audience) });
+    if (total === 0) throw new Error("Nobody has turned on offer notifications yet");
+    const recent = await db.campaign.findFirst({ where: { createdAt: { gte: new Date(Date.now() - 60_000) } } });
+    if (recent) throw new Error("You just sent one. Wait a minute before sending another.");
+    return db.campaign.create({ data: { ...d, total, staffId } });
+  }, ["/admin/offers"]);
+}
+
+const BATCH = 40; // stays well inside Cloudflare's per-request limits
+
+export async function sendCampaignBatch(id: string) {
+  await requireStaff(MANAGERS);
+  const c = await db.campaign.findUnique({ where: { id } });
+  if (!c) return { ok: false as const, error: "Not found" };
+  if (c.done) return { ok: true as const, done: true, sent: c.sent, failed: c.failed, total: c.total };
+  const subs = await db.pushSubscription.findMany({ where: { ...audienceWhere(c.audience), ...(c.cursor ? { id: { gt: c.cursor } } : {}) }, orderBy: { id: "asc" }, take: BATCH });
+  const { sendPush } = await import("../push");
+  const results = await Promise.all(subs.map((s) => sendPush(s, { title: c.title, body: c.body, url: c.url, tag: `offer-${c.id}` })));
+  const sent = results.filter(Boolean).length;
+  const done = subs.length < BATCH;
+  const u = await db.campaign.update({ where: { id }, data: { sent: { increment: sent }, failed: { increment: subs.length - sent }, cursor: subs.at(-1)?.id ?? c.cursor, done } });
+  if (done) revalidatePath("/admin/offers");
+  return { ok: true as const, done, sent: u.sent, failed: u.failed, total: u.total };
 }
 
 // ───────── Banners & photos ─────────

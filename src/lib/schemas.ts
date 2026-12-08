@@ -14,6 +14,7 @@ export const cartLineSchema = z.object({
   kind: z.enum(["PIZZA", "ITEM", "COMBO"]),
   picks: z.array(pickSchema).max(20).optional(),
   rewardId: z.string().max(40).optional(),
+  voucherId: z.string().max(40).optional(),
   productId: z.string().max(40).optional(),
   variantId: z.string().max(40).optional(),
   sizeId: z.string().max(40).optional(),

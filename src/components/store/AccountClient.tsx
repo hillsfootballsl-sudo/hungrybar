@@ -7,6 +7,8 @@ import { fmtDateTime } from "@/lib/time";
 import type { CartLine } from "@/lib/types";
 import { MonthDay } from "./LoginSheet";
 import { ProductCard } from "./ProductCard";
+import { OffersToggle } from "./OffersPush";
+import { StampMini } from "./StampCard";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark } from "./ui";
 
@@ -53,7 +55,7 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
   const reorder = (o: O) => {
     for (const i of o.items) {
       const l = i.line as CartLine | null;
-      if (l && !l.rewardId) s.add({ ...l }, { silent: true });
+      if (l && !l.rewardId && !l.voucherId) s.add({ ...l }, { silent: true });
     }
     s.showToast("Added to your cart");
     s.setCartOpen(true);
@@ -80,6 +82,7 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
           <button onClick={() => { void s.logout(); router.push("/"); }} className="btn btn-sm border border-white/30 text-white">Log out</button>
         </div>
       </div>
+      <StampMini />
       <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto">
         {TABS.map(([k, label, icon]) => (
           <button key={k} onClick={() => { setTab(k); setMsg(null); }} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold ${tab === k ? "bg-char text-white" : "bg-char-50"}`}>
@@ -122,6 +125,7 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
             ))}
           </div>
         )}
+        {tab === "profile" && <OffersToggle className="mb-3" />}
         {tab === "profile" && (
           <form className="card grid grid-cols-1 gap-4 p-5 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save({ name: form.name, email: form.email, ...(s.me!.birthday ? {} : { birthday: form.birthday }), ...(s.me!.anniversary ? {} : { anniversary: form.anniversary }) }); }}>
             <div><label className="label" htmlFor="pf-name">Name</label><input id="pf-name" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>

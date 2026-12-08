@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { unavailableAt } from "@/lib/availability";
-import { money } from "@/lib/pricing";
+import { isFreeLine, money } from "@/lib/pricing";
 import { usePromo } from "./CartPanel";
 import { useSlots } from "./LocationModal";
 import { useStore } from "./StoreProvider";
@@ -230,10 +230,10 @@ export function CheckoutClient() {
                 {s.priced.map((p) => (
                   <li key={p.line.key} className="flex justify-between gap-3 py-2.5">
                     <div className="min-w-0">
-                      <p className="font-bold">{p.line.quantity}× {p.line.rewardId ? "🎁 " : ""}{p.name}</p>
+                      <p className="font-bold">{p.line.quantity}× {isFreeLine(p.line) ? "🎁 " : ""}{p.name}</p>
                       <p className="truncate text-xs text-char-400">{[p.sizeName, p.summary].filter(Boolean).join(" · ")}</p>
                     </div>
-                    <span className="whitespace-nowrap font-bold">{p.line.rewardId ? <span className="text-basil">FREE</span> : money(p.lineTotal)}</span>
+                    <span className="whitespace-nowrap font-bold">{isFreeLine(p.line) ? <span className="text-basil">FREE</span> : money(p.lineTotal)}</span>
                   </li>
                 ))}
               </ul>

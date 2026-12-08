@@ -2,6 +2,7 @@
 import { db } from "./db";
 import { vapidKeys } from "./env";
 import { orderCode } from "./orders";
+import type { StampEvent } from "./stamps";
 import { sendWebPush } from "./webpush";
 
 const MESSAGES: Record<string, [string, string]> = {
@@ -23,6 +24,18 @@ export async function sendPush(sub: { id: string; endpoint: string; p256dh: stri
   } catch {
     return false;
   }
+}
+
+/** "Stamp added" / "Card complete" on the customer's phones */
+export async function notifyStamp(e: StampEvent, cardName: string) {
+  if (!vapidKeys()) return;
+  const subs = await db.pushSubscription.findMany({ where: { customerId: e.customerId } });
+  if (!subs.length) return;
+  const left = e.perCard - e.progress;
+  const payload = e.vouchers.length
+    ? { title: "Card complete! 🎁", body: `${e.vouchers[0].label} is yours. Use it on your next order.`, url: "/rewards", tag: "stamps" }
+    : { title: `Stamp ${e.progress} of ${e.perCard} ✅`, body: `Thanks for visiting! ${left} more ${left === 1 ? "visit" : "visits"} to fill your ${cardName}.`, url: "/rewards", tag: "stamps" };
+  await Promise.all(subs.map((s) => sendPush(s, payload)));
 }
 
 export async function notifyOrder(orderId: string) {

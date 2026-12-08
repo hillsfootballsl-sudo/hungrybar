@@ -3,10 +3,12 @@ import type { OrderStatus, Prisma } from "@prisma/client";
 import { db } from "./db";
 import { loadCatalog } from "./catalog";
 import { addUsage, costLine, loadCostCtx, type Usage } from "./costing";
+import { background } from "./background";
 import { balance, credit, debit, PointsError } from "./points";
-import { pointsFor, priceLine, round2 } from "./pricing";
-import { getSetting } from "./settings";
+import { isFreeLine, pointsFor, priceLine, round2 } from "./pricing";
+import { getSetting, getStampSettings } from "./settings";
 import { sendSms } from "./sms";
+import { awardStamp, reverseStamp, type StampEvent } from "./stamps";
 import type { CartLine, ChannelT, OrderTypeT, PaymentMethodT, PricedLine } from "./types";
 
 export class OrderError extends Error {}
@@ -39,10 +41,29 @@ export interface Quote {
   pointsEarnable: number;
 }
 
+/** Stamp-card free items: check each voucher belongs to the customer and is unused, and fix the line to its item */
+async function resolveVouchers(input: QuoteInput, catalog: Awaited<ReturnType<typeof loadCatalog>>) {
+  const ids = input.lines.filter((l) => l.voucherId).map((l) => l.voucherId!);
+  if (!ids.length) return input.lines;
+  if (!input.customerId) throw new OrderError("Sign in to use your free item");
+  if (new Set(ids).size !== ids.length) throw new OrderError("Each free item can only be used once");
+  const vs = await db.stampVoucher.findMany({ where: { id: { in: ids }, customerId: input.customerId } });
+  const now = new Date();
+  return input.lines.map((l) => {
+    if (!l.voucherId) return l;
+    const v = vs.find((x) => x.id === l.voucherId);
+    if (!v || v.status !== "AVAILABLE") throw new OrderError("That free item has already been used");
+    if (v.expiresAt && v.expiresAt < now) throw new OrderError(`Your ${v.label} has expired`);
+    const kind = catalog.products.find((p) => p.id === v.productId)?.kind === "PIZZA" ? "PIZZA" : "ITEM";
+    return { key: l.key, kind, voucherId: v.id, productId: v.productId, variantId: v.variantId ?? undefined, quantity: 1, note: l.note } as CartLine;
+  });
+}
+
 export async function quoteOrder(input: QuoteInput): Promise<Quote> {
   const catalog = await loadCatalog();
   if (!input.lines?.length) throw new OrderError("Your order is empty");
-  const priced = input.lines.map((l) => priceLine(catalog, l));
+  const lines = await resolveVouchers(input, catalog);
+  const priced = lines.map((l) => priceLine(catalog, l));
   const invalid = priced.find((p) => !p.valid);
   if (invalid) throw new OrderError(invalid.error || "An item is unavailable");
   const subtotal = round2(priced.reduce((s, p) => s + p.lineTotal, 0));
@@ -51,6 +72,7 @@ export async function quoteOrder(input: QuoteInput): Promise<Quote> {
 
   if (pointsNeeded > 0 && !input.customerId) throw new OrderError("Sign in to use your points");
   if (pointsNeeded > 0 && priced.every((p) => p.points > 0)) throw new OrderError("Add at least one paid item to use a reward");
+  if (input.channel === "WEB" && priced.some((p) => p.line.voucherId) && priced.every((p) => isFreeLine(p.line))) throw new OrderError("Add at least one paid item to use your free item");
 
   let pointsBalance: number | null = null;
   if (input.customerId) {
@@ -137,6 +159,8 @@ export async function createOrder(input: CreateOrderInput) {
   if (quote.promoError && input.promoCode) throw new OrderError(quote.promoError);
   const ctx = await loadCostCtx();
   const orderSettings = await getSetting("orders");
+  const stampCfg = await getStampSettings();
+  let stampEvent: StampEvent | null = null;
 
   const usage: Usage = {};
   let food = 0,
@@ -154,7 +178,7 @@ export async function createOrder(input: CreateOrderInput) {
       kind: p.line.kind,
       productId: p.line.productId ?? null,
       variantId: p.line.variantId ?? null,
-      name: p.line.rewardId ? `🎁 ${p.name}` : p.name,
+      name: isFreeLine(p.line) ? `🎁 ${p.name}` : p.name,
       sizeName: p.sizeName ?? null,
       crustName: p.crustName ?? null,
       quantity: Math.max(1, Math.floor(p.line.quantity)),
@@ -238,9 +262,17 @@ export async function createOrder(input: CreateOrderInput) {
         throw e;
       }
     }
+    for (const p of quote.priced) {
+      if (!p.line.voucherId) continue;
+      const used = await tx.stampVoucher.updateMany({ where: { id: p.line.voucherId, customerId: input.customerId ?? "", status: "AVAILABLE" }, data: { status: "USED", orderId: created.id, usedAt: new Date() } });
+      if (used.count !== 1) throw new OrderError("That free item has already been used");
+    }
     if (confirm) await deductStock(tx, created.id, input.staffId ?? null);
+    // Paid at the counter = a visit: stamp straight away (online orders get theirs when completed)
+    if (paid && input.channel === "POS") stampEvent = await awardStamp(tx, created, stampCfg);
     return created;
   });
+  if (stampEvent) background(import("./push").then((m) => m.notifyStamp(stampEvent!, stampCfg.cardName)));
 
   if (!confirm) {
     await db.notification.create({
@@ -300,6 +332,8 @@ const FLOW: Record<OrderStatus, OrderStatus[]> = {
 
 export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: string | null, extra: { reason?: string; riderId?: string | null; markPaid?: boolean } = {}) {
   const rewards = await getSetting("rewards");
+  const stampCfg = await getStampSettings();
+  let stampEvent: StampEvent | null = null;
   const result = await db.$transaction(async (tx) => {
     const o = await tx.order.findUnique({ where: { id: orderId } });
     if (!o) throw new OrderError("Order not found");
@@ -325,6 +359,7 @@ export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: 
         if (rewards.enabled && c.totalOrders === 0 && rewards.welcomeBonus > 0) await credit(tx, o.customerId, rewards.welcomeBonus, "WELCOME", { note: "Welcome bonus for your first order", orderId: o.id });
         data.pointsAwarded = true;
       }
+      if (o.customerId) stampEvent = await awardStamp(tx, o, stampCfg);
     }
     if (to === "CANCELLED") {
       data.cancelledAt = now;
@@ -346,14 +381,30 @@ export async function setOrderStatus(orderId: string, to: OrderStatus, staffId: 
           await tx.customer.update({ where: { id: o.customerId }, data: { totalOrders: { decrement: 1 }, totalSpent: { decrement: o.total } } });
         }
       }
+      if (o.customerId) {
+        await reverseStamp(tx, o, stampCfg);
+        await tx.stampVoucher.updateMany({ where: { orderId: o.id, status: "USED" }, data: { status: "AVAILABLE", orderId: null, usedAt: null } });
+      }
       if (o.paymentStatus === "PAID") data.paymentStatus = "REFUNDED";
     }
     return tx.order.update({ where: { id: orderId }, data });
   });
   if (to === "CONFIRMED" || to === "PREPARING") await checkLowStock();
-  // fire-and-forget push to the customer's phone
-  void import("./push").then((m) => m.notifyOrder(orderId)).catch(() => {});
+  // push to the customer's phone, after the response
+  background(import("./push").then((m) => m.notifyOrder(orderId)));
+  if (stampEvent) background(import("./push").then((m) => m.notifyStamp(stampEvent!, stampCfg.cardName)));
   return result;
+}
+
+/** A POS order paid later (pay-later tab) is a visit too: stamp it once it's paid */
+export async function stampPaidVisit(orderId: string) {
+  const cfg = await getStampSettings();
+  const ev = await db.$transaction(async (tx) => {
+    const o = await tx.order.findUnique({ where: { id: orderId } });
+    if (!o || o.channel !== "POS" || o.paymentStatus !== "PAID" || o.status === "CANCELLED") return null;
+    return awardStamp(tx, o, cfg);
+  });
+  if (ev) background(import("./push").then((m) => m.notifyStamp(ev, cfg.cardName)));
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {

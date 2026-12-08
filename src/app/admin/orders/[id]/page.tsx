@@ -6,16 +6,18 @@ import { db } from "@/lib/db";
 import { orderInclude, toTicket } from "@/lib/orderView";
 import { SECTORS } from "@/lib/sectors";
 import { getAllSettings, loadKotRouting } from "@/lib/settings";
+import { receiptStamps } from "@/lib/stamps";
 import { fmtDateTime } from "@/lib/time";
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const o = await db.order.findUnique({ where: { id }, include: orderInclude });
   if (!o) notFound();
-  const [moves, settings, routing] = await Promise.all([
+  const [moves, settings, routing, stamps] = await Promise.all([
     db.stockMovement.findMany({ where: { orderId: id }, include: { ingredient: { select: { name: true, unit: true } } }, orderBy: { createdAt: "asc" } }),
     getAllSettings(),
     loadKotRouting(),
+    receiptStamps(o.customerId, o.id),
   ]);
   const sectors: Record<string, number> = { FOOD: o.foodCost, PACKAGING: o.packagingCost, ROYALTY: o.royalty, CHARITY: o.charity, DELIVERY: o.deliveryFee, PLATFORM: o.platformFee, PROFIT: o.profit };
   return (
@@ -95,7 +97,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             {o.rider && <p className="text-sm">Rider: {o.rider.name}</p>}
             {o.note && <p className="mt-2 rounded bg-cream-100 p-2 text-sm">{o.note}</p>}
           </Card>
-          <OrderActions ticket={toTicket(o)} print={{ receipt: settings.receipt, shop: settings.shop, pointName: settings.rewards.pointName, kitchen: settings.kitchen, routing }} />
+          <OrderActions ticket={{ ...toTicket(o), stamps }} print={{ receipt: settings.receipt, shop: settings.shop, pointName: settings.rewards.pointName, kitchen: settings.kitchen, routing }} />
         </div>
       </div>
     </div>

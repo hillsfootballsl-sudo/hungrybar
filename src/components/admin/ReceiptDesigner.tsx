@@ -20,7 +20,7 @@ const SAMPLE: PrintOrder = {
     { name: "Classic Mint Mojito", quantity: 2, lineTotal: 1180 },
     { name: "Garlic Bread", quantity: 2, lineTotal: 200, note: "extra crispy" },
   ],
-  subtotal: 3670, discount: 0, deliveryFee: 0, total: 3670, paymentMethod: "CASH", paymentStatus: "PAID", amountTendered: 5000, changeGiven: 1330, pointsBalance: 845, pointsEarned: 367,
+  subtotal: 3670, discount: 0, deliveryFee: 0, total: 3670, paymentMethod: "CASH", paymentStatus: "PAID", amountTendered: 5000, changeGiven: 1330, pointsBalance: 845, pointsEarned: 367, stamps: { name: "Hungry Stamp Card", have: 5, of: 8, next: "Free Garlic Bread", earned: [] },
 };
 
 export function ReceiptDesigner({ initial, shop, pointName, kitchen, routing, categories }: { initial: ReceiptTemplate; shop: ShopSettings; pointName: string; kitchen: KitchenSettings; routing: KotRouting; categories: SampleCategory[] }) {
@@ -88,6 +88,7 @@ export function ReceiptDesigner({ initial, shop, pointName, kitchen, routing, ca
           <Toggle k="showCashier" label="Cashier name" />
           <Toggle k="showModifiers" label="Topping changes per item" />
           <Toggle k="showPoints" label="Points earned & balance" />
+          <Toggle k="showStamps" label="Stamp card progress" />
           <Toggle k="showQr" label="QR code" />
           <Toggle k="largeTotal" label="Large total" />
           <Toggle k="autoPrint" label="Auto-print after each sale" />

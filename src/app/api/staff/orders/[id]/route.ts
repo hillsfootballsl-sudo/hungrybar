@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fail, handle, ok } from "@/lib/api";
 import { staffOrNull, verifyManagerPin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { setOrderStatus } from "@/lib/orders";
+import { setOrderStatus, stampPaidVisit } from "@/lib/orders";
 import { orderInclude, toTicket } from "@/lib/orderView";
 
 export const GET = handle(async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -57,6 +57,7 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
         staffId: o.staffId ?? s.sid,
       },
     });
+    await stampPaidVisit(id);
   }
   if (body.status) {
     await setOrderStatus(id, body.status, s.sid, { reason: body.reason, riderId: body.status === "OUT_FOR_DELIVERY" ? body.riderId ?? (s.role === "RIDER" ? s.sid : null) : null });

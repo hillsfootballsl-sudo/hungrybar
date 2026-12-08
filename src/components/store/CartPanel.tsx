@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { PizzaArt } from "@/components/PizzaArt";
-import { money, pointsFor } from "@/lib/pricing";
+import { isFreeLine, money, pointsFor } from "@/lib/pricing";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
 
@@ -96,14 +96,14 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2">
-                      <p className="text-sm font-extrabold leading-tight">{p.line.rewardId && "🎁 "}{p.name}</p>
-                      <p className="whitespace-nowrap text-sm font-extrabold">{p.line.rewardId ? <span className="text-basil">FREE</span> : money(p.lineTotal)}</p>
+                      <p className="text-sm font-extrabold leading-tight">{isFreeLine(p.line) && "🎁 "}{p.name}</p>
+                      <p className="whitespace-nowrap text-sm font-extrabold">{isFreeLine(p.line) ? <span className="text-basil">FREE</span> : money(p.lineTotal)}</p>
                     </div>
                     <p className="text-xs text-char-400">{[p.sizeName, p.crustName].filter(Boolean).join(" · ")}</p>
                     {p.summary && <p className="line-clamp-2 text-xs text-tomato-700">{p.summary}</p>}
                     {!p.valid && <p className="text-xs font-bold text-tomato">{p.error}</p>}
                     <div className="mt-1.5 flex items-center gap-3">
-                      {!p.line.rewardId ? (
+                      {!isFreeLine(p.line) ? (
                         <div className="flex h-8 items-center rounded-full border border-char-200">
                           <button className="grid h-8 w-8 place-items-center" onClick={() => s.setQty(p.line.key, p.line.quantity - 1)} aria-label="Less"><Icon name={p.line.quantity === 1 ? "trash" : "minus"} className="h-3.5 w-3.5" /></button>
                           <span className="w-5 text-center text-sm font-bold">{p.line.quantity}</span>
@@ -112,7 +112,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
                       ) : (
                         <button className="py-2 text-sm font-bold text-char-400 underline" onClick={() => s.setQty(p.line.key, 0)}>Remove</button>
                       )}
-                      {(p.line.kind === "PIZZA" || p.line.kind === "COMBO") && !p.line.rewardId && (
+                      {(p.line.kind === "PIZZA" || p.line.kind === "COMBO") && !isFreeLine(p.line) && (
                         <button className="px-2 py-2 text-sm font-bold text-tomato underline" onClick={() => (p.line.kind === "PIZZA" ? s.openCustomise({ editKey: p.line.key }) : s.openCombo({ productId: p.line.productId!, editKey: p.line.key }))}>Edit</button>
                       )}
                     </div>

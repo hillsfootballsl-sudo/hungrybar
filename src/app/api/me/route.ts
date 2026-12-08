@@ -6,22 +6,25 @@ import { db } from "@/lib/db";
 import { CUSTOMER_COOKIE } from "@/lib/jwt";
 import { balance, celebrationBonuses } from "@/lib/points";
 import { getSetting } from "@/lib/settings";
+import { stampState } from "@/lib/stamps";
 
 export const GET = handle(async () => {
   const c = await getCustomer();
   const rewards = await getSetting("rewards");
-  if (!c) return ok({ customer: null, rewards });
+  if (!c) return ok({ customer: null, rewards, stamps: await stampState(null) });
   await celebrationBonuses(c.id, rewards).catch(() => 0);
   const points = await balance(db, c.id);
-  const [history, expiring] = await Promise.all([
+  const [history, expiring, stamps] = await Promise.all([
     db.pointsTxn.findMany({ where: { customerId: c.id }, orderBy: { createdAt: "desc" }, take: 40, select: { id: true, change: true, reason: true, note: true, createdAt: true, expiresAt: true } }),
     db.pointsTxn.findFirst({ where: { customerId: c.id, remaining: { gt: 0 }, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: "asc" }, select: { remaining: true, expiresAt: true } }),
+    stampState(c.id),
   ]);
   return ok({
     customer: { id: c.id, phone: c.phone, name: c.name, email: c.email, birthday: c.birthday, anniversary: c.anniversary, addresses: c.addresses, favourites: c.favourites, points, totalOrders: c.totalOrders, createdAt: c.createdAt },
     history,
     expiring,
     rewards,
+    stamps,
   });
 });
 

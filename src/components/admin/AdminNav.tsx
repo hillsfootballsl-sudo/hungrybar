@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/customers", label: "Customers & rewards", icon: "⭐" },
   { href: "/admin/promos", label: "Promo codes", icon: "🏷️" },
   { href: "/admin/banners", label: "Homepage banners", icon: "🖼️" },
+  { href: "/admin/offers", label: "Offers & notifications", icon: "🔔" },
   { href: "/admin/delivery", label: "Delivery & tables", icon: "🛵" },
   { href: "/admin/staff", label: "Staff & shifts", icon: "👥" },
   { href: "/admin/receipt", label: "Receipt designer", icon: "🖨️" },

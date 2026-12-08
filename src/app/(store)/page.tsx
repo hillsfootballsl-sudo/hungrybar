@@ -1,5 +1,6 @@
 import { HeroCarousel } from "@/components/store/Hero";
 import { AppBand, ExploreMenu, Favourites, Rail, RewardsBand } from "@/components/store/HomeSections";
+import { StampMini } from "@/components/store/StampCard";
 import { db } from "@/lib/db";
 
 export default async function Home() {
@@ -7,6 +8,9 @@ export default async function Home() {
   return (
     <div className="doodles pb-6">
       <HeroCarousel banners={banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, image: b.imageId ? `/media/${b.imageId}` : null, link: b.link, cta: b.cta, theme: b.theme }))} />
+      <div className="mx-auto max-w-xl px-4 empty:hidden lg:max-w-3xl">
+        <StampMini />
+      </div>
       <ExploreMenu />
       <Rail title="Hungry Deals" kind="COMBO" href="/menu?c=deals" />
       <Favourites />
