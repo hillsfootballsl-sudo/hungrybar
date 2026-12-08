@@ -1,5 +1,5 @@
 /* Hungry Bar service worker: offline fallback, static caching, order push notifications */
-const VERSION = "hb-v2";
+const VERSION = "hb-v3"; // bump when icons or brand images change
 const STATIC = ["/offline.html", "/icons/icon-192.png", "/brand/logo.png", "/brand/doodles.svg"];
 
 self.addEventListener("install", (e) => {
