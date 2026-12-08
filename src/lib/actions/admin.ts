@@ -350,12 +350,41 @@ export async function saveStaff(input: unknown) {
 }
 
 // ───────── Settings ─────────
+const kitchenSchema = z
+  .object({
+    splitKot: z.boolean(),
+    mainName: z.string().trim().min(1, "Name the main ticket").max(30),
+    stations: z
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z0-9_-]{1,20}$/),
+          name: z.string().trim().min(1, "Every section needs a name").max(30),
+          categoryIds: z.array(z.string().min(1)).max(50),
+          copies: z.coerce.number().int().min(1).max(3),
+        }),
+      )
+      .max(6, "Up to 6 sections"),
+  })
+  .superRefine((k, ctx) => {
+    const seen = new Set<string>();
+    const ids = new Set<string>();
+    for (const s of k.stations) {
+      if (ids.has(s.id)) ctx.addIssue({ code: "custom", message: "Two sections have the same id" });
+      ids.add(s.id);
+      for (const c of s.categoryIds) {
+        if (seen.has(c)) ctx.addIssue({ code: "custom", message: `A category can only be in one section (check "${s.name}")` });
+        seen.add(c);
+      }
+    }
+  });
+
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {
     if (!(key in DEFAULTS)) throw new Error("Unknown setting");
+    if (key === "kitchen") value = kitchenSchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders"]);
 }
 
 // ───────── Banners & photos ─────────

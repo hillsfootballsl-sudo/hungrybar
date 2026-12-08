@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { buildRouting, DEFAULT_STATIONS, type KitchenSettings, type KotRouting } from "./kot";
 
 export interface ShopSettings {
   name: string;
@@ -122,6 +123,8 @@ export const DEFAULTS = {
     autoPrint: true,
     copies: 1,
   } as ReceiptTemplate,
+  // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
+  kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
 };
 
 export type SettingKey = keyof typeof DEFAULTS;
@@ -140,12 +143,34 @@ export async function setSetting<K extends SettingKey>(key: K, value: (typeof DE
 }
 
 export async function getAllSettings() {
-  const [shop, hours, orders, rewards, receipt] = await Promise.all([
+  const [shop, hours, orders, rewards, receipt, kitchen] = await Promise.all([
     getSetting("shop"),
     getSetting("hours"),
     getSetting("orders"),
     getSetting("rewards"),
     getSetting("receipt"),
+    getKitchenSettings(),
   ]);
-  return { shop, hours, orders, rewards, receipt };
+  return { shop, hours, orders, rewards, receipt, kitchen };
+}
+
+/** Kitchen sections. Until the owner saves their own, sections come from the menu's categories:
+ *  Pizza (Pizzas + Detroit Squares), Subs & Sandwiches, Juices & Mojitos; everything else is "Sides & Extras". */
+export async function getKitchenSettings(): Promise<KitchenSettings> {
+  const row = await db.setting.findUnique({ where: { key: "kitchen" } });
+  if (row) return { ...DEFAULTS.kitchen, ...(row.value as object) } as KitchenSettings;
+  const cats = await db.category.findMany({ select: { id: true, slug: true } });
+  const bySlug = new Map(cats.map((c) => [c.slug, c.id]));
+  const stations = DEFAULT_STATIONS.map((d) => ({ id: d.id, name: d.name, copies: 1, categoryIds: d.slugs.map((x) => bySlug.get(x)).filter((x): x is string => !!x) })).filter((s) => s.categoryIds.length > 0);
+  return { ...DEFAULTS.kitchen, stations };
+}
+
+/** Which category every product belongs to, for routing order lines to kitchen sections */
+export async function loadKotRouting(): Promise<KotRouting> {
+  const [products, rewards, pizzas] = await Promise.all([
+    db.product.findMany({ select: { id: true, name: true, categoryId: true, kind: true } }),
+    db.rewardItem.findMany({ select: { id: true, productId: true } }),
+    db.category.findUnique({ where: { slug: "pizzas" }, select: { id: true } }),
+  ]);
+  return buildRouting(products, rewards, pizzas?.id);
 }

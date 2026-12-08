@@ -129,10 +129,15 @@ export function receiptOps(o: PrintOrder, tpl: ReceiptTemplate, shop: ShopSettin
   return ops;
 }
 
-/** Kitchen order ticket — big, no prices */
-export function kotOps(o: PrintOrder): Op[] {
+/**
+ * Kitchen order ticket — big, no prices.
+ * title: the section ("PIZZA", "JUICES & MOJITOS"…); others: the order's other sections, so the
+ * counter knows what else to wait for; banner: a warning line (e.g. its own printer was offline).
+ */
+export function kotOps(o: PrintOrder, opts: { title?: string; others?: string[]; banner?: string } = {}): Op[] {
   const ops: Op[] = [];
-  ops.push({ t: "text", text: "KITCHEN", align: "center", bold: true, invert: true });
+  if (opts.banner) ops.push({ t: "text", text: `** ${ascii(opts.banner).toUpperCase()} **`, align: "center", bold: true });
+  ops.push({ t: "text", text: ascii(opts.title || "Kitchen").toUpperCase(), align: "center", bold: true, invert: true, size: 2 });
   ops.push({ t: "text", text: `#${1000 + o.number}`, align: "center", bold: true, size: 2 });
   ops.push({ t: "text", text: `${TYPE[o.type] ?? o.type}${o.table ? ` - TABLE ${o.table}` : ""}${o.channel === "UBER" ? " - UBER" : o.channel === "PICKME" ? " - PICKME" : ""}`, align: "center", bold: true, size: 2 });
   ops.push({ t: "text", text: when(o.createdAt), align: "center" });
@@ -147,6 +152,7 @@ export function kotOps(o: PrintOrder): Op[] {
     ops.push({ t: "rule", char: "." });
   }
   if (o.note) ops.push({ t: "text", text: `NOTE: ${ascii(o.note)}`, bold: true });
+  if (opts.others?.length) ops.push({ t: "text", text: `Also on this order: ${opts.others.map((x) => ascii(x)).join(", ")}` });
   ops.push({ t: "feed", n: 3 });
   ops.push({ t: "cut" });
   return ops;

@@ -3,10 +3,15 @@
 //  • "bluetooth" — Web Bluetooth (Chrome on Android) straight to a BLE ESC/POS printer
 //  • "rawbt"     — hands the bytes to the RawBT app (for Bluetooth-Classic-only printers)
 //  • "browser"   — normal print dialog (USB/Wi-Fi printers, or as a fallback)
+// Several printers can be connected at once: the "main" one (receipts) and one per kitchen
+// section (Pizza, Subs, Bar…). Each tablet remembers its own choices in localStorage.
 import { encodeEscPos } from "./escpos";
 import { charsFor, colsLine, type Op, wrap } from "./receipt";
 
 export type PrintMode = "bluetooth" | "rawbt" | "browser";
+/** How a kitchen section prints: its own Bluetooth printer, the print dialog, on the main printer, or not at all */
+export type StationMode = "bluetooth" | "browser" | "main" | "off";
+export const MAIN_SLOT = "main";
 
 const SERVICES = [
   "000018f0-0000-1000-8000-00805f9b34fb",
@@ -18,10 +23,27 @@ const SERVICES = [
 ];
 
 type BTChar = { writeValue: (d: BufferSource) => Promise<void>; writeValueWithoutResponse?: (d: BufferSource) => Promise<void>; properties: { write: boolean; writeWithoutResponse: boolean } };
-type BTDevice = { name?: string; gatt?: { connected: boolean; connect: () => Promise<{ getPrimaryServices: () => Promise<{ getCharacteristics: () => Promise<BTChar[]> }[]> }> }; addEventListener: (e: string, f: () => void) => void };
+type BTDevice = {
+  id?: string;
+  name?: string;
+  gatt?: { connected: boolean; connect: () => Promise<{ getPrimaryServices: () => Promise<{ getCharacteristics: () => Promise<BTChar[]> }[]> }>; disconnect?: () => void };
+  addEventListener: (e: string, f: () => void) => void;
+};
+type BT = { requestDevice: (o: unknown) => Promise<BTDevice>; getDevices?: () => Promise<BTDevice[]> };
 
-let device: BTDevice | null = null;
-let characteristic: BTChar | null = null;
+interface Slot {
+  device: BTDevice | null;
+  char: BTChar | null;
+}
+const slots = new Map<string, Slot>();
+const slot = (k: string) => {
+  let s = slots.get(k);
+  if (!s) slots.set(k, (s = { device: null, char: null }));
+  return s;
+};
+// One write at a time per physical printer (two sections may share one)
+const queues = new Map<string, Promise<unknown>>();
+
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 export const onPrinterChange = (f: () => void) => {
@@ -29,30 +51,63 @@ export const onPrinterChange = (f: () => void) => {
   return () => listeners.delete(f);
 };
 
-export function printerState() {
-  return { name: device?.name ?? null, connected: !!(device?.gatt?.connected && characteristic) };
+const ls = {
+  get(k: string) {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set(k: string, v: string | null) {
+    try {
+      if (v == null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch {}
+  },
+};
+const devKey = (k: string) => `hb_print_dev:${k}`;
+function savedDevice(k: string): { id?: string; name?: string } | null {
+  try {
+    return JSON.parse(ls.get(devKey(k)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function printerState(k = MAIN_SLOT) {
+  const s = slots.get(k);
+  const saved = savedDevice(k);
+  return { name: s?.device?.name ?? saved?.name ?? null, connected: !!(s?.device?.gatt?.connected && s.char) };
 }
 
 export function getMode(): PrintMode {
-  try {
-    return (localStorage.getItem("hb_print_mode") as PrintMode) || "bluetooth";
-  } catch {
-    return "bluetooth";
-  }
+  return (ls.get("hb_print_mode") as PrintMode) || "bluetooth";
 }
 export function setMode(m: PrintMode) {
-  try {
-    localStorage.setItem("hb_print_mode", m);
-  } catch {}
+  ls.set("hb_print_mode", m);
+  emit();
+}
+export function getStationMode(id: string): StationMode {
+  const v = ls.get(`hb_print_mode:${id}`) as StationMode | null;
+  return v === "bluetooth" || v === "browser" || v === "off" ? v : "main";
+}
+export function setStationMode(id: string, m: StationMode) {
+  ls.set(`hb_print_mode:${id}`, m);
   emit();
 }
 
 export function bluetoothSupported() {
   return typeof navigator !== "undefined" && "bluetooth" in navigator;
 }
+const bt = () => (navigator as unknown as { bluetooth: BT }).bluetooth;
+
+function timeout<T>(p: Promise<T>, ms: number, msg: string) {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+}
 
 async function findCharacteristic(d: BTDevice) {
-  const server = await d.gatt!.connect();
+  const server = await timeout(d.gatt!.connect(), 10_000, `${d.name ?? "Printer"} didn't answer. Is it on and nearby?`);
   const services = await server.getPrimaryServices();
   for (const s of services) {
     const chars = await s.getCharacteristics().catch(() => []);
@@ -62,33 +117,74 @@ async function findCharacteristic(d: BTDevice) {
   throw new Error("This printer has no writable channel. Try RawBT mode.");
 }
 
-export async function connectBluetooth() {
-  const bt = (navigator as unknown as { bluetooth: { requestDevice: (o: unknown) => Promise<BTDevice> } }).bluetooth;
-  device = await bt.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
-  device.addEventListener("gattserverdisconnected", () => {
-    characteristic = null;
-    emit();
-  });
-  characteristic = await findCharacteristic(device);
-  emit();
-  return device.name ?? "Printer";
-}
-
-async function ensureConnected() {
-  if (device && (!device.gatt?.connected || !characteristic)) characteristic = await findCharacteristic(device);
-  if (!characteristic) throw new Error("Printer not connected");
-}
-
-async function writeBluetooth(bytes: Uint8Array) {
-  await ensureConnected();
-  const c = characteristic!;
-  const chunk = 180;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    const part = bytes.slice(i, i + chunk);
-    if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(part);
-    else await c.writeValue(part);
-    await new Promise((r) => setTimeout(r, 12));
+const watched = new WeakSet<BTDevice>();
+async function attach(k: string, d: BTDevice) {
+  const s = slot(k);
+  s.device = d;
+  s.char = null;
+  if (!watched.has(d)) {
+    watched.add(d);
+    d.addEventListener("gattserverdisconnected", () => {
+      for (const x of slots.values()) if (x.device === d) x.char = null;
+      emit();
+    });
   }
+  s.char = await findCharacteristic(d);
+  ls.set(devKey(k), JSON.stringify({ id: d.id, name: d.name }));
+  emit();
+  return d.name ?? "Printer";
+}
+
+/** Pick a Bluetooth printer for a slot ("main" or a kitchen section id) */
+export async function connectBluetooth(k = MAIN_SLOT) {
+  const d = await bt().requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+  return attach(k, d);
+}
+
+/** Reconnect to the printer this tablet used last time, without asking (Chrome only allows it where getDevices() exists) */
+export async function restoreBluetooth(k = MAIN_SLOT) {
+  const saved = savedDevice(k);
+  if (!saved?.id || !bluetoothSupported() || !bt().getDevices) return false;
+  if (printerState(k).connected) return true;
+  try {
+    const list = await timeout(bt().getDevices!(), 5_000, "timeout");
+    const d = list.find((x) => x.id === saved.id);
+    if (!d) return false;
+    await timeout(attach(k, d), 8_000, "timeout");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureConnected(k: string) {
+  const s = slot(k);
+  if (!s.device) await restoreBluetooth(k);
+  if (s.device && (!s.device.gatt?.connected || !s.char)) {
+    s.char = await findCharacteristic(s.device);
+    emit();
+  }
+  if (!s.char) throw new Error("Printer not connected");
+  return s;
+}
+
+async function writeBluetooth(k: string, bytes: Uint8Array) {
+  const s = await ensureConnected(k);
+  const qk = s.device?.id ?? k;
+  const prev = queues.get(qk) ?? Promise.resolve();
+  const job = prev.catch(() => {}).then(async () => {
+    const c = s.char;
+    if (!c) throw new Error("Printer not connected");
+    const chunk = 180;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      const part = bytes.slice(i, i + chunk);
+      if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(part);
+      else await c.writeValue(part);
+      await new Promise((r) => setTimeout(r, 12));
+    }
+  });
+  queues.set(qk, job);
+  return job;
 }
 
 function toBase64(bytes: Uint8Array) {
@@ -189,8 +285,12 @@ function printHtml(html: string, paperWidth: number) {
   );
 }
 
-export async function printOps(ops: Op[], opts: { paperWidth: number; logoWidth: number; copies?: number }) {
-  const mode = getMode();
+/**
+ * Print on a slot: "main" (the receipt printer, using its mode), or a kitchen section id using
+ * that section's own "bluetooth" or "browser" mode. Sections set to "main"/"off" are resolved by the caller.
+ */
+export async function printOps(ops: Op[], opts: { paperWidth: number; logoWidth: number; copies?: number }, k = MAIN_SLOT) {
+  const mode: PrintMode = k === MAIN_SLOT ? getMode() : getStationMode(k) === "browser" ? "browser" : "bluetooth";
   const copies = Math.max(1, opts.copies ?? 1);
   if (mode === "browser") {
     printHtml(Array.from({ length: copies }, () => opsToHtml(ops, opts.paperWidth)).join(""), opts.paperWidth);
@@ -204,5 +304,5 @@ export async function printOps(ops: Op[], opts: { paperWidth: number; logoWidth:
     window.location.href = "rawbt:base64," + toBase64(bytes);
     return;
   }
-  await writeBluetooth(bytes);
+  await writeBluetooth(k, bytes);
 }

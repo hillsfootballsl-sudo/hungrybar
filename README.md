@@ -67,6 +67,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
 - **Payments.** Cash keypad with change, card, and pay-later tabs. A manager PIN approves discounts and voids. Shifts track the cash drawer and print a Z report.
 - **Printing.** Bluetooth (Chrome on Android), the RawBT app, or the normal print dialog. Prints receipts with points, kitchen tickets, and opens the cash drawer.
+- **Kitchen tickets by section.** Each section gets its own kitchen ticket (KOT) on its own printer: **Pizza** (Pizzas + Detroit Squares), **Subs & Sandwiches**, **Juices & Mojitos**. Sides, drinks and everything else go on the **Sides & Extras** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
 
 ### Kitchen display & rider app
 - **Kitchen display:** New → In the oven → Ready, with timers and combo items spelled out.
@@ -185,6 +186,7 @@ Text variables added here are kept on every GitHub deploy (`keep_vars` in `wrang
 3. **Order notifications:** run `npx web-push generate-vapid-keys` once on any computer with Node.js, then add `VAPID_PUBLIC_KEY` (text), `VAPID_PRIVATE_KEY` (secret), `VAPID_SUBJECT` (`mailto:you@example.com`).
 4. **PayHere:** merchant account → add `hungrybar.lk` as an approved domain → add `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` (secret), `PAYHERE_SANDBOX` (`true` to test, `false` for real money).
 5. **Tablet POS:** Android tablet → Chrome → `hungrybar.lk/pos` → ⋮ → **Add to Home screen** → turn on the 80mm printer → 🖨️ **Connect printer** (or the RawBT app for Bluetooth-Classic printers).
+   **Kitchen printers:** turn on every printer, then on the same tablet tap 🖨️ → *Kitchen sections* → set each section to **Its own Bluetooth printer** → **Find printer** and pick that printer. Use **Test** to check which printer is which. Choices are saved on that tablet. After the app is reopened, Chrome may ask you to tap **Reconnect** once per printer. Web Bluetooth only works with **BLE** printers. RawBT can drive just one printer, so with Bluetooth-Classic-only printers keep the sections on *Main receipt printer*.
 6. **Kitchen screen:** any screen → `hungrybar.lk/kitchen` (Kitchen PIN).
 7. **Table QR codes:** Admin → Delivery & tables → **Print QR cards**.
 8. Do a stock count (Stock → Adjust → Physical count) and check the placeholder numbers above.
@@ -207,7 +209,8 @@ src/lib/costing.ts        recipe → ingredient usage, food & packaging cost, ro
 src/lib/orders.ts         quote/create orders, status flow, stock deduction & return, stamps, low-stock alerts
 src/lib/sectors.ts        per-day & all-time sector reports
 src/lib/receipt.ts        receipt & kitchen-ticket layout  →  src/lib/escpos.ts (printer bytes)
-src/lib/printer.ts        Web Bluetooth / RawBT / browser printing, logo dithering
+src/lib/printer.ts        Web Bluetooth / RawBT / browser printing (main + one printer per kitchen section), logo dithering
+src/lib/kot.ts            splits an order into one kitchen ticket per section
 src/components/PizzaArt.tsx            the live pizza illustration
 src/components/builder/PizzaBuilder.tsx the step-by-step builder (website + POS)
 src/app/(site)/…          customer website
