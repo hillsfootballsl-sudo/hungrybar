@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { PizzaArt } from "@/components/PizzaArt";
 import type { Catalog, CatProduct } from "@/lib/types";
@@ -118,7 +118,13 @@ export function RewardsMark({ className = "", light }: { className?: string; lig
 }
 
 /** Bottom sheet on phones, centred dialog on larger screens */
-export function Sheet({ open, onClose, children, wide, label, flush }: { open: boolean; onClose: () => void; children: React.ReactNode; wide?: boolean; label: string; flush?: boolean }) {
+export function Sheet({ open, onClose, children, wide, label, flush, title }: { open: boolean; onClose: () => void; children: React.ReactNode; wide?: boolean; label: string; flush?: boolean; title?: string }) {
+  // full-bleed sheets (picture on top): once scrolled, a white title bar appears so the content
+  // slides under it instead of under the floating ✕
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!open) setScrolled(false);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -136,7 +142,13 @@ export function Sheet({ open, onClose, children, wide, label, flush }: { open: b
       <div
         className={`relative max-h-[94dvh] w-full overflow-hidden rounded-t-[28px] bg-white shadow-2xl md:rounded-[28px] ${wide ? "md:max-w-2xl lg:max-w-5xl" : "md:max-w-md"} ${flush ? "" : "overflow-y-auto p-5 md:p-7"} animate-[sheetUp_.25s_ease-out] safe-bottom`}
         onClick={(e) => e.stopPropagation()}
+        onScrollCapture={flush ? (e) => setScrolled((e.target as HTMLElement).scrollTop > 140) : undefined}
       >
+        {flush && (
+          <div aria-hidden={!scrolled} className={`pointer-events-none absolute inset-x-0 top-0 z-[15] flex h-16 items-center border-b border-char-100 bg-white/95 pl-5 pr-16 backdrop-blur transition-opacity duration-200 lg:hidden ${scrolled ? "opacity-100" : "opacity-0"}`}>
+            <p className="truncate text-lg font-extrabold uppercase">{title ?? label}</p>
+          </div>
+        )}
         <button onClick={onClose} className="absolute right-3 top-3 z-20 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-char shadow hover:bg-char-50" aria-label="Close">
           <Icon name="close" />
         </button>
@@ -149,11 +161,11 @@ export function Sheet({ open, onClose, children, wide, label, flush }: { open: b
 export function Stepper({ value, onChange, min = 0, max = 10, label, dark }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label?: string; dark?: boolean }) {
   return (
     <div className={`flex h-10 shrink-0 items-center rounded-full ${dark ? "bg-char text-white" : "border border-char-200 bg-white"}`}>
-      <button type="button" className="grid h-10 w-9 place-items-center disabled:opacity-30" disabled={value <= min} onClick={() => onChange(value - 1)} aria-label="Less">
+      <button type="button" className="grid h-10 w-8 place-items-center disabled:opacity-30 min-[400px]:w-9" disabled={value <= min} onClick={() => onChange(value - 1)} aria-label="Less">
         <Icon name="minus" className="h-4 w-4" />
       </button>
-      <span className="min-w-[3.6rem] text-center text-[13px] font-bold">{label ?? value}</span>
-      <button type="button" className="grid h-10 w-9 place-items-center disabled:opacity-30" disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="More">
+      <span className="min-w-[3.2rem] whitespace-nowrap text-center text-[13px] font-bold min-[400px]:min-w-[3.6rem]">{label ?? value}</span>
+      <button type="button" className="grid h-10 w-8 place-items-center disabled:opacity-30 min-[400px]:w-9" disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="More">
         <Icon name="plus" className="h-4 w-4" />
       </button>
     </div>

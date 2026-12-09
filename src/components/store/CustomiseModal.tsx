@@ -13,12 +13,12 @@ export function ToppingRow({ t, sizeId, value, included, onChange }: { t: CatTop
   const ts = t.sizes[sizeId];
   const extraNote = included > 0 && value <= included ? "Included" : ts ? `+${money(ts.price)} each` : "";
   return (
-    <div className="flex items-center gap-3 py-3">
-      <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${value > 0 ? "bg-cream-200" : "bg-char-50"}`}>
-        <ToppingIcon visual={t.visual} className="h-8 w-8" />
+    <div className="flex items-center gap-2 py-3 min-[400px]:gap-3">
+      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl min-[400px]:h-11 min-[400px]:w-11 ${value > 0 ? "bg-cream-200" : "bg-char-50"}`}>
+        <ToppingIcon visual={t.visual} className="h-7 w-7 min-[400px]:h-8 min-[400px]:w-8" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold leading-tight">{t.name}</p>
+        <p className="text-[14px] font-bold leading-tight [overflow-wrap:anywhere] min-[400px]:text-[15px]">{t.name}</p>
         <p className={`text-xs font-bold ${extraNote === "Included" ? "text-basil" : "text-char-400"}`}>{extraNote.replace(" each", "")}{ts ? ` · ${ts.grams}g` : ""}</p>
       </div>
       <Stepper dark={value > 0} value={value} min={0} max={t.maxPortions} onChange={onChange} label={portionWord(t, value)} />
@@ -105,7 +105,7 @@ export function CustomiseModal() {
   );
 
   return (
-    <Sheet open={!!c} onClose={() => s.openCustomise(null)} wide flush label="Customise your pizza">
+    <Sheet open={!!c} onClose={() => s.openCustomise(null)} wide flush label="Customise your pizza" title={product?.name ?? "Build your own"}>
       <div className="flex max-h-[94dvh] flex-col overflow-y-auto lg:grid lg:max-h-[86vh] lg:grid-cols-[1fr_1.05fr] lg:overflow-hidden">
         {/* left: picture + info */}
         <div className="bg-[#F7F5F1] lg:max-h-[86vh] lg:overflow-y-auto">

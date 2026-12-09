@@ -41,7 +41,7 @@ export function ComboPicker({ catalog: cat, open, productId, initial, onClose, o
 
   let idx = 0;
   return (
-    <Sheet open={open} onClose={onClose} wide flush label={`Choose items for ${combo.name}`}>
+    <Sheet open={open} onClose={onClose} wide flush label={`Choose items for ${combo.name}`} title={combo.name}>
       <div className="flex max-h-[94dvh] flex-col overflow-y-auto lg:grid lg:max-h-[86vh] lg:grid-cols-[0.9fr_1.1fr] lg:overflow-hidden">
         <div className="bg-[#F7F5F1] lg:overflow-y-auto">
           <div className="h-[30dvh] lg:aspect-square lg:h-auto">
