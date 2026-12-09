@@ -45,6 +45,8 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Review pop-up.** When an order is completed the tracking page (and the next visit to the site, for 3 days) asks "How was it?": 1–5 stars, quick tags (Hot & fresh, Fast, Cold, Late…) and a comment. 5★ reviews get a "Share on Google" button; 1–3★ reviews alert the admin.
 - **My account:** orders with reorder and track, points history and expiry, profile (birthday and anniversary can be set once), saved addresses, favourites.
 - **Hungry Rewards page:** stamp card on top, then a points strip, how points work, perks and the rewards menu, with progress bars once signed in.
+- **Fast on phones.** Every tap shows at once (the button dims and a thin orange bar runs along the top), and pages show a loading outline instead of freezing. The app runs next to the database in Sydney, and the menu is kept in memory for 20 seconds, so menu or price changes can take up to 20 seconds to show.
+- **Share link for the builder:** `hungrybar.lk/build` opens "Build your own pizza" straight away (good for the Instagram bio).
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
 - **Info pages:** store info and delivery areas, help/FAQ (halal, allergens, contact), about, terms, privacy, and table QR ordering.
 
@@ -128,11 +130,12 @@ POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a r
 - **Kitchen tickets by section.** Each section gets its own kitchen ticket (KOT) on its own printer: **Pizza** (Pizzas + Detroit Squares), **Subs & Sandwiches**, **Juices & Mojitos**. Sides, drinks and everything else go on the **Sides & Extras** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
 
 ### New online orders: ring → accept → print
-- **The POS rings.** A new website/app or table-QR order rings the POS and fills the screen: **"New order received!"** with the customer, phone, address, items, note and total. It keeps ringing every few seconds until someone acts. Several orders waiting show as "3 waiting".
+- **The POS rings.** A new website/app or table-QR order rings the POS and fills the screen: **"New order received!"** with the customer, phone, address, items, note and total. It rings **non-stop with a loud phone ring** (and the tab title flashes) until someone **accepts it** or taps **Check / reject** to look at it. If a checked order is still waiting 3 minutes later, it rings again. Opening **Orders** also counts as checking the orders waiting at that moment; an order that comes in while Orders is open still rings and pops up.
 - **✓ Accept & print.** One tap accepts the order (the customer's tracking page moves to "Accepted"), sends it to the **kitchen screen**, and prints the **kitchen tickets and the receipt** together on that tablet.
-- **"See all / reject"** opens Orders to cancel or change it. **"Remind me in 2 min"** hushes it for 2 minutes. A newer order rings again straight away.
+- **"Check / reject"** opens Orders to cancel or change it. **"Remind me in 2 min"** hushes it for 2 minutes. A newer order rings again straight away.
 - **Which device prints.** Each device has a switch in **Orders → "Print accepted online orders on this device"**. It's on by itself on a tablet with a printer set up. Turn it on only on the counter tablet with the printer. If an order is accepted on another device (a phone, the admin laptop), the printer tablet prints it within a few seconds. Each order prints once, even with two tablets on.
 - **"🖨️ Ready to print" bar.** With the RawBT app (or the print dialog), Android only lets the printer open straight after a tap. When an order is accepted elsewhere, or the printer is off, a big **Print #1006** button appears at the bottom: one tap prints it.
+- **Pop-up alert.** Orders → **🔔 Pop-up alert when the POS isn't on screen → Turn on** (once per tablet): if another app is open, the tablet shows "New order #1006" and tapping it opens the POS.
 - **Sound.** Browsers block sound until the screen is touched once. After opening the POS or kitchen screen, tap anywhere when the yellow **"Tap anywhere to turn on the new-order ring"** bar shows. Keep the tablet's volume up. The screen stays awake while the POS or kitchen screen is open.
 
 ### Kitchen display & rider app

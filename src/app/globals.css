@@ -12,6 +12,10 @@
 
 @media (min-width: 1280px) { :root { --hdr: 76px; } }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Phones: every tap visibly "presses" what was touched, straight away */
+@media (hover: none) {
+  a:active, button:active, summary:active, label:active, [role="button"]:active { opacity: .65; transition: opacity 0s; }
+}
 body { @apply bg-white text-char-700 font-sans antialiased; }
 
 /* subtle paper grain for the retro print feel */

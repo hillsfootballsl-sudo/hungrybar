@@ -87,10 +87,10 @@ export function Favourites() {
       <h2 className="mb-5 text-center text-2xl font-extrabold md:text-[32px]">Explore Our Favourites</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
         <button onClick={() => s.openCustomise({})} className="group relative flex h-56 overflow-hidden rounded-[28px] text-left md:h-72">
-          <div className="relative w-1/2 bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)]">
-            {pizza && <PizzaArt catalog={s.catalog} sizeId={pizza.variants[1]?.sizeId ?? undefined} toppings={pizza.toppings} board={false} animate={false} scaleBySize={false} className="absolute -left-[12%] top-1/2 h-[120%] w-auto -translate-y-1/2 transition duration-700 group-hover:rotate-45" />}
+          <div className="relative w-[42%] overflow-hidden bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)] sm:w-1/2">
+            {pizza && <PizzaArt catalog={s.catalog} sizeId={pizza.variants[1]?.sizeId ?? undefined} toppings={pizza.toppings} board={false} animate={false} scaleBySize={false} className="absolute -left-[30%] top-1/2 h-[108%] w-auto -translate-y-1/2 transition duration-700 group-hover:rotate-45 sm:-left-[12%] sm:h-[120%]" />}
           </div>
-          <div className="flex w-1/2 flex-col justify-center bg-tomato p-5 text-white md:p-8">
+          <div className="relative z-10 flex w-[58%] flex-col justify-center bg-tomato p-5 text-white sm:w-1/2 md:p-8">
             <p className="font-condensed text-[clamp(2rem,4.5vw,3.6rem)] uppercase leading-[.9]">Build<br />your own</p>
             <p className="mt-2 text-sm font-bold text-white/85">Watch it come alive, scoop by scoop</p>
             <span className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-char">Start <Icon name="arrow" className="h-4 w-4" /></span>
@@ -98,10 +98,10 @@ export function Favourites() {
         </button>
         {detroit && (
           <Link href={`/menu?c=${detroit.slug}`} className="group relative flex h-56 overflow-hidden rounded-[28px] md:h-72">
-            <div className="relative w-1/2 bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)]">
-              {dProd && rect && <PizzaArt catalog={s.catalog} sizeId={rect.id} toppings={dProd.toppings} board={false} animate={false} className="absolute left-[-18%] top-1/2 h-[118%] w-auto -translate-y-1/2 rotate-[-8deg] transition duration-700 group-hover:rotate-0" />}
+            <div className="relative w-[42%] overflow-hidden bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)] sm:w-1/2">
+              {dProd && rect && <PizzaArt catalog={s.catalog} sizeId={rect.id} toppings={dProd.toppings} board={false} animate={false} className="absolute left-[-40%] top-1/2 h-[100%] w-auto -translate-y-1/2 rotate-[-8deg] transition duration-700 group-hover:rotate-0 sm:left-[-18%] sm:h-[118%]" />}
             </div>
-            <div className="flex w-1/2 flex-col justify-center bg-mustard p-5 text-char md:p-8">
+            <div className="relative z-10 flex w-[58%] flex-col justify-center bg-mustard p-5 text-char sm:w-1/2 md:p-8">
               <p className="font-condensed text-[clamp(2rem,4.5vw,3.6rem)] uppercase leading-[.9]">Detroit<br />squares</p>
               <p className="mt-2 text-sm font-bold text-char/75">Crispy caramelised cheese edges</p>
               <span className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-char px-4 py-2 text-sm font-extrabold text-white">Order <Icon name="arrow" className="h-4 w-4" /></span>

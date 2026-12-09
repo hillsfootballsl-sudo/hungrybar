@@ -84,6 +84,7 @@ export function OrdersPanel({
               <span className="block text-xs text-char-400">Kitchen tickets + receipt print by themselves. Keep it on only on the tablet with the printers.</span>
             </span>
           </label>
+          <PopupAlerts />
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {list.length === 0 && <p className="p-10 text-center text-char-300">Nothing here.</p>}
             {list.map((o) => (
@@ -261,5 +262,25 @@ function CourierModal({ order, onClose, onSave }: { order: Ticket; onClose: () =
       )}
       <button onClick={() => onSave({ link: link.trim() || null, ...(order.courierPay === "BILL" ? { cost: cost ? Number(cost) : null } : {}) })} className="btn-primary mt-4 w-full">Save</button>
     </Modal>
+  );
+}
+
+/** One tap to let this tablet show a pop-up for new orders while the POS isn't on screen */
+function PopupAlerts() {
+  const [perm, setPerm] = useState<string>("unsupported");
+  useEffect(() => setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission), []);
+  if (perm === "unsupported" || perm === "granted") return null;
+  return (
+    <div className="flex items-center gap-2 border-b border-char-100 bg-white px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1">
+        <b>🔔 Pop-up alert when the POS isn't on screen</b>
+        <span className="block text-xs text-char-400">{perm === "denied" ? "Blocked: allow notifications for hungrybar.lk in Chrome's site settings." : "Rings and shows the order even when another app is open."}</span>
+      </span>
+      {perm === "default" && (
+        <button onClick={() => void Notification.requestPermission().then(setPerm)} className="btn-primary h-9 shrink-0 px-3 text-xs">
+          Turn on
+        </button>
+      )}
+    </div>
   );
 }

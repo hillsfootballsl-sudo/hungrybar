@@ -123,7 +123,20 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const afterLogin = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    dispatch({ t: "load", lines: read<CartLine[]>("hb2_cart", []) });
+    // an old cart can hold items since taken off the menu: drop them so checkout never gets stuck
+    const saved = read<CartLine[]>("hb2_cart", []);
+    const usable = saved.filter((l) => {
+      try {
+        return priceLine(catalog, l).valid;
+      } catch {
+        return false;
+      }
+    });
+    dispatch({ t: "load", lines: usable });
+    if (usable.length < saved.length) {
+      const n = saved.length - usable.length;
+      setToast(`${n === 1 ? "1 item in your cart is" : `${n} items in your cart are`} no longer on the menu, so we removed ${n === 1 ? "it" : "them"}.`);
+    }
     setModeState((m) => ({ ...m, ...read<Partial<ModeState>>("hb2_mode", {}), when: "ASAP" }));
     setLocalFavs(read<string[]>("hb2_favs", []));
     setReady(true);

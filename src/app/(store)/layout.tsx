@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CartSheet } from "@/components/store/CartPanel";
 import { Footer, Header, MobileNav, Toast } from "@/components/store/Chrome";
 import { ComboModal } from "@/components/store/ComboModal";
@@ -5,6 +6,7 @@ import { CustomiseModal } from "@/components/store/CustomiseModal";
 import { InstallBanner } from "@/components/store/Install";
 import { LocationModal } from "@/components/store/LocationModal";
 import { LoginSheet } from "@/components/store/LoginSheet";
+import { NavProgress } from "@/components/store/NavProgress";
 import { OffersPrompt } from "@/components/store/OffersPush";
 import { RatePrompt } from "@/components/store/Review";
 import { StoreProvider } from "@/components/store/StoreProvider";
@@ -12,12 +14,16 @@ import { loadCatalog } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { vapidKeys } from "@/lib/env";
 import { payhereConfigured } from "@/lib/payhere";
+import { memo } from "@/lib/memo";
 import { getAllSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [catalog, s, zones] = await Promise.all([loadCatalog(), getAllSettings(), db.deliveryZone.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } })]);
+  // the same for every visitor: kept in memory for 20 s so pages don't wait for the database
+  const [catalog, s, zones] = await memo("store-layout", 20_000, () =>
+    Promise.all([loadCatalog(), getAllSettings(), db.deliveryZone.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } })]),
+  );
   return (
     <StoreProvider
       catalog={catalog}
@@ -32,6 +38,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         prepMinutes: s.orders.prepMinutes,
       }}
     >
+      <Suspense>
+        <NavProgress />
+      </Suspense>
       <Header />
       <main className="min-h-[60vh]">{children}</main>
       <Footer />

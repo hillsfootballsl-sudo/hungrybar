@@ -14,7 +14,7 @@ const THEME: Record<string, string> = {
   cream: "bg-[radial-gradient(circle_at_70%_50%,#FFF6E3,#F1DDB3)] text-char",
 };
 
-function Slide({ b, index }: { b: BannerT; index: number }) {
+function Slide({ b, index, active }: { b: BannerT; index: number; active: boolean }) {
   const s = useStore();
   const pizzas = s.catalog.products.filter((p) => p.kind === "PIZZA" && p.featured);
   const p = pizzas[index % Math.max(1, pizzas.length)];
@@ -33,7 +33,8 @@ function Slide({ b, index }: { b: BannerT; index: number }) {
         </div>
       )}
       {!b.image && <div className={`absolute inset-y-0 left-0 w-[70%] lg:hidden ${b.theme === "red" ? "bg-gradient-to-r from-[#C8361C] via-[#C8361C]/80" : b.theme === "cream" ? "bg-gradient-to-r from-[#F6E7C6] via-[#F6E7C6]/80" : "bg-gradient-to-r from-[#222] via-[#222]/80"} to-transparent`} />}
-      <div className="relative flex h-full max-w-[66%] flex-col justify-center p-5 sm:max-w-[58%] md:p-10 lg:max-w-[52%] lg:p-12">
+      {/* only the slide in front shows its words: the peeking ones at the edges would show them cut off */}
+      <div className={`relative flex h-full max-w-[66%] flex-col justify-center p-5 transition-opacity duration-300 ${active ? "" : "opacity-0"} sm:max-w-[58%] md:p-10 lg:max-w-[52%] lg:p-12`}>
         <h2 className="font-condensed text-[clamp(2rem,6vw,4.6rem)] uppercase leading-[.92]">{b.title}</h2>
         {b.subtitle && <p className="mt-2 max-w-md text-sm font-bold opacity-85 md:mt-3 md:text-lg">{b.subtitle}</p>}
         <span className={`mt-4 inline-flex w-fit items-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold md:mt-6 md:text-base ${b.theme === "cream" && !b.image ? "bg-char text-white" : "bg-white text-char"}`}>
@@ -75,7 +76,7 @@ export function HeroCarousel({ banners }: { banners: BannerT[] }) {
           const pos = off === 0 ? "left-[4%] right-[4%] lg:left-[17%] lg:right-[17%] z-20 opacity-100" : off === -1 ? "-left-[60%] right-[86%] lg:-left-[46%] lg:right-[85%] z-10 opacity-60 lg:opacity-90" : off === 1 ? "left-[86%] -right-[60%] lg:left-[85%] lg:-right-[46%] z-10 opacity-60 lg:opacity-90" : "left-[4%] right-[4%] opacity-0 z-0";
           return (
             <div key={b.id} className={`absolute bottom-0 top-0 transition-all duration-500 ease-out ${pos} ${off === 0 ? "" : "scale-[.92]"}`} aria-hidden={off !== 0}>
-              <Slide b={b} index={k} />
+              <Slide b={b} index={k} active={off === 0} />
             </div>
           );
         })}

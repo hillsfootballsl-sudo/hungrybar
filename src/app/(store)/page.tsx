@@ -2,9 +2,10 @@ import { HeroCarousel } from "@/components/store/Hero";
 import { AppBand, ExploreMenu, Favourites, Rail, RewardsBand } from "@/components/store/HomeSections";
 import { StampMini } from "@/components/store/StampCard";
 import { db } from "@/lib/db";
+import { memo } from "@/lib/memo";
 
 export default async function Home() {
-  const banners = await db.banner.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  const banners = await memo("banners", 20_000, () => db.banner.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }));
   return (
     <div className="doodles pb-6">
       <HeroCarousel banners={banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, image: b.imageId ? `/media/${b.imageId}` : null, link: b.link, cta: b.cta, theme: b.theme }))} />

@@ -1,5 +1,5 @@
 "use client";
-// Full-screen "new online order" alert on the POS. It rings until someone accepts (or reviews) the order.
+// Full-screen "new online order" alert on the POS. It rings until someone accepts it or opens it to check it.
 import { useState } from "react";
 import type { Ticket } from "@/lib/orderView";
 import { money } from "@/lib/pricing";
@@ -35,7 +35,7 @@ export function NewOrderAlert({
           <span className="grid h-12 w-12 shrink-0 animate-bounce place-items-center rounded-full bg-white text-2xl">🔔</span>
           <div className="min-w-0 flex-1">
             <p className="text-xl font-extrabold leading-tight">New order received!</p>
-            <p className="text-sm text-white/85">Check it and accept{orders.length > 1 ? ` · ${orders.length} waiting` : ""}</p>
+            <p className="text-sm text-white/85">Rings until you accept or check it{orders.length > 1 ? ` · ${orders.length} waiting` : ""}</p>
           </div>
           <p className="font-display text-3xl">#{1000 + o.number}</p>
         </div>
@@ -91,7 +91,7 @@ export function NewOrderAlert({
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={onOpenOrders} className="btn-ghost">
-              See all / reject
+              Check / reject
             </button>
             <button onClick={onLater} className="btn-ghost">
               🔕 Remind me in 2 min

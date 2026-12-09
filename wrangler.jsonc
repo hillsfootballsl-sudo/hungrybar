@@ -7,8 +7,9 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "hungrybar" }],
-  // Run close to the Supabase database instead of close to each visitor (fewer slow round trips)
-  "placement": { "mode": "smart" },
+  // Run next to the Supabase database (AWS Sydney) instead of next to each visitor: a page makes
+  // several database trips, and each one to Sydney from elsewhere costs ~0.2 s. "smart" never kicked in.
+  "placement": { "mode": "targeted", "host": "aws-1-ap-southeast-2.pooler.supabase.com:6543" },
   // 00:30 UTC = 6:00 am in Sri Lanka
   "triggers": { "crons": ["30 0 * * *"] },
   "observability": { "enabled": true },

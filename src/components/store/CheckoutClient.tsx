@@ -8,6 +8,7 @@ import { usePromo } from "./CartPanel";
 import { useSlots } from "./LocationModal";
 import { useStore } from "./StoreProvider";
 import { Icon } from "./ui";
+import { startNav } from "./NavProgress";
 
 type DeliveryOption = { id: "OWN" | "PICKME" | "UBER"; name: string; fee: number; km: number | null; eta: number | null };
 type Quote = {
@@ -51,6 +52,7 @@ export function CheckoutClient() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [nudge, setNudge] = useState(false);
+  const [retry, setRetry] = useState(0); // re-asks for the total after a dropped connection
   const m = s.mode;
   const slots = useSlots();
 
@@ -73,22 +75,29 @@ export function CheckoutClient() {
     if (!s.lines.length || !m.type) return;
     const t = setTimeout(async () => {
       const del = m.type === "DELIVERY";
-      const r = await fetch("/api/checkout/quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: s.lines, type: m.type, zoneId: del ? m.zoneId : null, promoCode: promo || null, courier: del ? courier : null, courierPay: del && courier ? courierPay : null, lat: geo?.lat ?? null, lng: geo?.lng ?? null }),
-      });
-      const j = await r.json();
+      let r: Response, j: Quote & { error?: string };
+      try {
+        r = await fetch("/api/checkout/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lines: s.lines, type: m.type, zoneId: del ? m.zoneId : null, promoCode: promo || null, courier: del ? courier : null, courierPay: del && courier ? courierPay : null, lat: geo?.lat ?? null, lng: geo?.lng ?? null }),
+        });
+        j = await r.json();
+      } catch {
+        setErr("No internet connection. Trying again…");
+        setTimeout(() => setRetry((x) => x + 1), 4000);
+        return;
+      }
       if (r.ok) {
         setQuote(j);
         setErr(null);
       } else {
-        setErr(j.error);
+        setErr(j.error ?? "Something went wrong. Please try again.");
         if (courier && /Pin your location|isn't available/.test(j.error ?? "")) setCourier(null);
       }
     }, 200);
     return () => clearTimeout(t);
-  }, [s.lines, m.type, m.zoneId, promo, s.me, courier, courierPay, geo]);
+  }, [s.lines, m.type, m.zoneId, promo, s.me, courier, courierPay, geo, retry]);
 
   // our riders switched off: start with the first Uber/PickMe option that has a price
   const opts = quote?.delivery?.options ?? [];
@@ -163,7 +172,10 @@ export function CheckoutClient() {
                   : cashBlocked && pay === "CASH"
                     ? { msg: "Cash isn't available with Uber / PickMe delivery. Choose card payment.", go: focus("#co-pay") }
                     : null;
+  // the total couldn't be worked out (an item sold out, a bad coupon…): the button opens the cart to fix it
+  const stuck = !quote && !!err && !/internet/.test(err);
   const tryPlace = () => {
+    if (stuck) return s.setCartOpen(true);
     if (busy || !quote) return;
     if (blocker) {
       setNudge(true);
@@ -215,6 +227,7 @@ export function CheckoutClient() {
           return;
         }
       }
+      startNav();
       router.push(`/order/${j.id}?new=1`);
     } catch (e) {
       setErr((e as Error).message);
@@ -421,8 +434,8 @@ export function CheckoutClient() {
               )}
               {err && <p className="mt-3 rounded-xl bg-tomato-50 p-3 text-sm font-bold text-tomato-700">{err}</p>}
               {blocker && <p className={`mt-3 rounded-xl p-3 text-sm font-bold ${nudge ? "bg-tomato-50 text-tomato-700" : "bg-char-50 text-char-600"}`}>👉 {blocker.msg}</p>}
-              <button disabled={busy || !quote} onClick={tryPlace} className={`btn-primary mt-4 h-14 w-full text-lg ${blocker ? "opacity-60" : ""}`}>
-                {busy ? "Placing…" : !quote ? "Working out your total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
+              <button disabled={busy || (!quote && !stuck)} onClick={tryPlace} className={`btn-primary mt-4 h-14 w-full text-lg ${blocker ? "opacity-60" : ""}`}>
+                {busy ? "Placing…" : stuck ? "Review your cart" : !quote ? "Working out your total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
               </button>
               <p className="mt-2 text-center text-xs text-char-400">By ordering you agree to our <Link href="/terms" className="underline">terms</Link>.</p>
             </div>
@@ -438,8 +451,8 @@ export function CheckoutClient() {
               <p className="text-[11px] font-bold uppercase tracking-wider text-char-400">Total</p>
               <p className="whitespace-nowrap text-xl font-extrabold leading-tight text-tomato">{money(quote?.total ?? s.subtotal)}</p>
             </div>
-            <button disabled={busy || !quote} onClick={tryPlace} className={`btn-primary h-12 flex-1 text-base ${blocker ? "opacity-60" : ""}`}>
-              {busy ? "Placing…" : !quote ? "Working out total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
+            <button disabled={busy || (!quote && !stuck)} onClick={tryPlace} className={`btn-primary h-12 flex-1 text-base ${blocker ? "opacity-60" : ""}`}>
+              {busy ? "Placing…" : stuck ? "Review your cart" : !quote ? "Working out total…" : pay === "PAYHERE" ? "Pay & place order" : "Place order"}
             </button>
           </div>
         </div>

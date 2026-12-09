@@ -7,6 +7,7 @@ import { PizzaArt } from "@/components/PizzaArt";
 import { isFreeLine, money, pointsFor } from "@/lib/pricing";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
+import { startNav } from "./NavProgress";
 
 export function usePromo() {
   const [code, setCode] = useState("");
@@ -53,6 +54,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
   const checkout = () =>
     s.requireMode(() => {
       onClose?.();
+      startNav();
       router.push("/checkout");
     });
 

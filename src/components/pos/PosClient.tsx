@@ -7,7 +7,7 @@ import { ItemArt } from "@/components/ItemArt";
 import { ComboPicker } from "@/components/store/ComboModal";
 import { PizzaArt } from "@/components/PizzaArt";
 import { type PrintConfig, PrinterControl, usePrinter } from "@/components/staff/printing";
-import { beep, Keypad, Modal, ring, SoundBanner, useSoundUnlock, useToasts, useWakeLock } from "@/components/staff/ui";
+import { beep, Keypad, Modal, SoundBanner, startRinging, stopRinging, useSoundUnlock, useToasts, useWakeLock } from "@/components/staff/ui";
 import { getMode, printerState } from "@/lib/printer";
 import type { StaffSession } from "@/lib/jwt";
 import type { Ticket } from "@/lib/orderView";
@@ -56,6 +56,10 @@ export function PosClient({
   const printer = usePrinter(print, toast);
   const soundOn = useSoundUnlock();
   useWakeLock();
+  useEffect(() => {
+    // lets the tablet show a pop-up for new orders while the POS isn't on screen
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
 
   // ── ticket state ──
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -107,8 +111,8 @@ export function PosClient({
     if (seen.current) {
       const fresh = pending.filter((o) => !seen.current!.has(o.id));
       if (fresh.length) {
-        ring();
-        setLaterUntil(0); // a new order always shows, even after "remind me later"
+        setLaterUntil(0); // a new order always rings, even after "remind me later"
+        notifyInBackground(fresh);
       }
     }
     seen.current = new Set(pending.map((o) => o.id));
@@ -118,21 +122,53 @@ export function PosClient({
     const t = setInterval(loadOrders, 5000);
     return () => clearInterval(t);
   }, [loadOrders]);
-  // keep ringing while an order waits to be accepted (unless "remind me in 2 min")
+  // ── new online orders ring non-stop until someone accepts them or opens Orders to check them ──
+  // A checked order that's still waiting after 3 minutes rings again. "Remind me in 2 min" hushes it.
   const pendingOrders = orders.filter((o) => o.status === "PENDING");
   const pendingCount = pendingOrders.length;
+  const pendingKey = pendingOrders.map((o) => o.id).join();
   const [laterUntil, setLaterUntil] = useState(0);
-  const [tick, setTick] = useState(0);
+  const [checked, setChecked] = useState<Record<string, number>>({});
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!pendingCount) return;
-    const t = setInterval(() => {
-      setTick((x) => x + 1);
-      if (Date.now() >= laterUntil) ring();
-    }, 6000);
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 3000);
     return () => clearInterval(t);
-  }, [pendingCount, laterUntil]);
-  const alertOn = pendingCount > 0 && !ordersOpen && Date.now() >= laterUntil;
-  void tick;
+  }, [pendingCount]);
+  const markChecked = useCallback((ids: string[]) => {
+    if (!ids.length) return;
+    setChecked((c) => {
+      const n = { ...c };
+      for (const id of ids) n[id] = Date.now();
+      return n;
+    });
+  }, []);
+  // opening the Orders list counts as checking the orders waiting at that moment
+  // (orders that come in while it's open still ring and pop up over it)
+  useEffect(() => {
+    if (ordersOpen && pendingKey) markChecked(pendingKey.split(","));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ordersOpen]);
+  const needsAttention = pendingOrders.filter((o) => !checked[o.id] || now - checked[o.id] > REMIND_MS);
+  const ringing = needsAttention.length > 0 && now >= laterUntil;
+  useEffect(() => {
+    if (ringing) startRinging();
+    else stopRinging();
+  }, [ringing]);
+  useEffect(() => () => stopRinging(), []);
+  // the tab title flashes too
+  useEffect(() => {
+    if (!ringing) return;
+    const base = document.title;
+    let k = 0;
+    const t = setInterval(() => (document.title = k++ % 2 ? base : `🔔 NEW ORDER (${needsAttention.length})`), 1000);
+    return () => {
+      clearInterval(t);
+      document.title = base;
+    };
+  }, [ringing, needsAttention.length]);
+  const alertOn = ringing;
 
   // ── online orders print themselves once accepted (on one device only) ──
   const [autoPrint, setAutoPrintState] = useState(false);
@@ -461,7 +497,10 @@ export function PosClient({
           </button>
         </div>
       )}
-      {alertOn && <NewOrderAlert orders={pendingOrders} autoPrint={autoPrint} onAccept={acceptOrder} onOpenOrders={() => setOrdersOpen(true)} onLater={() => setLaterUntil(Date.now() + 2 * 60_000)} />}
+      {alertOn && <NewOrderAlert orders={needsAttention} autoPrint={autoPrint} onAccept={acceptOrder} onOpenOrders={() => {
+            markChecked(needsAttention.map((o) => o.id));
+            setOrdersOpen(true);
+          }} onLater={() => setLaterUntil(Date.now() + 2 * 60_000)} />}
       {/* top bar */}
       <header className="flex h-14 shrink-0 items-center gap-2 bg-char px-3 text-cream">
         <Image src="/brand/logo.png" alt="" width={40} height={40} />
@@ -708,4 +747,19 @@ function DiscountModal({ open, onClose, subtotal, needsPin, value, onApply }: { 
       </div>
     </Modal>
   );
+}
+
+const REMIND_MS = 3 * 60_000;
+
+/** A pop-up on the tablet when the POS is in the background (needs "Allow notifications" once) */
+function notifyInBackground(fresh: Ticket[]) {
+  try {
+    if (document.visibilityState === "visible" || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const o = fresh[0];
+    const title = fresh.length > 1 ? `${fresh.length} new online orders` : `New order #${1000 + o.number} · ${money(o.total)}`;
+    const body = fresh.length > 1 ? "Open the POS to check and accept them." : `${o.customerName ?? "Customer"} · ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ").slice(0, 120)}`;
+    void navigator.serviceWorker?.ready.then((r) =>
+      r.showNotification(title, { body, tag: "hb-new-order", requireInteraction: true, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url: "/pos" }, renotify: true, vibrate: [400, 150, 400, 900, 400] } as NotificationOptions),
+    );
+  } catch {}
 }
