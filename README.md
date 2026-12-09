@@ -46,6 +46,17 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **My account:** orders with reorder and track, points history and expiry, profile (birthday and anniversary can be set once), saved addresses, favourites.
 - **Hungry Rewards page:** stamp card on top, then a points strip, how points work, perks and the rewards menu, with progress bars once signed in.
 - **Fast on phones.** Every tap shows at once (the button dims and a thin orange bar runs along the top), and pages show a loading outline instead of freezing. The app runs next to the database in Sydney, and the menu is kept in memory for 20 seconds, so menu or price changes can take up to 20 seconds to show.
+- **Pizza builder (phone-first, realistic).** Full-screen on phones, a two-column window on computers. Used for "Build your own" and for "Customise" on any of our pizzas.
+  - **Top:** back, the pizza's name, size buttons (1P · 2P · 4P, or DT for Detroit boxes) and **Start over**.
+  - **Middle:** a realistic, live picture of the pizza. Sauce is ladled on in a spiral, mozzarella melts with golden spots, and each topping drops onto the pie with a shadow. Extra/Triple adds more pieces, a bigger size shows a bigger pie, thin crust has a thinner rim, and Detroit boxes get crispy cheese edges with two stripes of sauce on top. Pizzas with a photo have a **Live / Photo** switch.
+  - **Bottom:** steps (Crust · Sauce · Cheese · Meats · Veggies · Extras · Finish) with a count of what's chosen. Each topping is a round picture with its price.
+    - Tap once to add it (Regular).
+    - Tap again for more (Extra, Triple).
+    - **–** takes one portion off.
+    - The bar above the steps sets the amount exactly: None · Regular · Extra · Triple, or scoops for sauce.
+  - **Finish** step: the note for the kitchen, a summary of the pizza, and allergens.
+  - **Add to order** stays pinned at the bottom with the live price and quantity. The cart shows the same realistic picture.
+  - Admin → Pizza builder: each topping has a picture type (pepperoni, chicken, beef, sausage, prawn, peppers, capsicum, onion, tomato, paneer, olive, mushroom, jalapeño, chilli, corn, pineapple, basil). Sauces and cheeses take their colour from the name: BBQ, pesto, garlic/white, peri-peri and curry sauces; cheddar, parmesan, feta/paneer cheeses.
 - **Share link for the builder:** `hungrybar.lk/build` opens "Build your own pizza" straight away (good for the Instagram bio).
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
 - **Info pages:** store info and delivery areas, help/FAQ (halal, allergens, contact), about, terms, privacy, and table QR ordering.
@@ -303,8 +314,11 @@ src/lib/sectors.ts        per-day & all-time sector reports
 src/lib/receipt.ts        receipt & kitchen-ticket layout  →  src/lib/escpos.ts (printer bytes)
 src/lib/printer.ts        Web Bluetooth / RawBT / browser printing (main + one printer per kitchen section), logo dithering
 src/lib/kot.ts            splits an order into one kitchen ticket per section
-src/components/PizzaArt.tsx            the live pizza illustration
-src/components/builder/PizzaBuilder.tsx the step-by-step builder (website + POS)
+src/lib/pizzaPaint.ts                  realistic pizza painting (crust, sauce, cheese, topping pieces, tile pictures)
+src/components/RealPizza.tsx           the live, animated pizza in the website builder and cart
+src/components/store/CustomiseModal.tsx the website pizza builder
+src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS)
+src/components/builder/PizzaBuilder.tsx the step-by-step builder (POS)
 src/app/(site)/…          customer website
 src/app/pos, kitchen, rider, admin     staff apps
 ```

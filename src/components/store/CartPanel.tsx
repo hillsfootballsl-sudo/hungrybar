@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
-import { PizzaArt } from "@/components/PizzaArt";
+import { RealPizza } from "@/components/RealPizza";
 import { isFreeLine, money, pointsFor } from "@/lib/pricing";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
@@ -91,7 +91,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
                     {prod?.image ? (
                       <img src={prod.image} alt="" className="h-full w-full object-cover" />
                     ) : p.line.kind === "PIZZA" ? (
-                      <div className="grid h-full w-full place-items-center bg-char"><PizzaArt catalog={cat} sizeId={p.line.sizeId} crustId={p.line.crustId} toppings={p.line.toppings ?? {}} board={false} animate={false} scaleBySize={false} className="h-14 w-14" /></div>
+                      <div className="h-full w-full bg-[#161412]"><RealPizza catalog={cat} sizeId={p.line.sizeId} crustId={p.line.crustId} toppings={p.line.toppings ?? {}} className="relative h-full w-full" /></div>
                     ) : (
                       <div className="grid h-full w-full place-items-center bg-cream-200"><ItemArt art={p.line.rewardId ? cat.products.find((x) => x.id === cat.rewards.find((r) => r.id === p.line.rewardId)?.productId)?.art : prod?.art} className="h-11 w-11" /></div>
                     )}

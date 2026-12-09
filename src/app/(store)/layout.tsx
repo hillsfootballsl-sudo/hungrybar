@@ -46,10 +46,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Footer />
       <MobileNav />
       <CartSheet />
-      <LocationModal />
-      <LoginSheet />
       <CustomiseModal />
       <ComboModal />
+      {/* after the builders so "Delivery or pickup?" opens on top of them */}
+      <LocationModal />
+      <LoginSheet />
       <InstallBanner />
       <OffersPrompt />
       <RatePrompt />

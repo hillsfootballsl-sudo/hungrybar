@@ -1,13 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ToppingIcon } from "@/components/PizzaArt";
+import { IngredientThumb } from "@/components/IngredientThumb";
 import { saveTopping } from "@/lib/actions/admin";
 
 type Size = { id: string; short: string; name: string };
 type T = { id?: string; name: string; group: string; visual: string; ingredientId: string; maxPortions: number; unitLabel: string; isVeg: boolean; active: boolean; sortOrder: number; sizes: Record<string, { grams: number; price: number }> };
 
-const VISUALS = ["sauce", "cheese", "chicken", "beef", "pepperoni", "pepper_green", "pepper_red", "capsicum", "onion", "paneer", "olive", "mushroom", "jalapeno", "corn"];
+// picture used on the pizza; sauce and cheese pick their colour from the name (BBQ, pesto, garlic, cheddar, feta…)
+const VISUALS = ["sauce", "cheese", "chicken", "beef", "pepperoni", "sausage", "prawn", "pepper_green", "pepper_red", "capsicum", "onion", "tomato", "paneer", "olive", "mushroom", "jalapeno", "chilli", "corn", "pineapple", "basil"];
 
 function Row({ t: init, sizes, ingredients }: { t: T; sizes: Size[]; ingredients: { id: string; name: string }[] }) {
   const [t, setT] = useState(init);
@@ -24,7 +25,7 @@ function Row({ t: init, sizes, ingredients }: { t: T; sizes: Size[]; ingredients
     <tr className={t.active ? "" : "opacity-50"}>
       <td className="min-w-[200px]">
         <div className="flex items-center gap-2">
-          <ToppingIcon visual={t.visual} className="h-8 w-8 shrink-0" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-char"><IngredientThumb visual={t.visual} name={t.name} className="h-9 w-9" /></span>
           <div className="space-y-1">
             <input className="input py-1" value={t.name} onChange={(e) => up({ name: e.target.value })} />
             <div className="flex gap-1">
