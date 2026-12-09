@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { forgetMemo } from "@/lib/memo";
 import { z } from "zod";
 import { MANAGERS, requireStaff } from "../auth";
 import { db } from "../db";
@@ -21,6 +22,7 @@ async function guard<T>(fn: (staffId: string) => Promise<T>, paths: string[]): P
   try {
     const r = (await fn(s.sid)) as unknown as { id?: string } | undefined;
     paths.forEach((p) => revalidatePath(p));
+    forgetMemo(); // the shop pages show the change straight away (other servers within 20 s)
     return { ok: true, id: r?.id };
   } catch (e) {
     if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
