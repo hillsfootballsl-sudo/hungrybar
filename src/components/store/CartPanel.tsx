@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { RealPizza } from "@/components/RealPizza";
+import { lineCharity } from "@/lib/giving";
+import { addNut, g, kcal, lineNutrition, proteinBoosts, ZERO } from "@/lib/nutrition";
 import { isFreeLine, money, pointsFor } from "@/lib/pricing";
+import { NutIcon, topProteinItems } from "./Nutrition";
 import { useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
 import { startNav } from "./NavProgress";
@@ -124,6 +127,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
             })}
           </ul>
         )}
+        {!empty && <CartExtras />}
       </div>
 
       <div className="space-y-2.5 border-t border-char-100 p-4 md:space-y-3 md:p-5">
@@ -228,5 +232,78 @@ export function CartBar() {
       <span className="flex items-center gap-2"><Icon name="bag" className="h-5 w-5" /> {s.count} item{s.count === 1 ? "" : "s"}</span>
       <span>View cart · {money(s.subtotal)}</span>
     </button>
+  );
+}
+
+/** Under the cart lines: a high-protein suggestion, the order's nutrition and what it gives to charity */
+function CartExtras() {
+  const s = useStore();
+  const cat = s.catalog;
+  const paid = s.priced.filter((p) => p.valid && !isFreeLine(p.line));
+  // protein: add the best protein topping to a pizza in the cart, or suggest a high-protein item
+  let tip: { text: string; sub: string; act: () => void } | null = null;
+  for (const p of paid) {
+    if (p.line.kind !== "PIZZA" || !p.line.sizeId) continue;
+    const b = proteinBoosts(cat, p.line.sizeId, p.line.toppings ?? {}, 1)[0];
+    if (!b) continue;
+    const line = p.line;
+    tip = {
+      text: `${(line.toppings?.[b.t.id] ?? 0) > 0 ? "More" : "Add"} ${b.t.name} on your ${p.name}`,
+      sub: `+${g(b.protein * line.quantity)} g protein · ${money(b.price * line.quantity)}`,
+      act: () => {
+        const { key, ...rest } = line;
+        s.replace(key, { ...rest, toppings: { ...(line.toppings ?? {}), [b.t.id]: (line.toppings?.[b.t.id] ?? 0) + 1 } });
+        s.showToast(`${b.t.name} added: +${g(b.protein * line.quantity)} g protein`);
+      },
+    };
+    break;
+  }
+  if (!tip) {
+    const inCart = s.lines.map((l) => l.productId ?? "");
+    const pick = topProteinItems(cat, inCart, 3).find((x) => x.p.kind === "ITEM");
+    if (pick)
+      tip = {
+        text: `Add ${pick.p.name}`,
+        sub: `${g(pick.n.protein)} g protein · ${money(pick.price)}`,
+        act: () => s.add({ kind: "ITEM", productId: pick.p.id, variantId: pick.variantId, quantity: 1 }),
+      };
+  }
+  let total = ZERO;
+  let known = paid.length > 0;
+  for (const p of paid) {
+    const n = lineNutrition(cat, p.line);
+    if (!n) known = false;
+    else total = addNut(total, n.total, p.line.quantity);
+  }
+  const giving = s.config.charity.enabled ? paid.reduce((sum, p) => sum + lineCharity(cat, p.line), 0) : 0;
+  if (!tip && !known && !giving) return null;
+  return (
+    <div className="space-y-2 pb-3 pt-1">
+      {tip && (
+        <div className="flex items-center gap-3 rounded-2xl bg-basil/10 p-3 ring-1 ring-basil/20">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-basil text-white"><NutIcon name="protein" className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-basil">Protein boost</p>
+            <p className="text-sm font-extrabold leading-tight">{tip.text}</p>
+            <p className="text-xs font-bold text-char-500">{tip.sub}</p>
+          </div>
+          <button onClick={tip.act} className="btn btn-sm shrink-0 bg-basil text-white hover:bg-basil-600">Add</button>
+        </div>
+      )}
+      {(known || giving > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-char-50 px-3 py-2.5 text-xs font-bold text-char-500">
+          {known && (
+            <span className="inline-flex items-center gap-1.5">
+              <NutIcon name="flame" className="h-3.5 w-3.5 text-tomato" /> This order: {kcal(total.kcal).toLocaleString()} kcal · {g(total.protein)} g protein
+            </span>
+          )}
+          {giving > 0 && (
+            <Link href="/charity" className="inline-flex items-center gap-1.5 text-char-600 underline-offset-2 hover:underline">
+              <Icon name="heart" fill className="h-3.5 w-3.5 text-mustard" /> {money(giving)} goes to charity
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

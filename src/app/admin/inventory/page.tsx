@@ -1,7 +1,8 @@
 import { FormDialog } from "@/components/admin/FormDialog";
 import { Badge, Card, lkr, PageHeader, Stat, Table, Tabs } from "@/components/admin/ui";
-import { adjustStock, saveIngredient } from "@/lib/actions/admin";
+import { adjustStock, saveIngredient, saveNutrition } from "@/lib/actions/admin";
 import { db } from "@/lib/db";
+import { ingredientNutrition, standardNutrition } from "@/lib/nutrition";
 import { fmtDateTime } from "@/lib/time";
 
 export const metadata = { title: "Stock" };
@@ -11,7 +12,7 @@ const fmtQty = (n: number, unit: string) => (unit === "g" && Math.abs(n) >= 1000
 
 export default async function Inventory({ searchParams }: { searchParams: Promise<{ tab?: string; reason?: string }> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "log" ? "log" : "stock";
+  const tab = sp.tab === "log" ? "log" : sp.tab === "nutrition" ? "nutrition" : "stock";
   const since = new Date(Date.now() - 14 * 86400000);
   const [ings, suppliers, usage, sizes] = await Promise.all([
     db.ingredient.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }], include: { supplier: true } }),
@@ -42,8 +43,13 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
         sub="Every sale deducts the exact recipe grams automatically. Count, add or write off waste here."
         actions={<FormDialog trigger="+ Ingredient" title="New ingredient" action={saveIngredient} initial={{ unit: "g", category: "OTHER", lowStock: 0, costPerUnit: 0, active: true, isPackaging: false }} fields={[...ingFields, { name: "openingStock", label: "Opening stock", type: "number" }]} />}
       />
-      <Tabs active={tab === "log" ? "/admin/inventory?tab=log" : "/admin/inventory"} items={[{ href: "/admin/inventory", label: "Current stock" }, { href: "/admin/inventory?tab=log", label: "Movement log" }]} />
-      {tab === "stock" ? (
+      <Tabs
+        active={tab === "log" ? "/admin/inventory?tab=log" : tab === "nutrition" ? "/admin/inventory?tab=nutrition" : "/admin/inventory"}
+        items={[{ href: "/admin/inventory", label: "Current stock" }, { href: "/admin/inventory?tab=log", label: "Movement log" }, { href: "/admin/inventory?tab=nutrition", label: "Nutrition" }]}
+      />
+      {tab === "nutrition" ? (
+        <NutritionTable ings={ings} />
+      ) : tab === "stock" ? (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Stock value" value={lkr(value)} sub="at current cost" />
@@ -140,6 +146,89 @@ async function MovementLog({ reason }: { reason?: string }) {
               <td className="text-char-500">{m.note ?? (m.orderId ? <a className="underline" href={`/admin/orders/${m.orderId}`}>order</a> : "")}</td>
             </tr>
           ))}
+        </Table>
+      </Card>
+    </>
+  );
+}
+
+type IngRow = { id: string; name: string; unit: string; category: string; isPackaging: boolean; active: boolean; nutrition: unknown; benefit: string | null };
+
+/** What customers see as calories/protein comes from here: recipe grams × these numbers */
+function NutritionTable({ ings }: { ings: IngRow[] }) {
+  const rows = ings.filter((i) => !i.isPackaging && i.category !== "PACKAGING");
+  const missing = rows.filter((i) => i.active && ingredientNutrition(i).source === "none").length;
+  const per = (unit: string) => (unit === "pcs" ? "per piece" : unit === "ml" ? "per 100 ml" : "per 100 g");
+  return (
+    <>
+      <div className="mb-3 rounded-xl bg-white p-4 text-sm text-char-600 shadow-sm">
+        <p>
+          The calories, protein, carbs and fat on the website are worked out from each recipe&apos;s grams × these values. <b>Standard</b> values come from food tables, matched by the ingredient&apos;s name.
+          If your supplier&apos;s label says something different, press <b>Edit</b> and type the label&apos;s numbers.
+        </p>
+        {missing > 0 && <p className="mt-2 font-bold text-tomato">{missing} ingredient{missing === 1 ? " has" : "s have"} no values yet, so items using {missing === 1 ? "it" : "them"} don&apos;t show nutrition.</p>}
+      </div>
+      <Card>
+        <Table head={["Ingredient", "Per", "kcal", "Protein", "Carbs", "Fat", "Fibre", "Sugar", "Sodium", "Shown to customers", "Source", ""]}>
+          {rows.map((i) => {
+            const n = ingredientNutrition(i);
+            const std = standardNutrition(i.name, i.category, i.unit);
+            const v = n.per;
+            const initial = {
+              id: i.id,
+              useStandard: n.source !== "custom",
+              kcal: v?.kcal ?? std?.per.kcal ?? 0,
+              protein: v?.protein ?? std?.per.protein ?? 0,
+              carbs: v?.carbs ?? std?.per.carbs ?? 0,
+              fat: v?.fat ?? std?.per.fat ?? 0,
+              fibre: v?.fibre ?? std?.per.fibre ?? 0,
+              sugar: v?.sugar ?? std?.per.sugar ?? 0,
+              sodium: v?.sodium ?? std?.per.sodium ?? 0,
+              benefit: i.benefit ?? "",
+            };
+            const unit = per(i.unit).replace("per ", "");
+            return (
+              <tr key={i.id} className={i.active ? "" : "opacity-40"}>
+                <td><p className="font-bold">{i.name}</p><p className="text-xs text-char-400">{i.category}</p></td>
+                <td className="whitespace-nowrap text-char-500">{per(i.unit)}</td>
+                {v ? (
+                  <>
+                    <td className="font-bold">{Math.round(v.kcal)}</td>
+                    <td>{v.protein} g</td>
+                    <td>{v.carbs} g</td>
+                    <td>{v.fat} g</td>
+                    <td>{v.fibre} g</td>
+                    <td>{v.sugar} g</td>
+                    <td>{Math.round(v.sodium)} mg</td>
+                  </>
+                ) : (
+                  <td colSpan={7} className="font-bold text-tomato">No values yet</td>
+                )}
+                <td className="max-w-[240px] text-xs text-char-500">{n.benefit ?? "—"}</td>
+                <td><Badge tone={n.source === "custom" ? "good" : n.source === "none" ? "bad" : n.source === "category" ? "warn" : "neutral"}>{n.source === "custom" ? "Your numbers" : n.source === "standard" ? "Standard" : n.source === "category" ? "Typical for category" : "Missing"}</Badge></td>
+                <td>
+                  <FormDialog
+                    trigger="Edit"
+                    triggerClass="btn-ghost btn-sm"
+                    title={`Nutrition: ${i.name}`}
+                    action={saveNutrition}
+                    initial={initial}
+                    fields={[
+                      { name: "useStandard", label: std ? "Use the standard values (untick to use your own numbers below)" : "Use the standard values (none found for this name: untick and type your own)", type: "checkbox" },
+                      { name: "kcal", label: `Energy (kcal ${unit})`, type: "number", half: true },
+                      { name: "protein", label: "Protein (g)", type: "number", half: true },
+                      { name: "carbs", label: "Carbohydrate (g)", type: "number", half: true },
+                      { name: "fat", label: "Fat (g)", type: "number", half: true },
+                      { name: "fibre", label: "Fibre (g)", type: "number", half: true },
+                      { name: "sugar", label: "of which sugars (g)", type: "number", half: true },
+                      { name: "sodium", label: "Sodium (mg)", type: "number", hint: "Labels showing salt in g: sodium mg = salt g × 400", half: true },
+                      { name: "benefit", label: "What's good in it (one short line, optional)", type: "text", placeholder: std?.benefit ?? "e.g. Lean protein that helps build muscle" },
+                    ]}
+                  />
+                </td>
+              </tr>
+            );
+          })}
         </Table>
       </Card>
     </>

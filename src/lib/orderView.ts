@@ -53,6 +53,7 @@ export function toTicket(o: OrderFull) {
     pointsBalance: o.customer?.points ?? null,
     pointsEarned: o.pointsEarned,
     pointsRedeemed: o.pointsRedeemed,
+    charity: o.charity,
     stamps: null as ReceiptStamps | null, // filled in where the receipt needs it (POS sale, admin reprint)
     createdAt: o.createdAt.toISOString(),
     confirmedAt: o.confirmedAt?.toISOString() ?? null,

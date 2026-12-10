@@ -2,6 +2,9 @@
 
 export type ToppingGroup = "SAUCE" | "CHEESE" | "MEAT" | "VEG" | "EXTRA";
 
+/** Nutrition amounts (see lib/nutrition.ts). sodium in mg, the rest in g (kcal for energy). */
+export interface CatNut { kcal: number; protein: number; carbs: number; fat: number; fibre: number; sugar: number; sodium: number }
+
 export interface CatSize {
   id: string;
   name: string;
@@ -12,6 +15,8 @@ export interface CatSize {
   basePrice: number;
   inBuilder: boolean;
   sortOrder: number;
+  /** Rs set aside for charity from every pizza of this size */
+  charity: number;
 }
 
 export interface CatCrust {
@@ -19,6 +24,9 @@ export interface CatCrust {
   name: string;
   description: string | null;
   extraPrice: number;
+  /** nutrition per gram of the size's dough (crust thickness already applied); null = unknown */
+  nut: CatNut | null;
+  benefit: string | null;
 }
 
 export interface CatTopping {
@@ -31,6 +39,9 @@ export interface CatTopping {
   isVeg: boolean;
   /** per size: grams per portion + price per portion */
   sizes: Record<string, { grams: number; price: number }>;
+  /** nutrition per gram (per piece for counted toppings); null = unknown */
+  nut: CatNut | null;
+  benefit: string | null;
 }
 
 export interface CatCategory {
@@ -50,6 +61,11 @@ export interface CatVariant {
   name: string;
   sizeId: string | null;
   price: number;
+  /** Rs set aside for charity (items; pizzas use their size) */
+  charity: number;
+  /** nutrition of one: the whole recipe for items, the extra recipe lines for pizzas; null = unknown */
+  nut: CatNut | null;
+  benefits?: { name: string; text: string }[];
 }
 
 export interface ComboOption {
@@ -88,6 +104,7 @@ export interface CatAddon {
   name: string;
   price: number;
   categoryId: string;
+  nut: CatNut | null;
 }
 
 export interface CatReward {

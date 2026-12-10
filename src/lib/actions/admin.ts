@@ -1,7 +1,7 @@
 "use server";
 // All admin mutations. Every action re-checks the staff role on the server.
 import bcrypt from "bcryptjs";
-import type { Prisma } from "@prisma/client";
+import { Prisma as PrismaNS, type Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { forgetMemo } from "@/lib/memo";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import { vapidKeys } from "../env";
 import { randomHex } from "../webcrypto";
 
 type Res = { ok: true; id?: string } | { ok: false; error: string };
+const DbNull = PrismaNS.DbNull;
 
 async function guard<T>(fn: (staffId: string) => Promise<T>, paths: string[]): Promise<Res> {
   const s = await requireStaff(MANAGERS);
@@ -60,6 +61,27 @@ export async function saveIngredient(input: unknown) {
     if (d.openingStock) await db.stockMovement.create({ data: { ingredientId: ing.id, change: d.openingStock, balance: d.openingStock, reason: "OPENING", unitCost: d.costPerUnit, staffId } });
     return ing;
   }, ["/admin/inventory"]);
+}
+
+// Nutrition per 100 g / 100 ml / 1 pc. "Use standard" clears the owner's numbers (null → standard value for the name).
+const nutritionSchema = z.object({
+  id: z.string().min(1),
+  useStandard: bool,
+  kcal: num.min(0).max(1000),
+  protein: num.min(0).max(100),
+  carbs: num.min(0).max(100),
+  fat: num.min(0).max(100),
+  fibre: num.min(0).max(100),
+  sugar: num.min(0).max(100),
+  sodium: num.min(0).max(40000),
+  benefit: str(160),
+});
+export async function saveNutrition(input: unknown) {
+  return guard(async () => {
+    const d = nutritionSchema.parse(input);
+    const own = { kcal: d.kcal, protein: d.protein, carbs: d.carbs, fat: d.fat, fibre: d.fibre, sugar: d.sugar, sodium: d.sodium };
+    await db.ingredient.update({ where: { id: d.id }, data: { nutrition: d.useStandard ? DbNull : own, benefit: d.benefit || null } });
+  }, ["/admin/inventory", "/menu", "/nutrition", "/"]);
 }
 
 export async function adjustStock(input: unknown) {
@@ -443,15 +465,25 @@ const deliverySchema = z.object({
   cashOnDelivery: z.boolean(),
 }).refine((d) => d.payRider || d.addToBill, "Allow at least one way to pay the delivery");
 
+const charitySchema = z.object({
+  enabled: z.boolean(),
+  name: z.string().trim().min(1, "Give the programme a name").max(60),
+  supports: z.string().trim().max(160),
+  story: z.string().trim().max(1500),
+  link: z.string().trim().max(200).refine((v) => !v || /^https?:\/\//.test(v), "The link should start with https://"),
+  showDonations: z.boolean(),
+});
+
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {
     if (!(key in DEFAULTS) || key === "sms") throw new Error("Unknown setting");
     if (key === "kitchen") value = kitchenSchema.parse(value);
     if (key === "stamps") value = stampsSchema.parse(value);
     if (key === "delivery") value = deliverySchema.parse(value);
+    if (key === "charity") value = charitySchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout", "/charity", "/account"]);
 }
 
 /** SMS provider keys, typed into Admin → Settings. A blank key keeps the saved one (it's never shown again). */

@@ -35,6 +35,7 @@ function Slide({ b, index, active }: { b: BannerT; index: number; active: boolea
       {!b.image && <div className={`absolute inset-y-0 left-0 w-[70%] lg:hidden ${b.theme === "red" ? "bg-gradient-to-r from-[#C8361C] via-[#C8361C]/80" : b.theme === "cream" ? "bg-gradient-to-r from-[#F6E7C6] via-[#F6E7C6]/80" : "bg-gradient-to-r from-[#222] via-[#222]/80"} to-transparent`} />}
       {/* only the slide in front shows its words: the peeking ones at the edges would show them cut off */}
       <div className={`relative flex h-full max-w-[66%] flex-col justify-center p-5 transition-opacity duration-300 ${active ? "" : "opacity-0"} sm:max-w-[58%] md:p-10 lg:max-w-[52%] lg:p-12`}>
+        <Kicker index={index} theme={b.image ? "dark" : b.theme} />
         <h2 className="font-condensed text-[clamp(2rem,6vw,4.6rem)] uppercase leading-[.92]">{b.title}</h2>
         {b.subtitle && <p className="mt-2 max-w-md text-sm font-bold opacity-85 md:mt-3 md:text-lg">{b.subtitle}</p>}
         <span className={`mt-4 inline-flex w-fit items-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold md:mt-6 md:text-base ${b.theme === "cream" && !b.image ? "bg-char text-white" : "bg-white text-char"}`}>
@@ -42,6 +43,27 @@ function Slide({ b, index, active }: { b: BannerT; index: number; active: boolea
         </span>
       </div>
     </Link>
+  );
+}
+
+/** A small line above each banner's title: the charity programme and the nutrition info, taking turns */
+function Kicker({ index, theme }: { index: number; theme: string }) {
+  const s = useStore();
+  const charity = s.config.charity.enabled;
+  const showCharity = charity && index % 2 === 0;
+  const tone = theme === "cream" ? "text-char/70" : "text-white/80";
+  return (
+    <p className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[.12em] md:mb-3 md:text-xs ${tone}`}>
+      {showCharity ? (
+        <>
+          <Icon name="heart" fill className={`h-3 w-3 md:h-3.5 md:w-3.5 ${theme === "cream" ? "text-tomato" : "text-mustard"}`} /> Every pizza gives back
+        </>
+      ) : (
+        <>
+          <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 md:h-4 md:w-4 ${theme === "cream" ? "text-basil" : "text-[#a9e0a4]"}`} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" /></svg> Protein &amp; calories on every item
+        </>
+      )}
+    </p>
   );
 }
 

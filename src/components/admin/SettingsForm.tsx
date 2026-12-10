@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { saveSettings } from "@/lib/actions/admin";
-import type { HoursSettings, OrderSettings, RewardsSettings, ShopSettings } from "@/lib/settings";
+import type { CharitySettings, HoursSettings, OrderSettings, RewardsSettings, ShopSettings } from "@/lib/settings";
 
 function Section({ title, children, onSave, dirty, pending, msg }: { title: string; children: React.ReactNode; onSave: () => void; dirty: boolean; pending: boolean; msg?: string | null }) {
   return (
@@ -18,7 +18,7 @@ function Section({ title, children, onSave, dirty, pending, msg }: { title: stri
   );
 }
 
-function useSection<T>(key: "shop" | "hours" | "orders" | "rewards", init: T) {
+function useSection<T>(key: "shop" | "hours" | "orders" | "rewards" | "charity", init: T) {
   const [v, setV] = useState(init);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -49,11 +49,12 @@ const T = ({ label, value, onChange, type = "text", hint, wide }: { label: strin
   </label>
 );
 
-export function SettingsForm({ shop, hours, orders, rewards, packaging }: { shop: ShopSettings; hours: HoursSettings; orders: OrderSettings; rewards: RewardsSettings; packaging: { id: string; name: string }[] }) {
+export function SettingsForm({ shop, hours, orders, rewards, charity, packaging }: { shop: ShopSettings; hours: HoursSettings; orders: OrderSettings; rewards: RewardsSettings; charity: CharitySettings; packaging: { id: string; name: string }[] }) {
   const s = useSection("shop", shop);
   const h = useSection("hours", hours);
   const o = useSection("orders", orders);
   const l = useSection("rewards", rewards);
+  const c = useSection("charity", charity);
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <Section title="Shop details" onSave={s.save} dirty={s.dirty} pending={s.pending} msg={s.msg}>
@@ -101,6 +102,18 @@ export function SettingsForm({ shop, hours, orders, rewards, packaging }: { shop
         <T label="Bonus points valid for (days)" type="number" value={l.v.bonusValidDays} onChange={(v) => l.set({ bonusValidDays: Math.max(1, Number(v)) })} />
         <T label="Send birthday bonus … days before" type="number" value={l.v.bonusDaysBefore} onChange={(v) => l.set({ bonusDaysBefore: Math.max(0, Number(v)) })} />
         <p className="text-xs text-char-400 md:col-span-2">The rewards menu (what points can buy) is in Admin → Customers & rewards.</p>
+      </Section>
+      <Section title="Charity programme (hungrybar.lk/charity)" onSave={c.save} dirty={c.dirty} pending={c.pending} msg={c.msg}>
+        <label className="flex items-center gap-2 text-sm font-bold md:col-span-2"><input type="checkbox" className="accent-tomato" checked={c.v.enabled} onChange={(e) => c.set({ enabled: e.target.checked })} /> Show the charity programme to customers</label>
+        <T label="Programme name" value={c.v.name} onChange={(v) => c.set({ name: v })} />
+        <T label="Who it supports" value={c.v.supports} onChange={(v) => c.set({ supports: v })} hint="e.g. Meals for children at a home in Dehiwala" />
+        <label className="md:col-span-2">
+          <span className="label">Your story (a few lines, shown on the charity page)</span>
+          <textarea className="input min-h-[110px] py-3" maxLength={1500} value={c.v.story} onChange={(e) => c.set({ story: e.target.value })} placeholder="Why you give, who you work with, what the money has done so far…" />
+        </label>
+        <T label="Partner's website or Instagram (optional)" value={c.v.link} onChange={(v) => c.set({ link: v.trim() })} wide />
+        <label className="flex items-center gap-2 text-sm font-bold md:col-span-2"><input type="checkbox" className="accent-tomato" checked={c.v.showDonations} onChange={(e) => c.set({ showDonations: e.target.checked })} /> List each donation on the page (date, amount and its note)</label>
+        <p className="text-xs text-char-400 md:col-span-2">The amount per pizza is set on each pizza size (Menu → Pizza sizes), and per item on the item. Record each donation you make in Sectors &amp; money → Charity, with a note customers can read; the totals on the page update by themselves.</p>
       </Section>
     </div>
   );

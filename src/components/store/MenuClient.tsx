@@ -6,22 +6,31 @@ import { BuildYourOwnCard, ProductCard } from "./ProductCard";
 import { useStore } from "./StoreProvider";
 import { Icon } from "./ui";
 import { fmtTime12 } from "@/lib/time";
-import type { CatProduct } from "@/lib/types";
+import { isHighProtein, productNutrition } from "@/lib/nutrition";
+import type { Catalog, CatProduct } from "@/lib/types";
+import { NutIcon } from "./Nutrition";
 
-const FILTERS: [string, string, (p: CatProduct, favs: string[], meat: (p: CatProduct, v: string) => boolean) => boolean][] = [
+const highProtein = (cat: Catalog, p: CatProduct) => {
+  if (p.kind === "COMBO") return false;
+  const n = productNutrition(cat, p, p.kind === "PIZZA" ? p.variants[0]?.sizeId ?? undefined : undefined);
+  return !!n && isHighProtein(n.perServing);
+};
+
+const FILTERS: [string, string, (p: CatProduct, favs: string[], meat: (p: CatProduct, v: string) => boolean, cat: Catalog) => boolean][] = [
   ["veg", "Veg", (p) => p.isVeg],
   ["nonveg", "Non Veg", (p) => !p.isVeg && p.kind !== "COMBO"],
   ["best", "Bestsellers", (p) => p.featured || p.tags.includes("bestseller")],
+  ["protein", "High protein", (p, _f, _m, cat) => highProtein(cat, p)],
   ["chicken", "Chicken", (p, _f, meat) => meat(p, "chicken")],
   ["beef", "Beef", (p, _f, meat) => meat(p, "beef")],
   ["fav", "My Favourites", (p, favs) => favs.includes(p.id)],
 ];
 
-export function MenuClient({ initialCat, build, q: initialQ }: { initialCat?: string; build?: boolean; q?: string }) {
+export function MenuClient({ initialCat, build, q: initialQ, filter }: { initialCat?: string; build?: boolean; q?: string; filter?: string }) {
   const s = useStore();
   const cat = s.catalog;
   const [q, setQ] = useState(initialQ ?? "");
-  const [filters, setFilters] = useState<string[]>([]);
+  const [filters, setFilters] = useState<string[]>(filter && FILTERS.some((f) => f[0] === filter) ? [filter] : []);
   const [active, setActive] = useState(initialCat ?? cat.categories[0]?.slug);
   const tabs = useRef<HTMLDivElement>(null);
   const open = useOpenNow();
@@ -54,7 +63,7 @@ export function MenuClient({ initialCat, build, q: initialQ }: { initialCat?: st
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return (p: CatProduct) =>
       words.every((w) => `${p.name} ${p.description ?? ""}`.toLowerCase().includes(w)) &&
-      filters.every((f) => FILTERS.find((x) => x[0] === f)![2](p, s.favourites, meat));
+      filters.every((f) => FILTERS.find((x) => x[0] === f)![2](p, s.favourites, meat, cat));
   }, [q, filters, s.favourites]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sections = cat.categories.map((c) => ({ c, items: cat.products.filter((p) => p.categoryId === c.id && match(p)) }));
@@ -89,6 +98,7 @@ export function MenuClient({ initialCat, build, q: initialQ }: { initialCat?: st
                     {k === "veg" && <span className="veg-mark" />}
                     {k === "nonveg" && <span className="nonveg-mark" />}
                     {k === "best" && "⭐"}
+                    {k === "protein" && <NutIcon name="protein" className={`h-4 w-4 ${on ? "" : "text-basil"}`} />}
                     {k === "chicken" && "🍗"}
                     {k === "beef" && "🥩"}
                     {k === "fav" && <Icon name="heart" fill className="h-4 w-4 text-tomato" />}

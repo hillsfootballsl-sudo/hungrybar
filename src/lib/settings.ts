@@ -94,6 +94,16 @@ export interface DeliverySettings {
   cashOnDelivery: boolean; // cash for the food is OK with Uber/PickMe (the rider collects it)
 }
 
+/** The charity programme shown on /charity, the account page and the home banners */
+export interface CharitySettings {
+  enabled: boolean;
+  name: string; // "Hungry Bar Gives Back"
+  supports: string; // who the money goes to, e.g. "Children's meals at … orphanage" (blank = not shown)
+  story: string; // a few lines in your own words (blank = a general explanation)
+  link: string; // the partner's website or Instagram (optional)
+  showDonations: boolean; // list each donation (date, amount, note) from Admin → Sectors & money → Charity
+}
+
 export interface SmsSettings {
   provider: "console" | "notifylk" | "textlk";
   userId: string; // notify.lk User ID
@@ -214,6 +224,7 @@ export const DEFAULTS = {
     cashOnDelivery: true,
   } as DeliverySettings,
   sms: { provider: "console", userId: "", apiKey: "", senderId: "" } as SmsSettings,
+  charity: { enabled: true, name: "Hungry Bar Gives Back", supports: "", story: "", link: "", showDonations: false } as CharitySettings,
   // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
   kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
 };
@@ -234,7 +245,7 @@ export async function setSetting<K extends SettingKey>(key: K, value: (typeof DE
 }
 
 export async function getAllSettings() {
-  const [shop, hours, orders, rewards, receipt, kitchen, delivery] = await Promise.all([
+  const [shop, hours, orders, rewards, receipt, kitchen, delivery, charity] = await Promise.all([
     getSetting("shop"),
     getSetting("hours"),
     getSetting("orders"),
@@ -242,9 +253,10 @@ export async function getAllSettings() {
     getSetting("receipt"),
     getKitchenSettings(),
     getSetting("delivery"),
+    getSetting("charity"),
   ]);
   // never add "sms" here: it holds the SMS API key and some of these go to the browser
-  return { shop, hours, orders, rewards, receipt, kitchen, delivery };
+  return { shop, hours, orders, rewards, receipt, kitchen, delivery, charity };
 }
 
 /** Kitchen sections. Until the owner saves their own, sections come from the menu's categories:

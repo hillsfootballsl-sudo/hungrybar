@@ -23,7 +23,7 @@ const TABS = [
   ["favourites", "Favourites", "heart"],
 ] as const;
 
-export function AccountClient({ tab: initialTab, orders }: { tab: string; orders: O[] }) {
+export function AccountClient({ tab: initialTab, orders, giving }: { tab: string; orders: O[]; giving: { total: number; orders: number } | null }) {
   const s = useStore();
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
@@ -83,6 +83,28 @@ export function AccountClient({ tab: initialTab, orders }: { tab: string; orders
         </div>
       </div>
       <StampMini />
+      {s.config.charity.enabled && giving && (
+        <Link href="/charity" className="mt-4 flex items-center gap-3 rounded-[22px] bg-cream-100 p-4 ring-1 ring-cream-300 transition hover:ring-mustard md:p-5">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-mustard text-char">
+            <Icon name="heart" fill className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-char-500">{s.config.charity.name}</p>
+            {giving.total > 0 ? (
+              <>
+                <p className="text-lg font-extrabold leading-tight">You&apos;ve given {money(giving.total)} to charity</p>
+                <p className="text-sm text-char-500">from {giving.orders} order{giving.orders === 1 ? "" : "s"} with us. Thank you!</p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-extrabold leading-tight">Every pizza you order gives back</p>
+                <p className="text-sm text-char-500">Your total will show here once your first order is completed.</p>
+              </>
+            )}
+          </div>
+          <Icon name="right" className="h-5 w-5 shrink-0 text-char-400" />
+        </Link>
+      )}
       <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto">
         {TABS.map(([k, label, icon]) => (
           <button key={k} onClick={() => { setTab(k); setMsg(null); }} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold ${tab === k ? "bg-char text-white" : "bg-char-50"}`}>

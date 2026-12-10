@@ -14,6 +14,7 @@ export interface Me {
 }
 export interface StoreConfig {
   shop: ShopSettings; hours: HoursSettings; rewards: RewardsSettings; zones: Zone[]; payhere: boolean; vapidKey: string | null; accepting: boolean; prepMinutes: number;
+  charity: { enabled: boolean; name: string };
 }
 type Customise = { productId?: string; sizeId?: string; editKey?: string; line?: CartLine } | null;
 
@@ -97,6 +98,8 @@ interface Store {
   openCustomise: (c: Customise) => void;
   combo: { productId: string; editKey?: string; line?: CartLine } | null;
   openCombo: (c: { productId: string; editKey?: string; line?: CartLine } | null) => void;
+  nutrition: { productId: string; sizeId?: string; variantId?: string } | null;
+  openNutrition: (n: { productId: string; sizeId?: string; variantId?: string } | null) => void;
   toast: string | null;
   showToast: (msg: string) => void;
   /** Run an action that needs delivery/pickup chosen first */
@@ -118,6 +121,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const [loginOpen, setLoginOpen] = useState(false);
   const [customise, setCustomise] = useState<Customise>(null);
   const [combo, setCombo] = useState<Store["combo"]>(null);
+  const [nutrition, setNutrition] = useState<Store["nutrition"]>(null);
   const [toast, setToast] = useState<string | null>(null);
   const afterLocation = useRef<(() => void) | null>(null);
   const afterLogin = useRef<(() => void) | null>(null);
@@ -242,6 +246,8 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
     openCustomise: setCustomise,
     combo,
     openCombo: setCombo,
+    nutrition,
+    openNutrition: setNutrition,
     toast,
     showToast,
     requireMode: (fn) => {

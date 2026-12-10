@@ -54,9 +54,17 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
     - Tap again for more (Extra, Triple).
     - **–** takes one portion off.
     - The bar above the steps sets the amount exactly: None · Regular · Extra · Triple, or scoops for sauce.
-  - **Finish** step: the note for the kitchen, a summary of the pizza, and allergens.
+  - **Finish** step: the note for the kitchen, a summary of the pizza, what goes to charity, protein suggestions, the full nutrition facts, and allergens.
+  - Calories and protein per person sit on top of the pizza and change as you add toppings. Tapping a topping shows how much protein a portion adds; the Meats step names the one with the most.
   - **Add to order** stays pinned at the bottom with the live price and quantity. The cart shows the same realistic picture.
   - Admin → Pizza builder: each topping has a picture type (pepperoni, chicken, beef, sausage, prawn, peppers, capsicum, onion, tomato, paneer, olive, mushroom, jalapeño, chilli, corn, pineapple, basil). Sauces and cheeses take their colour from the name: BBQ, pesto, garlic/white, peri-peri and curry sauces; cheddar, parmesan, feta/paneer cheeses.
+- **Nutrition & protein.** Every pizza, sub, sandwich, side and drink shows calories, protein, carbs, fat, fibre, sugars and sodium, worked out from the recipe grams × standard food values per ingredient (`src/lib/nutrition.ts`). Pizzas are shown per person (a 2 Person pizza ÷ 2) or whole.
+  - Menu cards: kcal and protein, a **High protein** badge (20%+ of the energy from protein and 15 g+ a serving) and a **Nutrition** pop-up with "what's good in it" lines per ingredient.
+  - Menu filter **High protein** (`/menu?f=protein`) and a full guide at `/nutrition`, sortable by most protein, protein per kcal or lightest.
+  - **Protein boosts**: the pop-up, the builder and the cart suggest the topping that adds the most protein (with grams and price, one tap to add), or a high-protein item.
+  - Admin → Stock → **Nutrition**: check every ingredient's values and type your supplier's label numbers where they differ. An ingredient with no values hides nutrition on the items that use it.
+- **Charity programme** (`/charity`). Each pizza size (and any item) has a fixed charity amount. The page shows the programme, the amount per size, the total raised by customers (completed orders) and the total given out (what you record in Sectors & money → Charity). Customers see their own total on **My account**, each order's share on its tracking page, and the cart shows what the order gives. Name, who it supports, your story, a link and whether to list each donation are in Admin → Settings → Charity programme.
+- **Homepage:** the banners carry a small line about the charity and the nutrition info, with two links under them.
 - **Share link for the builder:** `hungrybar.lk/build` opens "Build your own pizza" straight away (good for the Instagram bio).
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
 - **Info pages:** store info and delivery areas, help/FAQ (halal, allergens, contact), about, terms, privacy, and table QR ordering.
@@ -316,6 +324,9 @@ src/lib/printer.ts        Web Bluetooth / RawBT / browser printing (main + one p
 src/lib/kot.ts            splits an order into one kitchen ticket per section
 src/lib/pizzaPaint.ts                  realistic pizza painting (crust, sauce, cheese, topping pieces, tile pictures)
 src/components/RealPizza.tsx           the live, animated pizza in the website builder and cart
+src/lib/nutrition.ts                   nutrition: standard values per ingredient, per item/person maths, protein suggestions
+src/components/store/Nutrition.tsx     nutrition facts panel, pop-up, protein boosts; NutritionGuide.tsx = /nutrition
+src/lib/charity.ts                     charity totals (all customers, one customer); page at src/app/(store)/charity
 src/components/store/CustomiseModal.tsx the website pizza builder
 src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS)
 src/components/builder/PizzaBuilder.tsx the step-by-step builder (POS)

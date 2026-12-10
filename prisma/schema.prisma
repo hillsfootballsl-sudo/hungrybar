@@ -124,6 +124,9 @@ model Ingredient {
   costPerUnit Float     @default(0) // LKR per unit
   isPackaging Boolean   @default(false)
   active      Boolean   @default(true)
+  // per 100 g / 100 ml / 1 pc: { kcal, protein, carbs, fat, fibre, sugar, sodium (mg) }. Null = standard value for its name (src/lib/nutrition.ts)
+  nutrition   Json?
+  benefit     String? // one short line for customers, e.g. "Lean protein that helps build and repair muscle"
   supplierId  String?
   supplier    Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())

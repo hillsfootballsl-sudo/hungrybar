@@ -7,6 +7,7 @@ import { InstallBanner } from "@/components/store/Install";
 import { LocationModal } from "@/components/store/LocationModal";
 import { LoginSheet } from "@/components/store/LoginSheet";
 import { NavProgress } from "@/components/store/NavProgress";
+import { NutritionSheet } from "@/components/store/Nutrition";
 import { OffersPrompt } from "@/components/store/OffersPush";
 import { RatePrompt } from "@/components/store/Review";
 import { StoreProvider } from "@/components/store/StoreProvider";
@@ -36,6 +37,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         vapidKey: vapidKeys()?.publicKey ?? null,
         accepting: s.orders.acceptingOnline,
         prepMinutes: s.orders.prepMinutes,
+        charity: { enabled: s.charity.enabled, name: s.charity.name },
       }}
     >
       <Suspense>
@@ -48,6 +50,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <CartSheet />
       <CustomiseModal />
       <ComboModal />
+      <NutritionSheet />
       {/* after the builders so "Delivery or pickup?" opens on top of them */}
       <LocationModal />
       <LoginSheet />

@@ -202,6 +202,8 @@ export function Footer() {
             <li><Link href="/help#halal" className="hover:underline">100% Halal</Link></li>
             <li><Link href="/help#ingredients" className="hover:underline">Ingredients</Link></li>
             <li><Link href="/help#allergens" className="hover:underline">Allergen information</Link></li>
+            <li><Link href="/nutrition" className="hover:underline">Nutrition &amp; protein</Link></li>
+            {s.config.charity.enabled && <li><Link href="/charity" className="hover:underline">{s.config.charity.name}</Link></li>}
           </ul>
         </div>
         <div>

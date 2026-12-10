@@ -2,9 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ToppingIcon } from "@/components/PizzaArt";
 import { RealPizza } from "@/components/RealPizza";
+import { g as grams, lineNutrition, proteinBoosts, toppingProtein } from "@/lib/nutrition";
 import { thumbLater, type ThumbKind } from "@/lib/pizzaPaint";
 import { money, priceLine } from "@/lib/pricing";
 import type { CartLine, CatTopping, ToppingGroup } from "@/lib/types";
+import { MacroLine, NutritionFacts, ProteinBoosts } from "./Nutrition";
 import { useStore } from "./StoreProvider";
 import { Icon, Stepper, VegMark } from "./ui";
 
@@ -237,6 +239,16 @@ export function CustomiseModal() {
   };
   const total = priced.valid ? priced.unitPrice * qty : 0;
   const summary = cat.toppings.filter((t) => (toppings[t.id] ?? 0) > 0);
+  const nut = size ? lineNutrition(cat, line) : null;
+  const boost = size ? proteinBoosts(cat, size.id, toppings, 1)[0] : undefined;
+  const hint = tab === "MEAT" && boost ? `Most protein: ${boost.t.name}, +${grams(boost.protein)} g a portion` : TAB_HINT[tab];
+  const addPortion = (tid: string) => {
+    const t = cat.toppings.find((x) => x.id === tid);
+    if (!t) return;
+    setT(t, (toppings[t.id] ?? 0) + 1);
+    setFocus(t.id);
+    buzz();
+  };
 
   return (
     <div className="fixed inset-0 z-[80] flex items-stretch justify-center bg-char-900/70 backdrop-blur-[3px] md:items-center md:p-6" onClick={close} role="dialog" aria-modal="true" aria-label={product ? `Customise ${product.name}` : "Build your pizza"}>
@@ -300,6 +312,11 @@ export function CustomiseModal() {
                 ))}
               </div>
             )}
+            {nut && view === "live" && (
+              <button type="button" onClick={() => goTab("finish")} aria-label="See nutrition" className="absolute left-3 top-1 z-10 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur">
+                <MacroLine n={nut.perServing} per={nut.servings > 1 ? "/ person" : undefined} dark className="!text-[11px]" />
+              </button>
+            )}
             {size && (
               <span className="absolute bottom-2 right-3 z-10 rounded-full bg-black/45 px-3 py-1.5 text-[12px] font-bold text-white/80 backdrop-blur">
                 {size.shape === "RECT" ? "Square deep-pan" : `${size.name} · serves ${size.persons}`}
@@ -314,7 +331,10 @@ export function CustomiseModal() {
           <div className="flex h-12 items-center gap-2 px-3 min-[400px]:px-4 [@media(max-height:700px)]:h-11">
             {focused ? (
               <>
-                <span className="max-w-[28%] shrink-0 truncate text-[13px] font-extrabold text-white/90">{focused.name}</span>
+                <span className="flex max-w-[28%] shrink-0 flex-col leading-tight">
+                  <span className="truncate text-[13px] font-extrabold text-white/90">{focused.name}</span>
+                  {toppingProtein(focused, sizeId) >= 1 && <span className="truncate text-[10.5px] font-bold text-[#a9e0a4]">+{grams(toppingProtein(focused, sizeId))} g protein</span>}
+                </span>
                 <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto" role="radiogroup" aria-label={`How much ${focused.name}`}>
                   {Array.from({ length: focused.maxPortions + 1 }, (_, n) => n).map((n) => {
                     const cur = toppings[focused.id] ?? 0;
@@ -339,7 +359,7 @@ export function CustomiseModal() {
               </>
             ) : priced.valid ? (
               <>
-                <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white/60">{TAB_HINT[tab]}</p>
+                <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white/60">{hint}</p>
                 {nextTab && (
                   <button type="button" onClick={() => goTab(nextTab)} className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-white/[.07] pl-3 pr-2 text-[12px] font-extrabold text-white/85 ring-1 ring-white/10">
                     Next: {TAB_LABEL[nextTab]}
@@ -431,7 +451,18 @@ export function CustomiseModal() {
                     )}
                   </div>
                   {product && priced.summary && <p className="mt-2 text-[12px] text-white/60">Your changes: {priced.summary}</p>}
+                  {s.config.charity.enabled && (size?.charity ?? 0) > 0 && (
+                    <p className="mt-2 flex items-center gap-1.5 text-[12px] font-bold text-mustard">
+                      <Icon name="heart" fill className="h-3.5 w-3.5" /> {money((size?.charity ?? 0) * qty)} of this goes to charity
+                    </p>
+                  )}
                 </div>
+                {size && <ProteinBoosts dark sizeId={size.id} toppings={toppings} onAdd={addPortion} />}
+                {nut && (
+                  <div className="rounded-2xl bg-white/[.05] p-3 ring-1 ring-white/10">
+                    <NutritionFacts info={nut} dark compact veg={veg} wholeLabel={size ? `Whole ${size.name} pizza` : undefined} />
+                  </div>
+                )}
                 <p className="text-[12px] leading-snug text-white/50">
                   Allergens: {allergens(toppings, cat.toppings).join(", ")}. Made in a kitchen that handles wheat, milk, soy and egg.
                 </p>

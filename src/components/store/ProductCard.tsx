@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { isHighProtein, productNutrition } from "@/lib/nutrition";
 import { fromPrice, money, priceLine } from "@/lib/pricing";
 import type { CatProduct } from "@/lib/types";
+import { HighProteinBadge, MacroLine } from "./Nutrition";
 import { useStore } from "./StoreProvider";
 import { Icon, ProductPhoto, VegMark } from "./ui";
 
@@ -35,6 +37,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
       ? ({ kind: "PIZZA", productId: p.id, sizeId, crustId: size?.shape === "RECT" ? cat.crusts[0]?.id : crustId, toppings: { ...p.toppings }, quantity: 1 } as const)
       : ({ kind: "ITEM", productId: p.id, variantId, quantity: 1 } as const);
   const price = p.kind === "COMBO" ? fromPrice(p) : priceLine(cat, { ...line, key: "x" }).unitPrice;
+  const nut = p.kind === "COMBO" ? null : productNutrition(cat, p, sizeId, line.kind === "PIZZA" ? line.crustId : undefined, variantId);
 
   // savings for combos: cheapest separate price vs deal price
   let save = 0;
@@ -72,6 +75,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
           {p.tags.filter((t) => ["bestseller", "new", "spicy", "family", "save"].includes(t)).slice(0, 1).map((t) => (
             <span key={t} className="rounded-full bg-mustard px-2.5 py-1 text-xs font-extrabold uppercase text-char shadow-sm">{t === "save" ? "Best value" : t}</span>
           ))}
+          {nut && isHighProtein(nut.perServing) && <HighProteinBadge />}
         </div>
         {p.kind === "PIZZA" && (
           <button onClick={() => s.openCustomise({ productId: p.id, sizeId })} className="absolute bottom-3 right-3 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-lg hover:bg-char hover:text-white">Customise</button>
@@ -95,6 +99,16 @@ export function ProductCard({ p }: { p: CatProduct }) {
           </p>
         )}
         <p className="mt-1 line-clamp-2 text-sm text-char-500">{p.description}</p>
+        {nut && (
+          <button
+            onClick={() => s.openNutrition({ productId: p.id, sizeId: p.kind === "PIZZA" ? sizeId : undefined, variantId: p.kind === "ITEM" ? variantId : undefined })}
+            className="-mx-2 mt-1.5 flex min-h-10 items-center justify-between gap-2 rounded-xl px-2 py-1 text-left hover:bg-char-50"
+            aria-label={`Nutrition for ${p.name}`}
+          >
+            <MacroLine n={nut.perServing} per={nut.servings > 1 ? "per person" : undefined} />
+            <span className="flex shrink-0 items-center text-[12px] font-extrabold text-char-600">Nutrition<Icon name="right" className="h-4 w-4" /></span>
+          </button>
+        )}
         <div className="mt-auto pt-4">
           {p.kind === "PIZZA" && (
             <div className="mb-3 flex gap-2">

@@ -33,7 +33,7 @@ export default async function Settings() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <SettingsForm shop={s.shop} hours={s.hours} orders={s.orders} rewards={s.rewards} packaging={packaging} />
+      <SettingsForm shop={s.shop} hours={s.hours} orders={s.orders} rewards={s.rewards} charity={s.charity} packaging={packaging} />
       <section className="card mt-4 p-4">
         <h2 className="mb-2 font-bold">Integrations</h2>
         <ul className="space-y-1 text-sm">
