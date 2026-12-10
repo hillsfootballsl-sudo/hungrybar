@@ -35,6 +35,7 @@ export default async function CharityPage() {
     getCustomer().catch(() => null),
   ]);
   const mine = me ? await customerCharity(me.id) : null;
+  const started = totals.raised > 0 || totals.given > 0; // no "Rs. 0" boxes before the first completed order
   const paras = settings.story.split(/\n{2,}|\r\n\r\n/).map((x) => x.trim()).filter(Boolean);
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Colombo" });
 
@@ -55,7 +56,16 @@ export default async function CharityPage() {
             </p>
           )}
         </div>
-        <div className="mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 md:grid-cols-3">
+        <div className={`mx-auto mt-8 grid max-w-3xl gap-3 ${started ? "grid-cols-2 md:grid-cols-3" : "md:grid-cols-2"}`}>
+          {!started && (
+            <div className="rounded-3xl bg-white/[.08] p-4 text-center ring-1 ring-white/10 md:p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-white/60">Running total</p>
+              <p className="mt-1 text-lg font-extrabold leading-tight">Starts with your next pizza</p>
+              <p className="text-xs text-white/55">The total raised and given will show here.</p>
+            </div>
+          )}
+          {started && (
+          <>
           <div className="rounded-3xl bg-white/[.08] p-4 text-center ring-1 ring-white/10 md:p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-white/60">Raised together</p>
             <p className="mt-1 text-2xl font-extrabold text-mustard md:text-3xl">{money(totals.raised)}</p>
@@ -66,7 +76,9 @@ export default async function CharityPage() {
             <p className="mt-1 text-2xl font-extrabold md:text-3xl">{money(totals.given)}</p>
             <p className="text-xs text-white/55">{totals.donationsCount ? `in ${totals.donationsCount} donation${totals.donationsCount === 1 ? "" : "s"}` : "first donation coming up"}</p>
           </div>
-          <div className="col-span-2 rounded-3xl bg-tomato p-4 text-center md:col-span-1 md:p-5">
+          </>
+          )}
+          <div className={`rounded-3xl bg-tomato p-4 text-center md:p-5 ${started ? "col-span-2 md:col-span-1" : ""}`}>
             <p className="text-xs font-bold uppercase tracking-wider text-white/80">{mine ? "Your share" : "Yours could be here"}</p>
             {mine ? (
               <>
