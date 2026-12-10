@@ -2,18 +2,32 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ItemBuilder } from "@/components/builder/ItemBuilder";
 import { type BuilderInitial, PizzaBuilder } from "@/components/builder/PizzaBuilder";
 import { ItemArt } from "@/components/ItemArt";
 import { ComboPicker } from "@/components/store/ComboModal";
+import { demoBuild } from "@/components/store/ui";
 import { PizzaArt } from "@/components/PizzaArt";
 import { type PrintConfig, PrinterControl, usePrinter } from "@/components/staff/printing";
 import { beep, Keypad, Modal, SoundBanner, startRinging, stopRinging, useSoundUnlock, useToasts, useWakeLock } from "@/components/staff/ui";
+import { buildImageURL, buildSpec } from "@/lib/buildPaint";
+import type { KitchenSection } from "@/lib/kot";
 import { getMode, printerState } from "@/lib/printer";
 import type { StaffSession } from "@/lib/jwt";
 import type { Ticket } from "@/lib/orderView";
 import type { StampState } from "@/lib/stamps";
 import { isFreeLine, lineKey, money, priceLine } from "@/lib/pricing";
-import type { CartLine, Catalog } from "@/lib/types";
+import type { CartLine, Catalog, CatProduct } from "@/lib/types";
+
+/** Drawn picture of a juice / sub / sandwich for the till buttons */
+function BuildPic({ catalog, product }: { catalog: Catalog; product: CatProduct }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setSrc(buildImageURL(buildSpec(catalog, product, demoBuild(catalog, product)), 160)), 0);
+    return () => clearTimeout(t);
+  }, [catalog, product]);
+  return src ? <img src={src} alt="" className="h-16 w-16 object-contain" /> : <span className="h-16 w-16" />;
+}
 import { NewOrderAlert } from "./NewOrderAlert";
 import { OrdersPanel } from "./OrdersPanel";
 import { PayModal } from "./PayModal";
@@ -80,6 +94,7 @@ export function PosClient({
   const [quote, setQuote] = useState<Quote | null>(null);
   const [cat, setCat] = useState<string>(catalog.categories[0]?.id ?? "custom");
   const [builder, setBuilder] = useState<{ initial: BuilderInitial; editKey?: string } | null>(null);
+  const [itemBuild, setItemBuild] = useState<{ initial: CartLine | { productId: string; variantId?: string }; editKey?: string } | null>(null);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<Ticket | null>(null);
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -89,6 +104,7 @@ export function PosClient({
   const [shift, setShift] = useState<ShiftSummary | null | undefined>(undefined);
   const [shiftOpen, setShiftOpen] = useState(false);
   const [orders, setOrders] = useState<Ticket[]>([]);
+  const [sections, setSections] = useState<KitchenSection[]>([]);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const seen = useRef<Set<string> | null>(null);
 
@@ -105,8 +121,9 @@ export function PosClient({
   const loadOrders = useCallback(async () => {
     const r = await fetch("/api/staff/orders?scope=active");
     if (!r.ok) return;
-    const j = (await r.json()) as { orders: Ticket[] };
+    const j = (await r.json()) as { orders: Ticket[]; sections?: KitchenSection[] };
     setOrders(j.orders);
+    setSections(j.sections ?? []);
     const pending = j.orders.filter((o) => o.status === "PENDING");
     if (seen.current) {
       const fresh = pending.filter((o) => !seen.current!.has(o.id));
@@ -431,7 +448,17 @@ export function PosClient({
           <div key={p.line.key} className="flex items-start gap-2 border-b border-char-50 px-3 py-2">
             <button
               className="min-w-0 flex-1 text-left"
-              onClick={() => (isFreeLine(p.line) ? null : p.line.kind === "PIZZA" ? setBuilder({ initial: { productId: p.line.productId, sizeId: p.line.sizeId, crustId: p.line.crustId, toppings: p.line.toppings, quantity: p.line.quantity, note: p.line.note }, editKey: p.line.key }) : p.line.kind === "COMBO" ? setCombo({ productId: p.line.productId!, editKey: p.line.key, line: p.line }) : null)}
+              onClick={() =>
+                isFreeLine(p.line)
+                  ? null
+                  : p.line.kind === "PIZZA"
+                    ? setBuilder({ initial: { productId: p.line.productId, sizeId: p.line.sizeId, crustId: p.line.crustId, toppings: p.line.toppings, quantity: p.line.quantity, note: p.line.note }, editKey: p.line.key })
+                    : p.line.kind === "COMBO"
+                      ? setCombo({ productId: p.line.productId!, editKey: p.line.key, line: p.line })
+                      : catalog.products.find((x) => x.id === p.line.productId)?.build
+                        ? setItemBuild({ initial: p.line, editKey: p.line.key })
+                        : null
+              }
             >
               <p className="font-bold leading-tight">{isFreeLine(p.line) && "🎁 "}{p.name} {p.sizeName && <span className="font-normal text-char-400">· {p.sizeName}</span>}</p>
               {p.summary && <p className="text-xs text-tomato-700">{p.summary}</p>}
@@ -586,6 +613,22 @@ export function PosClient({
                       ))}
                     </div>
                   </div>
+                ) : p.build ? (
+                  <div key={p.id} className="card relative flex flex-col overflow-hidden">
+                    <button
+                      onClick={() => (p.build!.own ? setItemBuild({ initial: { productId: p.id } }) : addLine({ kind: "ITEM", productId: p.id, variantId: p.variants[0].id, quantity: 1 }))}
+                      className="flex flex-1 flex-col items-center p-2 active:scale-95"
+                    >
+                      {p.image ? <img src={p.image} alt="" className="h-16 w-16 rounded-lg object-cover" /> : <BuildPic catalog={catalog} product={p} />}
+                      <p className="mt-1 text-center text-sm font-bold leading-tight">{p.name}</p>
+                      <p className="text-xs text-char-400">{p.build.own ? "tap to build" : money(p.variants[0].price)}</p>
+                    </button>
+                    {!p.build.own && (
+                      <button onClick={() => setItemBuild({ initial: { productId: p.id } })} className="mx-2 mb-2 rounded-lg bg-char py-1.5 text-xs font-bold text-cream">
+                        ✎ Customise
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <div key={p.id} className="card flex flex-col overflow-hidden">
                     <button onClick={() => addLine({ kind: "ITEM", productId: p.id, variantId: p.variants[0].id, quantity: 1 })} className="flex flex-1 flex-col items-center p-2 active:scale-95">
@@ -638,6 +681,22 @@ export function PosClient({
               if (builder.editKey) setLines((ls) => ls.map((x) => (x.key === builder.editKey ? { ...l, key: lineKey(l) + "#" + Math.random().toString(36).slice(2, 7) } : x)));
               else addLine(l);
               setBuilder(null);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal open={!!itemBuild} onClose={() => setItemBuild(null)} title={itemBuild ? `${itemBuild.editKey ? "Edit" : "Customise"} ${catalog.products.find((x) => x.id === itemBuild.initial.productId)?.name ?? ""}` : ""} wide>
+        {itemBuild && (
+          <ItemBuilder
+            key={itemBuild.editKey ?? itemBuild.initial.productId}
+            catalog={catalog}
+            initial={itemBuild.initial}
+            confirmLabel={itemBuild.editKey ? "Update" : "Add"}
+            onConfirm={(l) => {
+              if (itemBuild.editKey) setLines((ls) => ls.map((x) => (x.key === itemBuild.editKey ? { ...l, key: lineKey(l) + "#" + Math.random().toString(36).slice(2, 7) } : x)));
+              else addLine(l);
+              setItemBuild(null);
             }}
           />
         )}
@@ -704,7 +763,7 @@ export function PosClient({
         )}
       </Modal>
 
-      <OrdersPanel open={ordersOpen} onClose={() => setOrdersOpen(false)} orders={orders} reload={loadOrders} printer={printer} toast={toast} riders={riders} isManager={["OWNER", "MANAGER"].includes(staff.role)} onAccept={acceptOrder} autoPrint={autoPrint} setAutoPrint={setAutoPrint} onSettle={async (o, pay) => {
+      <OrdersPanel sections={sections} open={ordersOpen} onClose={() => setOrdersOpen(false)} orders={orders} reload={loadOrders} printer={printer} toast={toast} riders={riders} isManager={["OWNER", "MANAGER"].includes(staff.role)} onAccept={acceptOrder} autoPrint={autoPrint} setAutoPrint={setAutoPrint} onSettle={async (o, pay) => {
         const r = await fetch(`/api/staff/orders/${o.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pay }) });
         const j = await r.json();
         if (!r.ok) return toast(j.error, true);

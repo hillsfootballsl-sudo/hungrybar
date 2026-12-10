@@ -198,22 +198,23 @@ function Piece({ visual, seed }: { visual: string; seed: number }) {
 
 /**
  * Clusters for one portion (Hungry Bar's pizzas are 3/4 covered at the first pick): measured so one portion
- * covers about 72% of the pie for meats, 45% for vegetables. Extra / triple portions add 75% more each.
+ * covers about 72% of the pie for meats; vegetables are a light scatter (about 16%). Extra portions add
+ * 75% more each for meat, 50% for vegetables.
  * A cluster is a few pieces drawn once in <defs> and placed with a <use>, so a loaded pizza stays light.
  */
 export const PIECES_PER_PORTION: Record<string, number> = {
   pepperoni: 50,
   chicken: 40,
   beef: 45,
-  pepper_green: 30,
-  pepper_red: 29,
-  capsicum: 33,
-  onion: 46,
+  pepper_green: 11,
+  pepper_red: 10,
+  capsicum: 12,
+  onion: 16,
   paneer: 29,
-  olive: 42,
-  mushroom: 53,
-  jalapeno: 43,
-  corn: 33,
+  olive: 15,
+  mushroom: 19,
+  jalapeno: 15,
+  corn: 12,
 };
 /** Pieces in one cluster */
 const CLUSTER: Record<string, number> = { pepperoni: 1, chicken: 3, beef: 3, pepper_green: 3, pepper_red: 3, capsicum: 2, onion: 2, paneer: 3, olive: 3, mushroom: 2, jalapeno: 2, corn: 5 };
@@ -265,13 +266,13 @@ function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true,
   const inner = R - rim;
 
   const groups = useMemo(() => {
-    const byVisual: { sauce: number; cheese: number; pieces: { id: string; visual: string; portions: number; top: boolean }[] } = { sauce: 0, cheese: 0, pieces: [] };
+    const byVisual: { sauce: number; cheese: number; pieces: { id: string; visual: string; portions: number; top: boolean; veg: boolean }[] } = { sauce: 0, cheese: 0, pieces: [] };
     for (const t of catalog.toppings) {
       const n = toppings[t.id] ?? 0;
       if (n <= 0) continue;
       if (t.visual === "sauce") byVisual.sauce += n;
       else if (t.visual === "cheese") byVisual.cheese += n;
-      else byVisual.pieces.push({ id: t.id, visual: t.visual, portions: n, top: t.group === "MEAT" });
+      else byVisual.pieces.push({ id: t.id, visual: t.visual, portions: n, top: t.group === "MEAT", veg: t.group === "VEG" });
     }
     return byVisual;
   }, [catalog.toppings, toppings]);
@@ -283,7 +284,7 @@ function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true,
   const pieces = useMemo(() => {
     const all: { key: string; visual: string; v: number; x: number; y: number; i: number; n: number; z: number }[] = [];
     for (const g of groups.pieces) {
-      const n = Math.max(2, Math.round((PIECES_PER_PORTION[g.visual] ?? 20) * sizeFactor * (1 + 0.75 * (g.portions - 1))));
+      const n = Math.max(2, Math.round((PIECES_PER_PORTION[g.visual] ?? 20) * sizeFactor * (1 + (g.veg ? 0.5 : 0.75) * (g.portions - 1))));
       const seed = hashStr(g.id);
       spreadPoints(shape, inner, n, seed % 100000, 12).forEach((p, i) => all.push({ key: `${g.id}-${i}`, visual: g.visual, v: (seed + i) % VARIANTS, x: p.x, y: p.y, i, n, z: ((hashStr(`${g.id}:${i}`) % 10007) / 10007) * 0.6 + (g.top ? 0.4 : 0) }));
     }

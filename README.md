@@ -30,6 +30,11 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Included toppings and extra toppings, each with a **None / Regular / Extra / Triple** stepper.
   - A **live drawing of the pizza** that changes with every tap, next to the photo.
   - Also covers **Build Your Own** and Detroit squares.
+- **Build your own juice, mini sub and sandwich** (and **Customise** on every juice, sub and sandwich on the menu). Same live builder screen as the pizza, with a realistic picture that changes with every tap.
+  - **Juice:** up to **3 fruits share one glass** (tap a fruit again for more of it: 2 mango + 1 pineapple = ⅔ + ⅓ of the glass), sweetness (none / less / normal / extra), ice, and extras (mint, lime squeeze, soda top-up). A glass is the item's price plus the fruits' price difference, averaged by their share of the glass and rounded to Rs 10.
+  - **Mini sub & sandwich:** toasted or soft bread, sauces, meats, cheese and veggies, each None / Regular / Extra. A build-your-own needs at least one filling.
+  - **Real orders:** prices are checked again on the server, stock is deducted for exactly what was chosen (each fruit by its share of the glass), and nutrition and allergens follow the choices.
+  - Change the choices, amounts and prices in **Admin → Builders & recipes**. Any juice, sub or sandwich can be made customisable in its product page (**Customers can change it**). Recipe lines that match a choice (Mango 250 g) become what it comes with.
 - **Hungry Deals (combos).** Customers pick each item in the deal, and pricier picks show a small top-up. The deal price is never more than ordering separately.
 - **Cart.** Edit items, apply a coupon, **use points to claim free rewards**, and see delivery fees.
 - **Checkout.**
@@ -163,7 +168,7 @@ For website/app delivery orders the customer chooses **who delivers**: our own r
 POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a reason. Owners and managers can delete straight away; a cashier needs a manager PIN. Deleting puts back the stock (recorded as "VOID" movements with the reason), returns points/stamps/free items/promo uses, removes the order from sales and sector balances, and leaves a note in the admin notifications saying who deleted what. **POS → Orders → 📋 Done today** lists the last 18 hours' finished and cancelled orders so a mistaken one can still be found.
 
 ### POS (tablet)
-- **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
+- **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Tap a juice, sub or sandwich to add it as it is, or **✎ Customise** to change it; "Build your own" ones open the builder (every step on one screen). Tap a ticket line to change it. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
 - **Payments.** Cash keypad with change, card, and pay-later tabs. A manager PIN approves discounts and voids. Shifts track the cash drawer and print a Z report.
 - **Printing.** Bluetooth (Chrome on Android), the RawBT app, or the normal print dialog. Prints receipts with points, kitchen tickets, and opens the cash drawer.
@@ -179,7 +184,9 @@ POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a r
 - **Sound.** Browsers block sound until the screen is touched once. After opening the POS or kitchen screen, tap anywhere when the yellow **"Tap anywhere to turn on the new-order ring"** bar shows. Keep the tablet's volume up. The screen stays awake while the POS or kitchen screen is open.
 
 ### Kitchen display & rider app
-- **Kitchen display:** New → In the oven → Ready, with timers and combo items spelled out. It rings when an accepted order arrives.
+- **Kitchen display:** New → Making → Ready, with timers and combo items spelled out. It rings when an accepted order arrives.
+- **A tablet for each kitchen section.** Open `/kitchen` on each tablet and tap its section at the top (**Pizza**, **Subs & Sandwiches**, **Juices & Mojitos**, **Sides & Extras**); the tablet remembers it (or open `/kitchen?s=pizza`). That tablet shows **only its own items**, rings only for them, and has its own **Start** and **Done** buttons. Each order also shows how the other sections are getting on (⏳ / 🔥 / ✅). The order moves to *Preparing* at the first Start and to **Ready** (customer told, rider called) only when **every section in it is done**. **All sections** is the old all-in-one view. The POS **Orders → Active** list shows the same section progress on every order.
+- **Clear making steps for custom items.** Anything built or changed by the customer shows step by step what goes in, in making order, with amounts: e.g. *Blend: Mango 165 g (⅔ glass)*, *Meat: Tandoori Chicken · 70 g*. Changes are tagged in colour: **EXTRA**, **NO** (crossed out), **LESS**, **CHANGED**. The same steps print on the kitchen tickets (`++` extra, `XX` no, `--` less, `>>` changed). Menu items ordered exactly as they are just show their name.
 - **Rider app:** maps link, call button, collect cash, mark delivered.
 
 ### Back-office (admin)
@@ -191,8 +198,9 @@ POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a r
   - **Combo editor** (choices, options, top-ups).
   - **Photo upload** for each item and category tile. Photos are resized and compressed automatically, and the drawing is used until a photo is added.
   - Serving hours and the veg flag.
+  - **Customers can change it (live builder):** turn a juice, sub or sandwich into a customisable item.
 - **Other pages.**
-  - Pizza builder grams and prices per size
+  - **Builders & recipes:** pizza builder grams and prices per size, plus the juice, mini sub and sandwich choices (fruits, sweetness, ice, extras, bread, sauces, meats, cheese, veggies): stock item and amount, extra price, most portions, default, veg, on/off
   - Purchases with weighted-average costing
   - Suppliers
   - Wastage
@@ -372,6 +380,11 @@ src/lib/charity.ts                     charity totals (all customers, one custom
 src/components/store/CustomiseModal.tsx the website pizza builder
 src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS); same 3/4 coverage per portion
 src/components/builder/PizzaBuilder.tsx the step-by-step builder (POS)
+src/lib/build.ts                       juice / sub / sandwich builder rules: price, checks, stock, nutrition, kitchen steps
+src/lib/buildPaint.ts, components/RealBuild.tsx   the live juice glass, sub and sandwich drawings
+src/components/store/BuildModal.tsx    the website juice / sub / sandwich builder; builder/ItemBuilder.tsx = POS
+src/lib/kitchenSteps.ts                step-by-step making instructions for custom items (screen + tickets)
+src/lib/kitchen.ts, lib/kot.ts         kitchen sections: which items go where, per-section start / done
 src/app/(site)/…          customer website
 src/app/pos, kitchen, rider, admin     staff apps
 ```

@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import type { Catalog } from "@/lib/types";
 import {
   PIECES_PER_PORTION,
+  extraFactor,
   ctxOf,
   hashStr,
   makeCanvas,
@@ -48,7 +49,7 @@ export function pizzaSpec(catalog: Cat, sizeId: string | null | undefined, crust
     if (n <= 0) continue;
     if (tp.visual === "sauce") sauces.push({ name: tp.name, level: n });
     else if (tp.visual === "cheese") cheeses.push({ name: tp.name, level: n });
-    else items.push({ id: tp.id, visual: tp.visual, name: tp.name, top: tp.group === "MEAT", count: Math.max(2, Math.round((PIECES_PER_PORTION[tp.visual] ?? 9) * density * (1 + 0.75 * (n - 1)))) });
+    else items.push({ id: tp.id, visual: tp.visual, name: tp.name, top: tp.group === "MEAT", count: Math.max(2, Math.round((PIECES_PER_PORTION[tp.visual] ?? 9) * density * extraFactor(tp.group === "VEG", n))) });
   }
   return { base: { shape, thin }, scale, sauces, cheeses, items };
 }

@@ -3,6 +3,7 @@ import { fail, handle, ok } from "@/lib/api";
 import { staffOrNull, verifyManagerPin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { courierName } from "@/lib/delivery";
+import { markSection } from "@/lib/kitchen";
 import { deleteOrder, orderCode, setOrderStatus, stampPaidVisit } from "@/lib/orders";
 import { orderInclude, toTicket } from "@/lib/orderView";
 
@@ -23,6 +24,8 @@ const schema = z.object({
   pay: z.object({ method: z.enum(["CASH", "CARD", "PAYHERE", "UBER", "PICKME"]), tendered: z.number().nullish() }).optional(),
   // Uber / PickMe booked by hand: the trip's tracking link and what we actually paid the rider
   courier: z.object({ link: z.string().trim().max(300).nullish(), cost: z.number().min(0).max(100000).nullish() }).optional(),
+  // a kitchen section's own part of the order (its own tablet)
+  section: z.object({ id: z.string().min(1).max(40), action: z.enum(["start", "ready", "undo"]) }).optional(),
 });
 
 export const POST = handle(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -42,6 +45,10 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
     }
   }
   if (s.role === "KITCHEN" && body.status && !["PREPARING", "READY"].includes(body.status)) return fail("Not allowed", 403);
+  if (body.section) {
+    if (s.role === "RIDER") return fail("Not allowed", 403);
+    return ok(await markSection(id, body.section.id, body.section.action, s.sid));
+  }
   if (s.role === "RIDER" && body.status && !["OUT_FOR_DELIVERY", "COMPLETED"].includes(body.status)) return fail("Not allowed", 403);
 
   if (body.courier) {

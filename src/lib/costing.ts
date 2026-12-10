@@ -1,7 +1,8 @@
 // Server-only: turns cart lines into ingredient usage, food cost, packaging cost, royalty and charity.
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { buildUsage, isBuilderType, matchRecipe } from "./build";
 import { db } from "./db";
-import type { CartLine } from "./types";
+import type { BuilderType, CartLine } from "./types";
 
 type Tx = PrismaClient | Prisma.TransactionClient;
 
@@ -13,21 +14,23 @@ export interface CostCtx {
   toppings: Map<string, { ingredientId: string | null; sizes: Map<string, number> }>;
   variants: Map<string, { productId: string; sizeId: string | null; royalty: number; charity: number; recipe: { ingredientId: string; quantity: number }[] }>;
   addons: Map<string, { ingredientId: string | null; quantity: number }>;
-  products: Map<string, { kind: string; toppings: Record<string, number>; variants: { id: string; sizeId: string | null }[] }>;
+  products: Map<string, { kind: string; toppings: Record<string, number>; variants: { id: string; sizeId: string | null }[]; builder: BuilderType | null }>;
+  buildOptions: { id: string; builder: string; group: string; ingredientId: string | null; quantity: number; maxPortions: number; isDefault: boolean; active: boolean }[];
   rewards: Map<string, { productId: string; variantId: string | null }>;
   defaultCrust?: string | null;
 }
 
 export async function loadCostCtx(tx: Tx = db): Promise<CostCtx> {
-  const [ings, sizes, crusts, toppings, variants, addons, products, rewards] = await Promise.all([
+  const [ings, sizes, crusts, toppings, variants, addons, products, rewards, buildOptions] = await Promise.all([
     tx.ingredient.findMany(),
     tx.pizzaSize.findMany(),
     tx.crust.findMany({ orderBy: { sortOrder: "asc" } }),
     tx.topping.findMany({ include: { sizes: true } }),
     tx.productVariant.findMany({ include: { recipe: true } }),
     tx.addon.findMany(),
-    tx.product.findMany({ select: { id: true, kind: true, toppings: true, variants: { select: { id: true, sizeId: true }, orderBy: { sortOrder: "asc" } } } }),
+    tx.product.findMany({ select: { id: true, kind: true, builder: true, toppings: true, variants: { select: { id: true, sizeId: true }, orderBy: { sortOrder: "asc" } } } }),
     tx.rewardItem.findMany({ select: { id: true, productId: true, variantId: true } }),
+    tx.buildOption.findMany({ select: { id: true, builder: true, group: true, ingredientId: true, quantity: true, maxPortions: true, isDefault: true, active: true } }),
   ]);
   return {
     ingredients: new Map(ings.map((i) => [i.id, { id: i.id, name: i.name, unit: i.unit, cost: i.costPerUnit, isPackaging: i.isPackaging }])),
@@ -42,7 +45,8 @@ export async function loadCostCtx(tx: Tx = db): Promise<CostCtx> {
       ]),
     ),
     addons: new Map(addons.map((a) => [a.id, { ingredientId: a.ingredientId, quantity: a.quantity }])),
-    products: new Map(products.map((p) => [p.id, { kind: p.kind, toppings: Object.fromEntries(p.toppings.map((t) => [t.toppingId, t.portions])), variants: p.variants }])),
+    products: new Map(products.map((p) => [p.id, { kind: p.kind, toppings: Object.fromEntries(p.toppings.map((t) => [t.toppingId, t.portions])), variants: p.variants, builder: isBuilderType(p.builder) ? p.builder : null }])),
+    buildOptions,
     rewards: new Map(rewards.map((r) => [r.id, { productId: r.productId, variantId: r.variantId }])),
   };
 }
@@ -125,7 +129,16 @@ export function costLine(ctx: CostCtx, input: CartLine): LineCost {
     }
   } else {
     const v = line.variantId ? ctx.variants.get(line.variantId) : undefined;
-    if (v) {
+    const builder = line.productId ? ctx.products.get(line.productId)?.builder ?? null : null;
+    if (v && builder) {
+      // a built juice / sub / sandwich: the recipe's base (roll, cup…) plus every choice
+      const opts = ctx.buildOptions.filter((o) => o.builder === builder && o.active);
+      const m = matchRecipe(builder, v.recipe, opts);
+      for (const r of m.base) addUsage(one, r.ingredientId, r.quantity);
+      for (const u of buildUsage(builder, opts, line.build ?? m.defaults)) addUsage(one, u.ingredientId, u.quantity);
+      royalty = v.royalty;
+      charity = v.charity;
+    } else if (v) {
       for (const r of v.recipe) addUsage(one, r.ingredientId, r.quantity);
       royalty = v.royalty;
       charity = v.charity;

@@ -139,6 +139,7 @@ model Ingredient {
   boxForSizes   PizzaSize[]
   addons        Addon[]
   purchaseItems PurchaseItem[]
+  buildOptions  BuildOption[]
 }
 
 model StockMovement {
@@ -289,6 +290,8 @@ model Product {
   featured    Boolean          @default(false)
   active      Boolean          @default(true)
   sortOrder   Int              @default(0)
+  // JUICE | SUB | SANDWICH: can be built or changed in that builder (see src/lib/build.ts)
+  builder     String?
   createdAt   DateTime         @default(now())
   variants    ProductVariant[]
   toppings    ProductTopping[]
@@ -355,6 +358,26 @@ model RecipeLine {
   ingredientId String
   ingredient   Ingredient     @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
   quantity     Float
+}
+
+// A choice in the juice / mini sub / sandwich builders (src/lib/build.ts has the groups and rules)
+model BuildOption {
+  id           String      @id @default(cuid())
+  builder      String // JUICE | SUB | SANDWICH
+  group        String // juice: FRUIT, SWEET, ICE, EXTRA · sub & sandwich: BREAD, SAUCE, MEAT, CHEESE, VEG
+  name         String
+  visual       String // drawing key, e.g. mango, chicken, onion, toasted
+  ingredientId String?
+  ingredient   Ingredient? @relation(fields: [ingredientId], references: [id], onDelete: SetNull)
+  quantity     Float       @default(0) // stock used by one portion (fruits: a full glass of that fruit)
+  price        Float       @default(0) // Rs per portion added (fruits: price difference for a full glass)
+  maxPortions  Int         @default(2)
+  isDefault    Boolean     @default(false) // the choice a single-choice group starts on
+  isVeg        Boolean     @default(true)
+  sortOrder    Int         @default(0)
+  active       Boolean     @default(true)
+
+  @@index([builder])
 }
 
 model Addon {
@@ -609,17 +632,17 @@ model Order {
   scheduledFor  DateTime?
   externalRef   String? // Uber / PickMe order id
 
-  subtotal       Float   @default(0)
-  discount       Float   @default(0)
-  discountNote   String?
-  deliveryFee    Float   @default(0)
-  total          Float   @default(0)
-  promoCode      String?
-  pointsRedeemed Int     @default(0)
-  pointsEarned   Int     @default(0)
-  pointsAwarded  Boolean @default(false)
-  stampAwarded   Boolean @default(false)
-  comebackDiscount Float  @default(0) // stamp card "come back within N days" discount (part of discount)
+  subtotal         Float   @default(0)
+  discount         Float   @default(0)
+  discountNote     String?
+  deliveryFee      Float   @default(0)
+  total            Float   @default(0)
+  promoCode        String?
+  pointsRedeemed   Int     @default(0)
+  pointsEarned     Int     @default(0)
+  pointsAwarded    Boolean @default(false)
+  stampAwarded     Boolean @default(false)
+  comebackDiscount Float   @default(0) // stamp card "come back within N days" discount (part of discount)
 
   // Delivery by Uber / PickMe, booked by the restaurant
   courier     String? // PICKME | UBER (null = our own rider)
@@ -646,6 +669,7 @@ model Order {
 
   stockDeducted Boolean @default(false)
   usage         Json    @default("{}") // ingredientId -> qty for the whole order (items + bags)
+  kitchen       Json    @default("{}") // per kitchen section: { [sectionId]: { start?: ISO time, ready?: ISO time } }
   note          String?
   staffId       String?
   staff         Staff?  @relation("OrderStaff", fields: [staffId], references: [id], onDelete: SetNull)

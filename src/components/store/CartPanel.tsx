@@ -117,8 +117,13 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
                       ) : (
                         <button className="py-2 text-sm font-bold text-char-400 underline" onClick={() => s.setQty(p.line.key, 0)}>Remove</button>
                       )}
-                      {(p.line.kind === "PIZZA" || p.line.kind === "COMBO") && !isFreeLine(p.line) && (
-                        <button className="px-2 py-2 text-sm font-bold text-tomato underline" onClick={() => (p.line.kind === "PIZZA" ? s.openCustomise({ editKey: p.line.key }) : s.openCombo({ productId: p.line.productId!, editKey: p.line.key }))}>Edit</button>
+                      {(p.line.kind === "PIZZA" || p.line.kind === "COMBO" || !!s.catalog.products.find((x) => x.id === p.line.productId)?.build) && !isFreeLine(p.line) && (
+                        <button
+                          className="px-2 py-2 text-sm font-bold text-tomato underline"
+                          onClick={() => (p.line.kind === "PIZZA" ? s.openCustomise({ editKey: p.line.key }) : p.line.kind === "COMBO" ? s.openCombo({ productId: p.line.productId!, editKey: p.line.key }) : s.openBuild({ productId: p.line.productId!, editKey: p.line.key }))}
+                        >
+                          {p.line.kind === "ITEM" ? "Customise" : "Edit"}
+                        </button>
                       )}
                     </div>
                   </div>

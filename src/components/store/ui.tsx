@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { PizzaArt } from "@/components/PizzaArt";
+import { optionsOf, starterBuild } from "@/lib/build";
+import { buildImageURL, buildSpec } from "@/lib/buildPaint";
 import type { Catalog, CatProduct } from "@/lib/types";
 
 const P: Record<string, string> = {
@@ -60,9 +62,40 @@ export function ProductPhoto({ product, catalog, className = "", sizeId, topping
     );
   }
   if (product.kind === "COMBO") return <ComboArt product={product} catalog={catalog} className={className} />;
+  if (product.build) return <BuildPhoto product={product} catalog={catalog} className={className} />;
   return (
     <div className={`grid h-full w-full place-items-center bg-[radial-gradient(circle_at_50%_40%,#FFF8EA,#F3E3C3)] ${className}`}>
       <ItemArt art={product.art} className="h-[70%] w-[70%] drop-shadow-lg" />
+    </div>
+  );
+}
+
+/** What a "build your own" item looks like on the menu: a tasty example, not an empty roll */
+export function demoBuild(catalog: Catalog, product: CatProduct): Record<string, number> {
+  const b = product.build!;
+  if (!b.own) return b.defaults;
+  const out = starterBuild(catalog, product);
+  const opts = optionsOf(catalog, b.type);
+  const first = (g: string, n = 1) => opts.filter((o) => o.group === g).slice(0, n);
+  if (b.type === "JUICE") {
+    const fruit = opts.filter((o) => o.group === "FRUIT");
+    for (const o of fruit) delete out[o.id];
+    for (const o of [fruit.find((o) => o.visual === "mango") ?? fruit[0], fruit.find((o) => o.visual === "strawberry") ?? fruit[1]]) if (o) out[o.id] = 1;
+    for (const o of first("EXTRA").filter((o) => o.visual === "mint")) out[o.id] = 1;
+  } else for (const o of [...first("SAUCE"), ...first("MEAT"), ...first("CHEESE"), ...first("VEG", 2)]) out[o.id] = 1;
+  return out;
+}
+
+function BuildPhoto({ product, catalog, className = "" }: { product: CatProduct; catalog: Catalog; className?: string }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    // drawn in the browser after the page shows, so the menu never waits for it
+    const t = setTimeout(() => setSrc(buildImageURL(buildSpec(catalog, product, demoBuild(catalog, product)), 480)), 0);
+    return () => clearTimeout(t);
+  }, [product, catalog]);
+  return (
+    <div className={`grid h-full w-full place-items-center bg-[radial-gradient(circle_at_50%_40%,#4a4441,#1f1c1a)] ${className}`}>
+      {src ? <img src={src} alt={product.name} className="h-[96%] w-auto object-contain" /> : <span className="h-1/2 w-1/3 animate-pulse rounded-3xl bg-white/10" />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ToppingIcon } from "@/components/PizzaArt";
 import { RealPizza } from "@/components/RealPizza";
 import { g as grams, lineNutrition, proteinBoosts, toppingProtein } from "@/lib/nutrition";
+import { optionThumbLater } from "@/lib/buildPaint";
 import { thumbLater, type ThumbKind } from "@/lib/pizzaPaint";
 import { money, priceLine } from "@/lib/pricing";
 import type { CartLine, CatTopping, ToppingGroup } from "@/lib/types";
@@ -47,7 +48,7 @@ const GROUPS: ToppingGroup[] = ["SAUCE", "CHEESE", "MEAT", "VEG", "EXTRA"];
 const titleSize = (name: string) => (name.length <= 8 ? "text-[22px] min-[400px]:text-[24px]" : name.length <= 14 ? "text-[16px] min-[400px]:text-[18px]" : "text-[13px] min-[400px]:text-[15px]");
 
 const thumbOf = (t: CatTopping): ThumbKind => (t.visual === "sauce" ? { kind: "sauce", name: t.name } : t.visual === "cheese" ? { kind: "cheese", name: t.name } : { kind: "piece", visual: t.visual, name: t.name });
-const buzz = () => {
+export const buzz = () => {
   try {
     navigator.vibrate?.(8);
   } catch {}
@@ -59,8 +60,11 @@ function allergens(toppings: Record<string, number>, list: CatTopping[]) {
   return out;
 }
 
+/** A juice / sub option picture (drawn by buildPaint) instead of a pizza part */
+export type TileThumb = ThumbKind | { kind: "option"; visual: string; name: string };
+
 /** Round picture tile, like a chip of the ingredient */
-function Tile({
+export function Tile({
   label,
   sub,
   subHot,
@@ -70,12 +74,15 @@ function Tile({
   onTap,
   onMinus,
   ariaLabel,
+  badge,
 }: {
   label: string;
   sub: string;
   subHot?: boolean;
-  thumb: ThumbKind;
+  thumb: TileThumb;
   count: number;
+  /** text for the corner badge instead of the tick / "2×" */
+  badge?: string;
   selected: boolean;
   onTap: () => void;
   onMinus?: () => void;
@@ -84,7 +91,8 @@ function Tile({
   const [src, setSrc] = useState("");
   useEffect(() => {
     let live = true;
-    thumbLater(thumb, (u) => live && setSrc(u));
+    if (thumb.kind === "option") optionThumbLater(thumb.visual, thumb.name, (u) => live && setSrc(u));
+    else thumbLater(thumb, (u) => live && setSrc(u));
     return () => {
       live = false;
     };
@@ -101,7 +109,7 @@ function Tile({
           {src ? <img src={src} alt="" className="h-[86%] w-[86%] select-none object-contain" draggable={false} /> : <span className="h-8 w-8 animate-pulse rounded-full bg-white/10" />}
           {on && (
             <span key={count} className="absolute -right-1 -top-1 grid h-[22px] min-w-[22px] animate-pop place-items-center rounded-full bg-tomato px-1 text-[11px] font-extrabold leading-none text-white shadow ring-2 ring-[#161412]">
-              {count > 1 ? `${count}×` : <Icon name="check" className="h-3 w-3" />}
+              {badge ?? (count > 1 ? `${count}×` : <Icon name="check" className="h-3 w-3" />)}
             </span>
           )}
         </span>

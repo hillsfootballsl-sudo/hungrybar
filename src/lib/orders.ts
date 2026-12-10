@@ -2,6 +2,7 @@
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { db } from "./db";
 import { loadCatalog } from "./catalog";
+import { kitchenSteps } from "./kitchenSteps";
 import { addUsage, costLine, loadCostCtx, type Usage } from "./costing";
 import { background } from "./background";
 import { type CourierId, type CourierPay, type DeliveryOption, deliveryOptions, roadKm } from "./delivery";
@@ -236,7 +237,7 @@ export async function createOrder(input: CreateOrderInput) {
   if (quote.promoError && input.promoCode && !quote.comeback?.applied) throw new OrderError(quote.promoError);
   if (quote.delivery?.needsChoice) throw new OrderError("Choose Uber or PickMe for the delivery");
   if (quote.delivery?.courier && input.paymentMethod === "CASH" && !quote.delivery.cashOnDelivery) throw new OrderError("Please pay by card for Uber / PickMe delivery");
-  const ctx = await loadCostCtx();
+  const [ctx, catalog] = await Promise.all([loadCostCtx(), loadCatalog()]);
   const orderSettings = await getSetting("orders");
   const stampCfg = await getStampSettings();
   let stampEvent: StampEvent | null = null;
@@ -263,7 +264,8 @@ export async function createOrder(input: CreateOrderInput) {
       quantity: Math.max(1, Math.floor(p.line.quantity)),
       unitPrice: p.unitPrice,
       lineTotal: p.lineTotal,
-      config: { line: p.line, usage: c.usage, points: p.points } as unknown as Prisma.InputJsonValue,
+      // steps: how to make it, kept with the order so screens and tickets never disagree
+      config: { line: p.line, usage: c.usage, points: p.points, steps: kitchenSteps(catalog, p.line) } as unknown as Prisma.InputJsonValue,
       summary: p.summary || null,
       note: p.line.note || null,
       foodCost: c.foodCost,

@@ -12,7 +12,7 @@ type Ing = { id: string; name: string; unit: string; costPerUnit: number; isPack
 type Variant = { id?: string; name: string; sizeId: string; price: number; royalty: number; charity: number; active: boolean; recipe: { ingredientId: string; quantity: number }[] };
 type Opt = { productId: string; sizeId: string | null; variantId: string | null; upcharge: number };
 type Slot = { label: string; quantity: number; options: Opt[] };
-type P = { id?: string; name: string; description: string; categoryId: string; kind: "PIZZA" | "ITEM" | "COMBO"; isVeg: boolean; art: string; image: string; tags: string[]; featured: boolean; active: boolean; sortOrder: number; variants: Variant[]; toppings: Record<string, number>; slots: Slot[] };
+type P = { id?: string; name: string; description: string; categoryId: string; kind: "PIZZA" | "ITEM" | "COMBO"; builder?: string; isVeg: boolean; art: string; image: string; tags: string[]; featured: boolean; active: boolean; sortOrder: number; variants: Variant[]; toppings: Record<string, number>; slots: Slot[] };
 type Choice = { id: string; name: string; kind: string; variants: { id: string; name: string; sizeId: string | null; price: number }[] };
 
 const ARTS = ["juice:#F25C54", "juice:#F7C548", "juice:#FFA62B", "juice:#A7C957", "mojito:#B8E986", "mojito:#FF5D73", "mojito:#3AB0FF", "panini", "lasagna", "garlicbread", "water"];
@@ -84,6 +84,16 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
           <label><span className="label">Sort order</span><input className="input" type="number" value={p.sortOrder} onChange={(e) => setP({ ...p, sortOrder: Number(e.target.value) })} /></label>
           {p.kind === "ITEM" && (
             <>
+              <label className="md:col-span-2">
+                <span className="label">Customers can change it (live builder)</span>
+                <select className="input" value={p.builder ?? ""} onChange={(e) => setP({ ...p, builder: e.target.value })}>
+                  <option value="">No, sold as it is</option>
+                  <option value="JUICE">Juice builder (fruits, sweetness, ice, extras)</option>
+                  <option value="SUB">Mini sub builder (bread, sauces, meat, cheese, veg)</option>
+                  <option value="SANDWICH">Sandwich builder (bread, sauces, meat, cheese, veg)</option>
+                </select>
+                <span className="mt-1 block text-xs text-char-400">Recipe lines that match a builder choice (e.g. Mango 250 g) become what it comes with; the rest (cup, roll, paper) stays as its base.</span>
+              </label>
               <div className="md:col-span-2">
                 <span className="label">Illustration</span>
                 <div className="flex flex-wrap gap-2">
@@ -241,7 +251,7 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
                 );
               })}
             </div>
-            <p className="mt-2 text-xs text-char-400">Grams per portion for each size are set in Pizza builder & recipes.</p>
+            <p className="mt-2 text-xs text-char-400">Grams per portion for each size are set in Builders & recipes.</p>
           </section>
         )}
         {err && <p className="rounded-lg bg-tomato-50 p-3 text-sm font-bold text-tomato-700">{err}</p>}

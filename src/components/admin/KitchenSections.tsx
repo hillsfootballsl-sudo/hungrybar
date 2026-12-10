@@ -83,6 +83,12 @@ export function KitchenSections({
           Anything not in a section goes on the main ticket, printed by the
           receipt printer.
         </p>
+        <p className="mt-1 text-sm text-char-400">
+          Each section can also have its own kitchen tablet: open{" "}
+          <b>/kitchen</b> on the tablet and tap its section at the top (it is
+          remembered). That tablet then shows and rings only for its own items;
+          the order is ready when every section has finished.
+        </p>
       </div>
       <label className="flex items-center gap-2 text-sm font-bold">
         <input

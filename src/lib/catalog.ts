@@ -1,11 +1,12 @@
+import { isBuilderType, matchRecipe } from "./build";
 import { db } from "./db";
 import { addNut, amountNut, ingredientNutrition, scaleNut, tidy, ZERO, type IngredientNut, type Nut } from "./nutrition";
-import type { Catalog } from "./types";
+import type { Catalog, CatBuildOption } from "./types";
 
 /** Public catalog (no costs) — safe to send to the browser. */
 export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Promise<Catalog> {
   const active = opts.includeInactive ? {} : { active: true };
-  const [sizes, crusts, toppings, categories, products, addons, rewards, ings] = await Promise.all([
+  const [sizes, crusts, toppings, categories, products, addons, rewards, ings, buildOpts] = await Promise.all([
     db.pizzaSize.findMany({ where: active, orderBy: { sortOrder: "asc" } }),
     db.crust.findMany({ where: active, orderBy: { sortOrder: "asc" } }),
     db.topping.findMany({ where: active, orderBy: [{ group: "asc" }, { sortOrder: "asc" }], include: { sizes: true } }),
@@ -18,6 +19,7 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
     db.addon.findMany({ where: active }),
     db.rewardItem.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { points: "asc" }] }),
     db.ingredient.findMany({ select: { id: true, name: true, unit: true, category: true, isPackaging: true, nutrition: true, benefit: true } }),
+    db.buildOption.findMany({ where: active, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ]);
   // nutrition of each ingredient, per unit it's counted in (1 g, 1 ml or 1 piece)
   const nutOf = new Map<string, { n: IngredientNut; unit: string; name: string }>(ings.map((i) => [i.id, { n: ingredientNutrition(i), unit: i.unit, name: i.name }]));
@@ -40,6 +42,36 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
     }
     parts.sort((a, b) => b.qty - a.qty);
     return { nut: tidy(total, 5), benefits: parts.slice(0, 3).map(({ name, text }) => ({ name, text })) };
+  };
+  // juice / sub / sandwich builder choices (nutrition per portion; fruits per full glass)
+  const buildOptions: CatBuildOption[] = buildOpts
+    .filter((o) => isBuilderType(o.builder))
+    .map((o) => {
+      const x = o.ingredientId ? nutOf.get(o.ingredientId) : undefined;
+      const n = x ? amountNut(x.n, x.unit, o.quantity) : o.ingredientId && o.quantity ? null : ZERO;
+      return {
+        id: o.id,
+        builder: o.builder as CatBuildOption["builder"],
+        group: o.group,
+        name: o.name,
+        visual: o.visual,
+        quantity: o.quantity,
+        unit: x && o.quantity ? x.unit : "",
+        price: o.price,
+        maxPortions: Math.max(1, o.maxPortions),
+        isDefault: o.isDefault,
+        isVeg: o.isVeg,
+        nut: n ? tidy(n) : null,
+        benefit: x?.n.benefit ?? null,
+      };
+    });
+  const buildOf = (p: { builder: string | null; variants: { recipe: { ingredientId: string; quantity: number }[] }[] }) => {
+    if (!isBuilderType(p.builder) || !p.variants[0]) return undefined;
+    const type = p.builder;
+    const opts = buildOpts.filter((o) => o.builder === type);
+    const m = matchRecipe(type, p.variants[0].recipe, opts);
+    const own = !buildOptions.some((o) => o.builder === type && o.group !== "BREAD" && o.group !== "SWEET" && o.group !== "ICE" && m.defaults[o.id]);
+    return { type, defaults: m.defaults, baseNut: recipeNut(m.base).nut, own };
   };
   return {
     sizes: sizes.map((s) => ({
@@ -101,6 +133,7 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
           return { id: v.id, name: v.name, sizeId: v.sizeId, price: v.price, charity: v.charity, nut: r.nut, ...(r.benefits.length ? { benefits: r.benefits } : {}) };
         }),
         toppings: Object.fromEntries(p.toppings.map((t) => [t.toppingId, t.portions])),
+        ...(p.kind === "ITEM" && p.builder ? { build: buildOf(p) } : {}),
       })),
     addons: addons.map((a) => {
       const x = a.ingredientId ? nutOf.get(a.ingredientId) : undefined;
@@ -108,5 +141,6 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
       return { id: a.id, name: a.name, price: a.price, categoryId: a.categoryId, nut: n ? tidy(n) : null };
     }),
     rewards: rewards.map((r) => ({ id: r.id, name: r.name, description: r.description, points: r.points, productId: r.productId, variantId: r.variantId })),
+    buildOptions,
   };
 }

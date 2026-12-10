@@ -1,6 +1,7 @@
 // Nutrition facts. Runs in the browser (live numbers in the builder, menu and cart) and on the server.
 // Values are worked out from our recipe grams × standard food-table values per ingredient
 // (per 100 g / 100 ml, or per piece). The owner can override any ingredient in Admin → Stock → Nutrition.
+import { buildNutrition, lineBuild } from "./build";
 import type { CartLine, Catalog, CatProduct, CatTopping } from "./types";
 
 export interface Nut {
@@ -166,7 +167,7 @@ export interface ItemNutrition {
 }
 
 /** Nutrition of one unit of a cart line (pizza, item or combo). Null when we can't work it out. */
-export function lineNutrition(cat: Catalog, line: Pick<CartLine, "kind" | "productId" | "variantId" | "sizeId" | "crustId" | "toppings" | "addons" | "picks">): ItemNutrition | null {
+export function lineNutrition(cat: Catalog, line: Pick<CartLine, "kind" | "productId" | "variantId" | "sizeId" | "crustId" | "toppings" | "addons" | "picks" | "build">): ItemNutrition | null {
   if (line.kind === "COMBO") {
     let total = ZERO;
     let complete = true;
@@ -216,6 +217,15 @@ export function lineNutrition(cat: Catalog, line: Pick<CartLine, "kind" | "produ
     return { total, servings, perServing: scaleNut(total, 1 / servings), benefits: benefits.slice(0, 4), complete };
   }
   const product = cat.products.find((p) => p.id === line.productId);
+  if (product?.build) {
+    const b = buildNutrition(cat, product, lineBuild(product, line));
+    if (!b) return null;
+    const benefits: ItemNutrition["benefits"] = [];
+    for (const o of cat.buildOptions ?? []) {
+      if (o.builder === product.build.type && o.benefit && (lineBuild(product, line)[o.id] ?? 0) > 0 && !benefits.some((x) => x.text === o.benefit)) benefits.push({ name: o.name, text: o.benefit });
+    }
+    return { total: b.total, servings: 1, perServing: b.total, benefits: benefits.slice(0, 4), complete: b.complete };
+  }
   const v = product?.variants.find((x) => x.id === line.variantId) ?? product?.variants[0];
   if (!v?.nut) return null;
   let total = v.nut;

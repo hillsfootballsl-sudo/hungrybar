@@ -7,6 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type ToppingGroup } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import { DEFAULT_BUILD_ITEMS, DEFAULT_BUILD_OPTIONS, PRESET_BUILDERS, optionId } from "../src/lib/buildDefaults";
 
 // Use the direct/session connection when available (works for everything, including during cloud builds)
 const seedUrl = new URL(process.env.DIRECT_URL || process.env.DATABASE_URL || "");
@@ -19,7 +20,7 @@ async function reset() {
     "OrderItem", "Order", "StockMovement", "PurchaseItem", "Purchase", "RecipeLine", "ProductTopping", "ProductVariant",
     "Product", "Addon", "Category", "ToppingSize", "Topping", "Crust", "PizzaSize", "Ingredient", "Supplier", "CashMovement",
     "Shift", "Staff", "PointsTxn", "PushSubscription", "Customer", "OtpCode", "DeliveryZone", "DiningTable", "Promo", "SectorEntry", "Notification", "Setting",
-    "ComboSlot", "RewardItem", "Banner", "Media",
+    "ComboSlot", "RewardItem", "Banner", "Media", "BuildOption",
   ];
   for (const t of tables) await db.$executeRawUnsafe(`TRUNCATE TABLE "${t}" CASCADE`);
 }
@@ -219,6 +220,30 @@ async function main() {
   const mBlue = await mojito("Blue Lagoon", "#3AB0FF", 690, [["Blue Curacao Syrup (non-alc)", 25]], 5);
 
   await item(cDrinks.id, "Water Bottle", "500ml", "water", [{ name: "500ml", price: 100, recipe: [["Water Bottle 500ml", 1]] }], 1, ["veg"]);
+
+  // ───────── Juice, mini sub & sandwich builders (same data as the 20261213 migration) ─────────
+  await db.buildOption.createMany({
+    data: DEFAULT_BUILD_OPTIONS.map((o, i) => ({
+      id: optionId(o), builder: o.builder, group: o.group, name: o.name, visual: o.visual, ingredientId: o.ingredient ? ing[o.ingredient] ?? null : null,
+      quantity: o.quantity, price: o.price, maxPortions: o.max, isDefault: !!o.isDefault, isVeg: o.veg !== false, sortOrder: i,
+    })),
+  });
+  const catBySlug: Record<string, string> = { "fresh-juices": cJuice.id, "subs-sandwiches": cSubs.id };
+  for (const b of DEFAULT_BUILD_ITEMS) {
+    await db.product.create({
+      data: {
+        id: b.id, name: b.name, slug: b.slug, description: b.description, categoryId: catBySlug[b.category], kind: "ITEM", art: b.art, isVeg: b.veg, tags: ["new"], sortOrder: 0, builder: b.builder,
+        variants: { create: [{ id: `${b.id}-v`, name: b.variant, price: b.price, charity: b.charity, recipe: { create: b.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
+      },
+    });
+  }
+  for (const pb of PRESET_BUILDERS) {
+    const ids = pb.ingredients.map((n) => ing[n]).filter(Boolean);
+    await db.product.updateMany({
+      where: { builder: null, kind: "ITEM", categoryId: catBySlug[pb.category], variants: { some: { recipe: { some: { ingredientId: { in: ids } } } } } },
+      data: { builder: pb.builder },
+    });
+  }
 
   // ───────── Combos (suggested — edit in Admin → Menu → Hungry Deals) ─────────
   // Each slot lists the allowed choices; "upcharge" is added for pricier picks so a combo never costs more than ordering separately.

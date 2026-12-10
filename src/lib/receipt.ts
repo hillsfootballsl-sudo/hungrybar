@@ -1,5 +1,7 @@
 // Receipt / kitchen-ticket layout. Produces printer-agnostic "ops" that are rendered either to
 // ESC/POS bytes (Bluetooth / RawBT) or to HTML (preview + browser printing).
+import type { KitchenStep } from "./build";
+import { stepLine } from "./kitchenSteps";
 import type { ReceiptTemplate, ShopSettings } from "./settings";
 import type { ReceiptStamps } from "./stamps";
 
@@ -13,7 +15,17 @@ export type Op =
   | { t: "cut" }
   | { t: "drawer" };
 
-export interface PrintItem { name: string; sizeName?: string | null; crustName?: string | null; quantity: number; lineTotal: number; summary?: string | null; note?: string | null }
+export interface PrintItem {
+  name: string;
+  sizeName?: string | null;
+  crustName?: string | null;
+  quantity: number;
+  lineTotal: number;
+  summary?: string | null;
+  note?: string | null;
+  /** how to make it (custom and changed items), printed on kitchen tickets */
+  steps?: KitchenStep[] | null;
+}
 export interface PrintOrder {
   number: number;
   channel: string;
@@ -163,8 +175,11 @@ export function kotOps(o: PrintOrder, opts: { title?: string; others?: string[];
   for (const i of o.items) {
     ops.push({ t: "text", text: `${i.quantity} x ${ascii(i.name)}`, bold: true, size: 2 });
     const sub = [i.sizeName, i.crustName].filter(Boolean).join(", ");
-    if (sub) ops.push({ t: "text", text: `   ${ascii(sub)}`, bold: true });
-    if (i.summary) ops.push({ t: "text", text: `   ${ascii(i.summary)}` });
+    if (sub && !i.steps?.length) ops.push({ t: "text", text: `   ${ascii(sub)}`, bold: true });
+    if (i.steps?.length) {
+      // the making steps replace the short summary: one line each, changes in bold
+      for (const st of i.steps) ops.push({ t: "text", text: ` ${ascii(stepLine(st))}`, bold: !!st.flag });
+    } else if (i.summary) ops.push({ t: "text", text: `   ${ascii(i.summary)}` });
     if (i.note) ops.push({ t: "text", text: `   !! ${ascii(i.note)}`, bold: true });
     ops.push({ t: "rule", char: "." });
   }

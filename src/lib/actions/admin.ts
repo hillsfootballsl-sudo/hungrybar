@@ -5,6 +5,7 @@ import { Prisma as PrismaNS, type Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { forgetMemo } from "@/lib/memo";
 import { z } from "zod";
+import { BUILDER_NAME, groupOf, groupsOf } from "@/lib/build";
 import { MANAGERS, requireStaff } from "../auth";
 import { db } from "../db";
 import { saveImage } from "../media";
@@ -166,6 +167,8 @@ const productSchema = z.object({
   description: str(400).optional(),
   categoryId: z.string(),
   kind: z.enum(["PIZZA", "ITEM", "COMBO"]),
+  /** juice / mini sub / sandwich: customers can change it in that builder */
+  builder: z.enum(["JUICE", "SUB", "SANDWICH", ""]).nullish().transform((v) => v || null),
   isVeg: z.boolean().optional(),
   art: str(40).optional(),
   image: str(400).optional(),
@@ -204,7 +207,7 @@ export async function saveProduct(input: unknown) {
   return guard(async () => {
     const d = productSchema.parse(input);
     return db.$transaction(async (tx) => {
-      const base = { name: d.name, description: d.description || null, categoryId: d.categoryId, kind: d.kind, isVeg: d.isVeg ?? d.tags.includes("veg"), art: d.art || null, image: d.image || null, tags: d.tags, featured: d.featured, active: d.active, sortOrder: d.sortOrder };
+      const base = { name: d.name, description: d.description || null, categoryId: d.categoryId, kind: d.kind, builder: d.kind === "ITEM" ? d.builder : null, isVeg: d.isVeg ?? d.tags.includes("veg"), art: d.art || null, image: d.image || null, tags: d.tags, featured: d.featured, active: d.active, sortOrder: d.sortOrder };
       const p = d.id ? await tx.product.update({ where: { id: d.id }, data: base }) : await tx.product.create({ data: { ...base, slug: slugify(d.name) + "-" + randomHex(2) } });
       // variants: update existing, create new, deactivate removed (keeps order history intact)
       const keep: string[] = [];
@@ -256,6 +259,38 @@ export async function saveCrust(input: unknown) {
     const { id, ...data } = d;
     return id ? db.crust.update({ where: { id }, data: { ...data, description: data.description || null } }) : db.crust.create({ data: { ...data, description: data.description || null } });
   }, ["/admin/builder", "/build"]);
+}
+
+/** A juice / mini sub / sandwich builder choice: fruit, sauce, meat, sweetness… */
+export async function saveBuildOption(input: unknown) {
+  return guard(async () => {
+    const d = z
+      .object({
+        id: z.string().optional(),
+        builder: z.enum(["JUICE", "SUB", "SANDWICH"]),
+        group: str(20).min(1),
+        name: str(40).min(1, "Name required"),
+        visual: str(30).min(1),
+        ingredientId: optId,
+        quantity: num.min(0).max(5000),
+        price: num.min(-5000).max(10000),
+        maxPortions: z.coerce.number().int().min(1).max(4),
+        isDefault: bool,
+        isVeg: bool,
+        sortOrder: z.coerce.number().int(),
+        active: bool,
+      })
+      .parse(input);
+    const g = groupOf(d.builder, d.group);
+    if (!g) throw new Error(`${BUILDER_NAME[d.builder]} has no "${d.group}" step. Use one of: ${groupsOf(d.builder).map((x) => x.key).join(", ")}`);
+    if (g.mode === "ONE" && d.maxPortions > 1) d.maxPortions = 1;
+    const { id, ...data } = d;
+    return db.$transaction(async (tx) => {
+      // one default per single-choice step (and one default fruit)
+      if (data.isDefault && g.mode !== "ADD") await tx.buildOption.updateMany({ where: { builder: data.builder, group: data.group, ...(id ? { id: { not: id } } : {}) }, data: { isDefault: false } });
+      return id ? tx.buildOption.update({ where: { id }, data }) : tx.buildOption.create({ data: { ...data, id: `bo-${data.builder.toLowerCase()}-${data.group.toLowerCase()}-${randomHex(3)}` } });
+    });
+  }, ["/admin/builder", "/menu", "/"]);
 }
 
 export async function saveTopping(input: unknown) {

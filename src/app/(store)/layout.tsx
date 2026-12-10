@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CartSheet } from "@/components/store/CartPanel";
 import { Footer, Header, MobileNav, Toast } from "@/components/store/Chrome";
 import { ComboModal } from "@/components/store/ComboModal";
+import { BuildModal } from "@/components/store/BuildModal";
 import { CustomiseModal } from "@/components/store/CustomiseModal";
 import { InstallBanner } from "@/components/store/Install";
 import { LocationModal } from "@/components/store/LocationModal";
@@ -49,6 +50,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <MobileNav />
       <CartSheet />
       <CustomiseModal />
+      <BuildModal />
       <ComboModal />
       <NutritionSheet />
       {/* after the builders so "Delivery or pickup?" opens on top of them */}

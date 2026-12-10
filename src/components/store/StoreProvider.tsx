@@ -17,6 +17,8 @@ export interface StoreConfig {
   charity: { enabled: boolean; name: string };
 }
 type Customise = { productId?: string; sizeId?: string; editKey?: string; line?: CartLine } | null;
+/** juice / mini sub / sandwich builder */
+type BuildOpen = { productId: string; editKey?: string; line?: CartLine } | null;
 
 type CartAction =
   | { t: "load"; lines: CartLine[] }
@@ -96,6 +98,8 @@ interface Store {
   closeLogin: (done: boolean) => void;
   customise: Customise;
   openCustomise: (c: Customise) => void;
+  build: BuildOpen;
+  openBuild: (b: BuildOpen) => void;
   combo: { productId: string; editKey?: string; line?: CartLine } | null;
   openCombo: (c: { productId: string; editKey?: string; line?: CartLine } | null) => void;
   nutrition: { productId: string; sizeId?: string; variantId?: string } | null;
@@ -120,6 +124,7 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
   const [locationOpen, setLocationOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [customise, setCustomise] = useState<Customise>(null);
+  const [build, setBuild] = useState<BuildOpen>(null);
   const [combo, setCombo] = useState<Store["combo"]>(null);
   const [nutrition, setNutrition] = useState<Store["nutrition"]>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -244,6 +249,8 @@ export function StoreProvider({ catalog, config, children }: { catalog: Catalog;
     },
     customise,
     openCustomise: setCustomise,
+    build,
+    openBuild: setBuild,
     combo,
     openCombo: setCombo,
     nutrition,

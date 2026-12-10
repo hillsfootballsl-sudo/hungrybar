@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { buildFromPrice } from "@/lib/build";
 import { isHighProtein, productNutrition } from "@/lib/nutrition";
 import { fromPrice, money, priceLine } from "@/lib/pricing";
 import type { CatProduct } from "@/lib/types";
@@ -36,8 +37,12 @@ export function ProductCard({ p }: { p: CatProduct }) {
     p.kind === "PIZZA"
       ? ({ kind: "PIZZA", productId: p.id, sizeId, crustId: size?.shape === "RECT" ? cat.crusts[0]?.id : crustId, toppings: { ...p.toppings }, quantity: 1 } as const)
       : ({ kind: "ITEM", productId: p.id, variantId, quantity: 1 } as const);
-  const price = p.kind === "COMBO" ? fromPrice(p) : priceLine(cat, { ...line, key: "x" }).unitPrice;
-  const nut = p.kind === "COMBO" ? null : productNutrition(cat, p, sizeId, line.kind === "PIZZA" ? line.crustId : undefined, variantId);
+  const builder = p.kind === "ITEM" && !!p.build;
+  const own = !!p.build?.own;
+  const price = p.kind === "COMBO" ? fromPrice(p) : own ? buildFromPrice(cat, p) : priceLine(cat, { ...line, key: "x" }).unitPrice;
+  // a build-your-own item has nothing in it until you build it
+  const nut = p.kind === "COMBO" || own ? null : productNutrition(cat, p, sizeId, line.kind === "PIZZA" ? line.crustId : undefined, variantId);
+  const openBuilder = () => s.openBuild({ productId: p.id, line: { key: "x", kind: "ITEM", productId: p.id, variantId, quantity: 1 } });
 
   // savings for combos: cheapest separate price vs deal price
   let save = 0;
@@ -55,6 +60,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
   const add = () =>
     s.requireMode(() => {
       if (p.kind === "COMBO") return s.openCombo({ productId: p.id });
+      if (own) return openBuilder();
       s.add(line);
       setAdded(true);
       setTimeout(() => setAdded(false), 1200);
@@ -63,7 +69,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
   return (
     <article className="card group flex flex-col overflow-hidden">
       <div className="relative aspect-[4/3] overflow-hidden">
-        <button onClick={() => (p.kind === "PIZZA" ? s.openCustomise({ productId: p.id, sizeId }) : p.kind === "COMBO" ? s.openCombo({ productId: p.id }) : add())} className="block h-full w-full" aria-label={`${p.name} details`}>
+        <button onClick={() => (p.kind === "PIZZA" ? s.openCustomise({ productId: p.id, sizeId }) : p.kind === "COMBO" ? s.openCombo({ productId: p.id }) : builder ? openBuilder() : add())} className="block h-full w-full" aria-label={builder ? (own ? `Start building: ${p.name}` : `Customise ${p.name}`) : `${p.name} details`}>
           <ProductPhoto product={p} catalog={cat} sizeId={sizeId} className="transition duration-500 group-hover:scale-[1.04]" />
         </button>
         <button onClick={() => s.toggleFavourite(p.id)} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/90 shadow" aria-label={fav ? "Remove from favourites" : "Add to favourites"} aria-pressed={fav}>
@@ -72,13 +78,14 @@ export function ProductCard({ p }: { p: CatProduct }) {
         {/* badges stack, so "Save Rs. …" never hides "Bestseller" */}
         <div className="pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1.5">
           {save > 0 && <span className="rounded-full bg-tomato px-2.5 py-1 text-xs font-extrabold uppercase text-white shadow-sm">Save {money(save)}</span>}
+          {own && <span className="rounded-full bg-tomato px-2.5 py-1 text-xs font-extrabold uppercase text-white shadow-sm">Live builder</span>}
           {p.tags.filter((t) => ["bestseller", "new", "spicy", "family", "save"].includes(t)).slice(0, 1).map((t) => (
             <span key={t} className="rounded-full bg-mustard px-2.5 py-1 text-xs font-extrabold uppercase text-char shadow-sm">{t === "save" ? "Best value" : t}</span>
           ))}
           {nut && isHighProtein(nut.perServing) && <HighProteinBadge />}
         </div>
-        {p.kind === "PIZZA" && (
-          <button onClick={() => s.openCustomise({ productId: p.id, sizeId })} className="absolute bottom-3 right-3 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-lg hover:bg-char hover:text-white">Customise</button>
+        {(p.kind === "PIZZA" || (builder && !own)) && (
+          <button onClick={() => (builder ? openBuilder() : s.openCustomise({ productId: p.id, sizeId }))} className="absolute bottom-3 right-3 rounded-full bg-white px-4 py-2 text-sm font-bold shadow-lg hover:bg-char hover:text-white">Customise</button>
         )}
       </div>
       <div className="flex flex-1 flex-col p-4">
@@ -123,12 +130,16 @@ export function ProductCard({ p }: { p: CatProduct }) {
           )}
           <div className="flex items-end justify-between gap-2">
             <p className="min-w-0 whitespace-nowrap text-xl font-extrabold leading-tight">
-              {p.kind === "COMBO" ? <span className="block text-xs font-bold text-char-400">from</span> : null}
+              {p.kind === "COMBO" || own ? <span className="block text-xs font-bold text-char-400">from</span> : null}
               {money(price)}
             </p>
-            <button onClick={add} className={`btn h-11 shrink-0 whitespace-nowrap px-4 text-sm ${added ? "bg-basil text-white" : "bg-tomato text-white hover:bg-tomato-600"}`}>
-              {added ? "Added ✓" : p.kind === "COMBO" ? "Choose items" : "Add To Cart"}
-            </button>
+            {own ? (
+              <button onClick={openBuilder} className="btn-dark h-11 shrink-0 whitespace-nowrap px-4 text-sm">Start building</button>
+            ) : (
+              <button onClick={add} className={`btn h-11 shrink-0 whitespace-nowrap px-4 text-sm ${added ? "bg-basil text-white" : "bg-tomato text-white hover:bg-tomato-600"}`}>
+                {added ? "Added ✓" : p.kind === "COMBO" ? "Choose items" : "Add To Cart"}
+              </button>
+            )}
           </div>
         </div>
       </div>

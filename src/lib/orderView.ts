@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { KitchenStep } from "./build";
 import type { ReceiptStamps } from "./stamps";
 
 export const orderInclude = {
@@ -54,6 +55,8 @@ export function toTicket(o: OrderFull) {
     pointsEarned: o.pointsEarned,
     pointsRedeemed: o.pointsRedeemed,
     charity: o.charity,
+    /** each kitchen section's own progress: { pizza: { start, ready }, bar: { start } } */
+    kitchen: (o.kitchen ?? {}) as Record<string, { start?: string; ready?: string }>,
     stamps: null as ReceiptStamps | null, // filled in where the receipt needs it (POS sale, admin reprint)
     createdAt: o.createdAt.toISOString(),
     confirmedAt: o.confirmedAt?.toISOString() ?? null,
@@ -72,6 +75,7 @@ export function toTicket(o: OrderFull) {
       summary: i.summary,
       note: i.note,
       line: (i.config as { line?: unknown })?.line ?? null,
+      steps: ((i.config as { steps?: KitchenStep[] | null })?.steps ?? null) as KitchenStep[] | null,
     })),
   };
 }

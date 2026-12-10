@@ -6,7 +6,7 @@
 
 export type Ctx = CanvasRenderingContext2D;
 export type Rand = () => number;
-type RGB = [number, number, number];
+export type RGB = [number, number, number];
 
 export const MID = 500;
 export const ROUND_R = 440;
@@ -14,7 +14,7 @@ export const RIM_THICK = 52;
 export const RIM_THIN = 22;
 export const RECT_W = 430; // half-width of the Detroit pan
 export const RECT_H = 318; // half-height
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 // ───────── randomness ─────────
 export function hashStr(s: string) {
@@ -44,10 +44,10 @@ export function makeCanvas(w: number, h = w) {
   return c;
 }
 export const ctxOf = (c: HTMLCanvasElement) => c.getContext("2d")!;
-const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-function spot(c: Ctx, x: number, y: number, r: number, col: RGB, a: number) {
+export function spot(c: Ctx, x: number, y: number, r: number, col: RGB, a: number) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, rgba(col, a));
   g.addColorStop(0.45, rgba(col, a * 0.75));
@@ -58,7 +58,7 @@ function spot(c: Ctx, x: number, y: number, r: number, col: RGB, a: number) {
   c.fill();
 }
 
-function dot(c: Ctx, x: number, y: number, r: number, col: RGB, a: number) {
+export function dot(c: Ctx, x: number, y: number, r: number, col: RGB, a: number) {
   c.fillStyle = rgba(col, a);
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
@@ -83,7 +83,7 @@ export function wobbly(cx: number, cy: number, r: number, seed: number, amp = 0.
 }
 
 /** Smooth irregular blob */
-function blob(cx: number, cy: number, rx: number, ry: number, r: Rand, wob = 0.25, n = 8, rot = 0) {
+export function blob(cx: number, cy: number, rx: number, ry: number, r: Rand, wob = 0.25, n = 8, rot = 0) {
   const pts: [number, number][] = [];
   const cr = Math.cos(rot), sr = Math.sin(rot);
   for (let i = 0; i < n; i++) {
@@ -106,7 +106,7 @@ function blob(cx: number, cy: number, rx: number, ry: number, r: Rand, wob = 0.2
   return p;
 }
 
-function roundRect(x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(x: number, y: number, w: number, h: number, r: number) {
   const p = new Path2D();
   p.moveTo(x + r, y);
   p.arcTo(x + w, y, x + w, y + h, r);
@@ -151,7 +151,7 @@ function mottleTile(seed: number) {
   _mottle.set(seed, c);
   return c;
 }
-function grain(c: Ctx, x: number, y: number, w: number, h: number, a: number, mode: GlobalCompositeOperation = "overlay") {
+export function grain(c: Ctx, x: number, y: number, w: number, h: number, a: number, mode: GlobalCompositeOperation = "overlay") {
   c.save();
   c.globalCompositeOperation = mode;
   c.globalAlpha = a;
@@ -159,7 +159,7 @@ function grain(c: Ctx, x: number, y: number, w: number, h: number, a: number, mo
   c.fillRect(x, y, w, h);
   c.restore();
 }
-function mottle(c: Ctx, x: number, y: number, w: number, h: number, a: number, seed: number, mode: GlobalCompositeOperation = "overlay") {
+export function mottle(c: Ctx, x: number, y: number, w: number, h: number, a: number, seed: number, mode: GlobalCompositeOperation = "overlay") {
   c.save();
   c.globalCompositeOperation = mode;
   c.globalAlpha = a;
@@ -730,9 +730,10 @@ export const PIECE_GROW: Record<string, number> = {
 export const pieceSize = (visual: string) => PIECE_SCALE * (PIECE_GROW[visual] ?? 1);
 /**
  * Pieces for one portion on a round pizza (Hungry Bar's pizzas are 3/4 covered at the first pick).
- * Measured so one portion covers about 72% of the pie for meats, 45% for vegetables (thin strips and
- * rings look full long before they cover the pie, and they sit on top of the meat), less for garnish.
- * Extra / triple portions add 75% more each.
+ * Measured so one portion covers about 72% of the pie for meats. Vegetables are a light scatter, about
+ * 16% of the pie a portion (strips and rings look full long before they cover anything), so a pizza with
+ * three veggies still reads as meat and cheese first. Extra / triple portions add 75% more each for meat
+ * and cheese, 50% for vegetables (see extraFactor).
  */
 export const PIECES_PER_PORTION: Record<string, number> = {
   pepperoni: 39,
@@ -740,21 +741,23 @@ export const PIECES_PER_PORTION: Record<string, number> = {
   beef: 142,
   sausage: 145,
   prawn: 99,
-  pepper_green: 95,
-  pepper_red: 97,
-  capsicum: 103,
-  onion: 79,
-  mushroom: 73,
-  olive: 115,
-  jalapeno: 100,
+  pepper_green: 34,
+  pepper_red: 34,
+  capsicum: 36,
+  onion: 28,
+  mushroom: 26,
+  olive: 40,
+  jalapeno: 35,
   paneer: 126,
-  tomato: 55,
-  pineapple: 107,
-  corn: 337,
-  basil: 77,
-  chilli: 94,
+  tomato: 19,
+  pineapple: 37,
+  corn: 118,
+  basil: 27,
+  chilli: 33,
 };
 export const PIECE_VISUALS = Object.keys(PIECE_R);
+/** How much one more portion adds: veggies stay light even when doubled */
+export const extraFactor = (veg: boolean, portions: number) => 1 + (veg ? 0.5 : 0.75) * Math.max(0, portions - 1);
 
 function pepperoni(c: Ctx, r: Rand) {
   const R = 36 + r() * 6;

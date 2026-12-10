@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { usePrinter } from "@/components/staff/printing";
 import { elapsed, Keypad, Modal } from "@/components/staff/ui";
+import { type ItemRoute, type KitchenSection, sectionState, sectionsIn } from "@/lib/kot";
 import type { Ticket } from "@/lib/orderView";
 import { money } from "@/lib/pricing";
 import { PayModal } from "./PayModal";
@@ -15,11 +16,13 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function OrdersPanel({
-  open, onClose, orders, reload, printer, toast, riders, isManager, onSettle, onAccept, autoPrint, setAutoPrint,
+  open, onClose, orders, reload, printer, toast, riders, isManager, onSettle, onAccept, autoPrint, setAutoPrint, sections,
 }: {
   onAccept: (o: Ticket) => Promise<boolean>; autoPrint: boolean; setAutoPrint: (on: boolean) => void;
   open: boolean; onClose: () => void; orders: Ticket[]; reload: () => void; printer: ReturnType<typeof usePrinter>; toast: (m: string, bad?: boolean) => void;
   riders: { id: string; name: string }[]; isManager: boolean; onSettle: (o: Ticket, pay: { method: "CASH" | "CARD"; tendered?: number | null }) => Promise<void>;
+  /** kitchen sections, to show how far each one has got with an order */
+  sections?: KitchenSection[];
 }) {
   const [tab, setTab] = useState<"new" | "active" | "unpaid" | "done">("new");
   const [done, setDone] = useState<Ticket[]>([]);
@@ -101,6 +104,18 @@ export function OrdersPanel({
                       <p className={`mt-1 inline-block rounded-lg px-2 py-1 text-xs font-bold ${o.courier === "PICKME" ? "bg-[#ffd400] text-char" : "bg-char text-white"}`}>
                         🛵 Book {o.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {o.distanceKm} km · {o.courierPay === "RIDER" ? `customer pays rider ≈${money(o.courierFee)}` : `on the bill ${money(o.courierFee)}, we pay the rider`}
                         {o.courierLink ? " · link added ✓" : ""}
+                      </p>
+                    )}
+                    {sections && sections.length > 1 && ["CONFIRMED", "PREPARING"].includes(o.status) && (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {sectionsIn(o as Ticket & { routes?: Record<string, ItemRoute[]> }).map((x) => {
+                          const st = sectionState(o, x);
+                          return (
+                            <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${st === "ready" ? "bg-basil text-white" : st === "doing" ? "bg-mustard text-char" : "bg-char-50 text-char-500"}`}>
+                              {st === "ready" ? "✅" : st === "doing" ? "🔥" : "⏳"} {sections.find((s) => s.id === x)?.name ?? x}
+                            </span>
+                          );
+                        })}
                       </p>
                     )}
                     {o.scheduledFor && <p className="text-sm font-bold text-tomato">⏰ Scheduled {new Date(o.scheduledFor).toLocaleString("en-GB", { timeZone: "Asia/Colombo", weekday: "short", hour: "2-digit", minute: "2-digit" })}</p>}

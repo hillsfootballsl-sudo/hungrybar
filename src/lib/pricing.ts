@@ -1,4 +1,5 @@
 // Pure pricing engine — runs identically in the browser (live price) and on the server (trusted price).
+import { checkBuild, describeBuild, lineBuild } from "./build";
 import type { CartLine, Catalog, CatProduct, ComboPick, PricedLine } from "./types";
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -187,6 +188,24 @@ export function priceLine(cat: Catalog, line: CartLine): PricedLine {
   if (!product) return bad("This item is no longer on the menu");
   const variant = product.variants.find((v) => v.id === line.variantId) ?? product.variants[0];
   if (!variant) return bad("Unavailable");
+  if (product.build) {
+    // juice / sub / sandwich: the item's price plus what the choices add
+    const build = lineBuild(product, line);
+    const chk = checkBuild(cat, product, build);
+    if (!chk.ok) return bad(chk.error ?? "Check your choices");
+    const unit = round2(Math.max(0, variant.price + chk.delta));
+    return {
+      line,
+      name: product.name,
+      sizeName: product.variants.length > 1 ? variant.name : undefined,
+      unitPrice: unit,
+      lineTotal: round2(unit * qty),
+      basePrice: variant.price,
+      points: 0,
+      summary: describeBuild(cat, product, build),
+      valid: true,
+    };
+  }
   let addonTotal = 0;
   const addonNames: string[] = [];
   for (const [aid, n] of Object.entries(line.addons ?? {})) {
@@ -235,7 +254,12 @@ export function lineKey(line: Omit<CartLine, "key" | "quantity" | "note">) {
     .map(([k, n]) => `${k}:${n}`)
     .join(",");
   const picks = (line.picks ?? []).map((p) => `${p.slotId}=${p.productId}/${p.sizeId ?? p.variantId ?? ""}`).join(";");
-  return [line.kind, line.rewardId ? `R${line.rewardId}` : line.voucherId ? `V${line.voucherId}` : "", line.productId ?? "custom", line.variantId ?? "", line.sizeId ?? "", line.crustId ?? "", tops, adds, picks].join("|");
+  const build = Object.entries(line.build ?? {})
+    .filter(([, n]) => n > 0)
+    .sort()
+    .map(([k, n]) => `${k}:${n}`)
+    .join(",");
+  return [line.kind, line.rewardId ? `R${line.rewardId}` : line.voucherId ? `V${line.voucherId}` : "", line.productId ?? "custom", line.variantId ?? "", line.sizeId ?? "", line.crustId ?? "", tops, adds, picks, build].join("|");
 }
 
 export const money = (n: number) => "Rs. " + (Math.round(n * 100) / 100).toLocaleString("en-LK", { maximumFractionDigits: 2 });

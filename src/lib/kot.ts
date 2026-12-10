@@ -56,23 +56,88 @@ export function buildRouting(products: { id: string; name: string; categoryId: s
   return { category, name, reward: Object.fromEntries(rewards.map((r) => [r.id, r.productId])), customPizzaCategory: pizzaCategoryId ?? busiest };
 }
 
-/** Split an order into one kitchen ticket per section (empty sections are left out). */
-export function splitKot(order: { items: SourceItem[] }, k: KitchenSettings, r: KotRouting): KotGroup[] {
-  const main: KotGroup = { key: MAIN, title: k.mainName || "Kitchen", copies: 1, items: [] };
-  if (!k.splitKot || k.stations.length === 0) return order.items.length ? [{ ...main, items: order.items.map(plain) }] : [];
+const split = (k: KitchenSettings) => k.splitKot && k.stations.length > 0;
 
+/** Which section makes a product (by its category); everything else goes to the main kitchen */
+function stationFinder(k: KitchenSettings, r: KotRouting) {
   const stationOfCategory = new Map<string, KitchenStation>();
   for (const s of k.stations) for (const c of s.categoryIds) if (!stationOfCategory.has(c)) stationOfCategory.set(c, s);
-  const groups = new Map<string, KotGroup>(k.stations.map((s) => [s.id, { key: s.id, title: s.name, copies: Math.max(1, s.copies || 1), items: [] }]));
-  groups.set(MAIN, main);
-
-  const stationFor = (productId?: string, kind?: string) => {
+  return (productId?: string, kind?: string) => {
+    if (!split(k)) return MAIN;
     const cat = productId ? r.category[productId] : kind === "PIZZA" ? r.customPizzaCategory : undefined;
     return (cat && stationOfCategory.get(cat)?.id) || MAIN;
   };
+}
+
+export interface KitchenSection {
+  id: string;
+  name: string;
+}
+/** The kitchen screens a shop can run: one per section plus the main kitchen (or just one) */
+export function kitchenSections(k: KitchenSettings): KitchenSection[] {
+  const main = { id: MAIN, name: k.mainName || "Kitchen" };
+  return split(k) ? [...k.stations.map((s) => ({ id: s.id, name: s.name })), main] : [main];
+}
+
+/** Where an order line is made. A deal's parts can go to different sections: `parts` names them. */
+export interface ItemRoute {
+  section: string;
+  parts?: string[];
+}
+export function routeItems(items: (SourceItem & { id: string })[], k: KitchenSettings, r: KotRouting): Record<string, ItemRoute[]> {
+  const stationFor = stationFinder(k, r);
+  const out: Record<string, ItemRoute[]> = {};
+  for (const it of items) {
+    const line = (it.line ?? null) as Partial<CartLine> | null;
+    const picks: ComboPick[] = line?.kind === "COMBO" && Array.isArray(line.picks) ? line.picks : [];
+    if (picks.length) {
+      const labels = (it.summary ?? "").split(" + ");
+      const useLabels = labels.length === picks.length;
+      const by = new Map<string, string[]>();
+      picks.forEach((p, i) => {
+        const sec = stationFor(p.productId);
+        by.set(sec, [...(by.get(sec) ?? []), useLabels ? labels[i] : r.name[p.productId] ?? "Item"]);
+      });
+      out[it.id] = [...by.entries()].map(([section, parts]) => ({ section, parts }));
+      continue;
+    }
+    const productId = (line?.rewardId && r.reward[line.rewardId]) || line?.productId;
+    out[it.id] = [{ section: stationFor(productId, line?.kind ?? it.kind) }];
+  }
+  return out;
+}
+
+/** Sections that have something to make in an order */
+export function sectionsOf(routes: Record<string, ItemRoute[]>) {
+  return [...new Set(Object.values(routes).flatMap((rs) => rs.map((x) => x.section)))];
+}
+
+export type SecState = "new" | "doing" | "ready";
+/** One section's progress on an order */
+export function sectionState(o: { status: string; kitchen?: Record<string, { start?: string; ready?: string }> }, sec: string): SecState {
+  if (["READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(o.status)) return "ready";
+  const k = o.kitchen?.[sec];
+  if (k?.ready) return "ready";
+  if (k?.start) return "doing";
+  // started from the all-in-one screen: every section counts as started
+  if (o.status === "PREPARING" && !Object.keys(o.kitchen ?? {}).length) return "doing";
+  return "new";
+}
+/** Sections an order (with its routes) has something in */
+export const sectionsIn = (o: { routes?: Record<string, ItemRoute[]> }) => sectionsOf(o.routes ?? {});
+
+/** Split an order into one kitchen ticket per section (empty sections are left out). */
+export function splitKot(order: { items: SourceItem[] }, k: KitchenSettings, r: KotRouting): KotGroup[] {
+  const main: KotGroup = { key: MAIN, title: k.mainName || "Kitchen", copies: 1, items: [] };
+  if (!split(k)) return order.items.length ? [{ ...main, items: order.items.map(plain) }] : [];
+
+  const groups = new Map<string, KotGroup>(k.stations.map((s) => [s.id, { key: s.id, title: s.name, copies: Math.max(1, s.copies || 1), items: [] }]));
+  groups.set(MAIN, main);
+
+  const stationFor = stationFinder(k, r);
   const push = (key: string, item: PrintItem) => {
     const list = groups.get(key)!.items;
-    const same = list.find((x) => x.name === item.name && x.sizeName === item.sizeName && x.crustName === item.crustName && x.summary === item.summary && x.note === item.note);
+    const same = list.find((x) => x.name === item.name && x.sizeName === item.sizeName && x.crustName === item.crustName && x.summary === item.summary && x.note === item.note && JSON.stringify(x.steps ?? null) === JSON.stringify(item.steps ?? null));
     if (same) same.quantity += item.quantity;
     else list.push(item);
   };
@@ -103,7 +168,7 @@ export function splitKot(order: { items: SourceItem[] }, k: KitchenSettings, r: 
 }
 
 function plain(i: SourceItem): PrintItem {
-  return { name: i.name, sizeName: i.sizeName ?? null, crustName: i.crustName ?? null, quantity: i.quantity, lineTotal: i.lineTotal, summary: i.summary ?? null, note: i.note ?? null };
+  return { name: i.name, sizeName: i.sizeName ?? null, crustName: i.crustName ?? null, quantity: i.quantity, lineTotal: i.lineTotal, summary: i.summary ?? null, note: i.note ?? null, steps: i.steps ?? null };
 }
 
 /** Order with only the items of one ticket (header fields are kept) */

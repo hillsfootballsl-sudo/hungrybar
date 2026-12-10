@@ -42,6 +42,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
                 description: product.description ?? "",
                 categoryId: product.categoryId,
                 kind: product.kind,
+                builder: product.builder ?? "",
                 isVeg: product.isVeg,
                 slots: product.comboSlots.map((sl) => ({ label: sl.label, quantity: sl.quantity, options: (sl.options as { productId: string; sizeId?: string | null; variantId?: string | null; upcharge: number }[]).map((o) => ({ productId: o.productId, sizeId: o.sizeId ?? null, variantId: o.variantId ?? null, upcharge: o.upcharge })) })),
                 art: product.art ?? "",

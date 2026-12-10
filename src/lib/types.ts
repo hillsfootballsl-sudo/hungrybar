@@ -97,6 +97,16 @@ export interface CatProduct {
   variants: CatVariant[];
   /** preset toppings for pizzas: toppingId -> portions */
   toppings: Record<string, number>;
+  /** items that can be built or changed in a builder (juice, sub, sandwich) */
+  build?: {
+    type: BuilderType;
+    /** what the item comes with: optionId -> portions (fruits: parts of the glass) */
+    defaults: Record<string, number>;
+    /** nutrition of the rest of the recipe (bread, cup…); null = unknown */
+    baseNut: CatNut | null;
+    /** true for "Build your own" items: everything inside is the customer's choice */
+    own: boolean;
+  };
 }
 
 export interface CatAddon {
@@ -116,6 +126,28 @@ export interface CatReward {
   variantId: string | null;
 }
 
+/** Item builders: fresh juice, mini sub and sandwich (see lib/build.ts) */
+export type BuilderType = "JUICE" | "SUB" | "SANDWICH";
+
+export interface CatBuildOption {
+  id: string;
+  builder: BuilderType;
+  group: string; // FRUIT, SWEET, ICE, EXTRA (juice) · BREAD, SAUCE, MEAT, CHEESE, VEG (sub & sandwich)
+  name: string;
+  visual: string;
+  /** stock used by one portion (fruits: a full glass of that fruit) */
+  quantity: number;
+  unit: string; // g, ml, pcs ("" when it uses no stock)
+  /** Rs per portion added (fruits: the price difference for a full glass) */
+  price: number;
+  maxPortions: number;
+  isDefault: boolean;
+  isVeg: boolean;
+  /** nutrition of one portion; null = unknown */
+  nut: CatNut | null;
+  benefit: string | null;
+}
+
 export interface Catalog {
   sizes: CatSize[];
   crusts: CatCrust[];
@@ -124,6 +156,7 @@ export interface Catalog {
   products: CatProduct[];
   addons: CatAddon[];
   rewards: CatReward[];
+  buildOptions?: CatBuildOption[];
 }
 
 /** One chosen item inside a combo */
@@ -149,6 +182,7 @@ export interface CartLine {
   crustId?: string;
   toppings?: Record<string, number>; // full composition (toppingId -> portions)
   addons?: Record<string, number>; // addonId -> qty
+  build?: Record<string, number>; // juice / sub / sandwich builder: optionId -> portions (fruits: parts)
   quantity: number;
   note?: string;
 }
