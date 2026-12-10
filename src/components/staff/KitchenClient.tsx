@@ -155,7 +155,10 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
     <div className="flex h-[100dvh] flex-col bg-char-800 text-cream">
       {sound && <SoundBanner on={soundOn} />}
       <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-4 py-2">
-        <Image src="/brand/logo.png" alt="" width={40} height={40} />
+        <a href="/staff" className="flex shrink-0 items-center gap-1.5 rounded-lg py-1 pr-2 hover:bg-white/10" title="Staff app home" aria-label="Staff app home">
+          <Image src="/brand/logo.png" alt="" width={40} height={40} />
+          <span className="text-lg leading-none" aria-hidden>⌂</span>
+        </a>
         <span className="font-display text-xl uppercase">{section === ALL ? "Kitchen" : name(section)}</span>
         <span className="text-sm text-cream/50">{staffName}</span>
         {scheduled.length > 0 && <span className="rounded-lg bg-white/10 px-3 py-1 text-sm">⏰ {scheduled.length} scheduled later</span>}

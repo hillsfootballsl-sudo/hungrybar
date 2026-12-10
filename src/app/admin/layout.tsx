@@ -1,8 +1,10 @@
 import { AdminNav } from "@/components/admin/AdminNav";
 import { MANAGERS, requireStaff } from "@/lib/auth";
+import { staffMetadata, staffViewport } from "@/lib/staffMeta";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { default: "Admin", template: "%s · Hungry Bar Admin" } };
+export const metadata = { ...staffMetadata, title: { default: "Admin", template: "%s · Hungry Bar Admin" } };
+export const viewport = staffViewport;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const s = await requireStaff(MANAGERS);

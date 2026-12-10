@@ -167,6 +167,17 @@ For website/app delivery orders the customer chooses **who delivers**: our own r
 ### Fixing mistakes: delete an order
 POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a reason. Owners and managers can delete straight away; a cashier needs a manager PIN. Deleting puts back the stock (recorded as "VOID" movements with the reason), returns points/stamps/free items/promo uses, removes the order from sales and sector balances, and leaves a note in the admin notifications saying who deleted what. **POS → Orders → 📋 Done today** lists the last 18 hours' finished and cancelled orders so a mistaken one can still be found.
 
+### Staff app (tablets & phones): "Hungry Bar Staff"
+A **separate installable app** for the team, next to the customer app. It has its own name (**HB Staff**), a dark icon with **STAFF** on it, and opens on the staff home (`hungrybar.lk/staff`). Customers keep the red Hungry Bar app and never see staff screens.
+- **One app for every staff screen.** POS, each kitchen section, rider, back office, and reports (owner only). Each person only sees what their role allows.
+- **Each tablet opens its own screen.** Set a tablet once (e.g. *Kitchen: Pizza*) and the app goes straight there every time it starts, and after every sign-in on that tablet. Change it from ⌂ → **This device**.
+- **Setting up:** **Admin → Staff app & tablets** has a QR code for each spot (POS, each kitchen section, rider, back office, reports) plus a print button.
+  1. Scan the code on the tablet and sign in.
+  2. Tap **Install Hungry Bar Staff**. On iPad / iPhone: Share → **Add to Home Screen**.
+  3. Open HB Staff from the home screen.
+- **Moving around:** a **⌂** button on the POS, kitchen, rider and back office screens goes back to the staff home. **Switch user** is there too.
+- **How it installs:** it is a web app, so there is no app store and no APK. Android tablets install it from Chrome as a real app (app drawer and recent apps). iPads add it to the home screen. Updates arrive with every deploy.
+
 ### POS (tablet)
 - **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Tap a juice, sub or sandwich to add it as it is, or **✎ Customise** to change it; "Build your own" ones open the builder (every step on one screen). Tap a ticket line to change it. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
@@ -385,6 +396,9 @@ src/lib/buildPaint.ts, components/RealBuild.tsx   the live juice glass, sub and 
 src/components/store/BuildModal.tsx    the website juice / sub / sandwich builder; builder/ItemBuilder.tsx = POS
 src/lib/kitchenSteps.ts                step-by-step making instructions for custom items (screen + tickets)
 src/lib/kitchen.ts, lib/kot.ts         kitchen sections: which items go where, per-section start / done
+src/app/staff/page.tsx, components/staff/StaffHome.tsx   the staff app home (/staff); lib/staffApp.ts = screens + device start
+src/app/staff.webmanifest, src/app/manifest.webmanifest  the staff app's and the customer app's manifests
+src/app/admin/tablets/page.tsx         Admin → Staff app & tablets (setup QR codes)
 src/app/(site)/…          customer website
 src/app/pos, kitchen, rider, admin     staff apps
 ```

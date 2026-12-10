@@ -48,7 +48,9 @@ export function RiderClient({ me, shopPhone }: { me: { id: string; name: string 
   return (
     <div className="staff min-h-screen bg-char p-4 text-cream">
       <div className="mb-4 flex items-center justify-between">
-        <p className="font-display text-2xl uppercase">🛵 {me.name}</p>
+        <p className="flex items-center gap-2 font-display text-2xl uppercase">
+          <a href="/staff" className="rounded-lg bg-white/10 px-2.5 py-1 text-base" aria-label="Staff app home" title="Staff app home">⌂</a>🛵 {me.name}
+        </p>
         <a href={`tel:${shopPhone.replace(/\s/g, "")}`} className="text-sm underline">Call shop</a>
       </div>
       <h2 className="mb-2 font-condensed text-xl uppercase text-mustard">My deliveries ({mine.length})</h2>

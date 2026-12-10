@@ -1,9 +1,11 @@
 // Edge-safe JWT helpers (used by middleware and server code)
 import { jwtVerify, SignJWT } from "jose";
+import type { StaffRole } from "./roles";
 
 const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || "dev-secret-change-me-dev-secret-change-me");
 
-export type StaffRole = "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN" | "RIDER";
+export type { StaffRole } from "./roles";
+export { AREA_ROLES } from "./roles";
 export interface StaffSession { sid: string; name: string; role: StaffRole }
 export interface CustomerSession { cid: string; phone: string }
 
@@ -23,14 +25,6 @@ export async function verifyToken<T>(token?: string | null): Promise<T | null> {
     return null;
   }
 }
-
-/** Which roles may open which staff area */
-export const AREA_ROLES: Record<string, StaffRole[]> = {
-  "/admin": ["OWNER", "MANAGER"],
-  "/pos": ["OWNER", "MANAGER", "CASHIER"],
-  "/kitchen": ["OWNER", "MANAGER", "CASHIER", "KITCHEN"],
-  "/rider": ["OWNER", "MANAGER", "RIDER"],
-};
 
 export function homeFor(role: StaffRole) {
   return role === "KITCHEN" ? "/kitchen" : role === "RIDER" ? "/rider" : role === "CASHIER" ? "/pos" : "/admin";

@@ -530,7 +530,10 @@ export function PosClient({
           }} onLater={() => setLaterUntil(Date.now() + 2 * 60_000)} />}
       {/* top bar */}
       <header className="flex h-14 shrink-0 items-center gap-2 bg-char px-3 text-cream">
-        <Image src="/brand/logo.png" alt="" width={40} height={40} />
+        <a href="/staff" className="flex shrink-0 items-center gap-1.5 rounded-lg py-1 pr-2 hover:bg-white/10" title="Staff app home" aria-label="Staff app home">
+          <Image src="/brand/logo.png" alt="" width={40} height={40} />
+          <span className="text-lg leading-none" aria-hidden>⌂</span>
+        </a>
         <span className="hidden font-display text-lg uppercase md:block">POS</span>
         <button onClick={() => setShiftOpen(true)} className="ml-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-bold">
           💰 {money(shift.sales)} · {shift.orders} orders

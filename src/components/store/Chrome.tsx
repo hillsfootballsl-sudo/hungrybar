@@ -229,7 +229,7 @@ export function Footer() {
         <p className="font-condensed text-3xl md:text-4xl">Fresh. Hot. Hand-tossed.</p>
         <span className="font-display text-3xl text-tomato">HUNGRY<span className="text-white">BAR</span></span>
       </div>
-      <p className="pb-6 text-center text-xs text-white/40">© {new Date().getFullYear()} Hungry Bar · Est. {s.config.shop.since} · 100% Halal · Dehiwala, Sri Lanka · <Link href="/staff/login" className="hover:underline">Staff</Link></p>
+      <p className="pb-6 text-center text-xs text-white/40">© {new Date().getFullYear()} Hungry Bar · Est. {s.config.shop.since} · 100% Halal · Dehiwala, Sri Lanka · <Link href="/staff" className="hover:underline">Staff</Link></p>
     </footer>
   );
 }

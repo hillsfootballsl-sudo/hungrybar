@@ -84,10 +84,12 @@ export function KitchenSections({
           receipt printer.
         </p>
         <p className="mt-1 text-sm text-char-400">
-          Each section can also have its own kitchen tablet: open{" "}
-          <b>/kitchen</b> on the tablet and tap its section at the top (it is
-          remembered). That tablet then shows and rings only for its own items;
-          the order is ready when every section has finished.
+          Each section can also have its own kitchen tablet: scan that
+          section&apos;s code in{" "}
+          <a href="/admin/tablets" className="font-bold underline">Staff app &amp; tablets</a>{" "}
+          (or open <b>/kitchen</b> and tap the section at the top). That tablet
+          then shows and rings only for its own items; the order is ready when
+          every section has finished.
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm font-bold">

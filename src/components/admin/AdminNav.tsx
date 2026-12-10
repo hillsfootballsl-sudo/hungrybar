@@ -21,6 +21,7 @@ const NAV = [
   { href: "/admin/offers", label: "Offers & notifications", icon: "🔔" },
   { href: "/admin/delivery", label: "Delivery & tables", icon: "🛵" },
   { href: "/admin/staff", label: "Staff & shifts", icon: "👥" },
+  { href: "/admin/tablets", label: "Staff app & tablets", icon: "📱" },
   { href: "/admin/receipt", label: "Receipt designer", icon: "🖨️" },
   { href: "/admin/settings", label: "Settings", icon: "⚙️" },
 ];
@@ -55,6 +56,7 @@ export function AdminNav({ name, role }: { name: string; role?: string }) {
         );
       })}
       <div className="my-3 border-t border-white/10" />
+      <a href="/staff" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-cream/80 hover:bg-white/10">⌂ Staff app home</a>
       <Link href="/pos" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-cream/80 hover:bg-white/10">🖥️ Open POS</Link>
       <Link href="/kitchen" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-cream/80 hover:bg-white/10">🔥 Kitchen screen</Link>
       <Link href="/" target="_blank" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-cream/80 hover:bg-white/10">🌐 View website</Link>

@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
+import { canOpen, readStart } from "@/lib/staffApp";
 
 const ROLE_COLOR: Record<string, string> = { OWNER: "bg-tomato", MANAGER: "bg-mustard", CASHIER: "bg-basil", KITCHEN: "bg-char-500", RIDER: "bg-sky-600" };
 
@@ -22,7 +23,9 @@ export function LoginClient({ staff, next, denied }: { staff: { id: string; name
       setPin("");
       return;
     }
-    window.location.href = next && !next.startsWith("//") ? next : j.home;
+    // no page asked for: this device's start screen (Admin → Staff app), else the role's usual screen
+    const device = readStart();
+    window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : device && canOpen(j.role, device.href) ? device.href : j.home;
   };
   const press = (d: string) => {
     if (busy) return;

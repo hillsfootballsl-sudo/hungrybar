@@ -1,58 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { closeIosHelp, useInstall } from "@/lib/installPrompt";
 import { Icon, Sheet } from "./ui";
 
-type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-const state: { deferred: BIPEvent | null; iosHelp: boolean } = { deferred: null, iosHelp: false };
-const subs = new Set<() => void>();
-const emit = () => subs.forEach((f) => f());
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    state.deferred = e as BIPEvent;
-    emit();
-  });
-  window.addEventListener("appinstalled", () => {
-    state.deferred = null;
-    emit();
-  });
-}
-
-export function isStandalone() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-}
-export function isIos() {
-  return typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
-/** Install-the-app support: Android/Chrome uses the native prompt; iPhone gets instructions. */
-export function useInstall() {
-  const [, force] = useState(0);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    const f = () => force((x) => x + 1);
-    subs.add(f);
-    setMounted(true);
-    return () => {
-      subs.delete(f);
-    };
-  }, []);
-  const canShow = mounted && !isStandalone() && (!!state.deferred || isIos());
-  const prompt = useCallback(async () => {
-    if (state.deferred) {
-      await state.deferred.prompt();
-      await state.deferred.userChoice.catch(() => null);
-      state.deferred = null;
-      emit();
-    } else if (isIos()) {
-      state.iosHelp = true;
-      emit();
-    }
-  }, []);
-  return { canShow, prompt, iosHelp: state.iosHelp };
-}
+export { isIos, isStandalone, useInstall } from "@/lib/installPrompt";
 
 /** Small "get the app" bar on phones + iPhone instructions sheet */
 export function InstallBanner() {
@@ -88,7 +40,7 @@ export function InstallBanner() {
           </button>
         </div>
       )}
-      <Sheet open={i.iosHelp} onClose={() => { state.iosHelp = false; emit(); }} label="Install on iPhone">
+      <Sheet open={i.iosHelp} onClose={closeIosHelp} label="Install on iPhone">
         <h2 className="h-title">Add Hungry Bar to your iPhone</h2>
         <ol className="mt-4 space-y-3 text-char-600">
           <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-tomato font-bold text-white">1</span>Open this page in <b>Safari</b>.</li>
