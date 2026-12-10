@@ -3,17 +3,19 @@ import { ProductEditor } from "@/components/admin/ProductEditor";
 import { PageHeader } from "@/components/admin/ui";
 import { loadCatalog } from "@/lib/catalog";
 import { db } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const isNew = id === "new";
-  const [product, cats, ings, catalog, sizes, crusts] = await Promise.all([
+  const [product, cats, ings, catalog, sizes, crusts, charity] = await Promise.all([
     isNew ? null : db.product.findUnique({ where: { id }, include: { variants: { where: { active: true }, orderBy: { sortOrder: "asc" }, include: { recipe: true } }, toppings: true, comboSlots: { orderBy: { sortOrder: "asc" } } } }),
-    db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
+    db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true } }),
     db.ingredient.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, unit: true, costPerUnit: true, isPackaging: true } }),
     loadCatalog({ includeInactive: false }),
     db.pizzaSize.findMany({ orderBy: { sortOrder: "asc" } }),
     db.crust.findMany({ orderBy: { sortOrder: "asc" } }),
+    getSetting("charity"),
   ]);
   if (!isNew && !product) notFound();
   const [toppingIng, choiceRows] = await Promise.all([
@@ -25,7 +27,8 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <PageHeader title={isNew ? "New product" : `Edit ${product!.name}`} sub="Prices, sizes and the exact recipe — stock & food cost follow these numbers." />
       <ProductEditor
         catalog={catalog}
-        categories={cats}
+        categories={cats.map((c) => ({ id: c.id, name: c.name }))}
+        charityRule={{ percent: charity.percent, fixed: Object.fromEntries(cats.filter((c) => charity.fixed[c.slug] > 0).map((c) => [c.id, charity.fixed[c.slug]])) }}
         ingredients={ings}
         sizes={sizes.map((s) => ({ id: s.id, name: s.name, doughGrams: s.doughGrams, boxId: s.boxId, royalty: s.royalty, charity: s.charity }))}
         dough={{ id: crusts[0]?.doughId ?? null }}

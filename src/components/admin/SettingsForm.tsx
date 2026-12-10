@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
-import { saveSettings } from "@/lib/actions/admin";
+import { applyCharityRule, saveSettings } from "@/lib/actions/admin";
+import { charityFor } from "@/lib/giving";
 import type { CharitySettings, HoursSettings, OrderSettings, RewardsSettings, ShopSettings } from "@/lib/settings";
 
 function Section({ title, children, onSave, dirty, pending, msg }: { title: string; children: React.ReactNode; onSave: () => void; dirty: boolean; pending: boolean; msg?: string | null }) {
@@ -49,7 +50,33 @@ const T = ({ label, value, onChange, type = "text", hint, wide }: { label: strin
   </label>
 );
 
-export function SettingsForm({ shop, hours, orders, rewards, charity, packaging }: { shop: ShopSettings; hours: HoursSettings; orders: OrderSettings; rewards: RewardsSettings; charity: CharitySettings; packaging: { id: string; name: string }[] }) {
+/** Puts the charity rule on every item now (after the rule itself is saved) */
+function ApplyCharityRule({ disabled }: { disabled: boolean }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+      <button
+        type="button"
+        className="btn-ghost btn-sm"
+        disabled={disabled || pending}
+        onClick={() => {
+          if (!confirm("Set the charity amount on every menu item by this rule? Amounts you typed by hand on items are replaced. Pizza sizes are not changed.")) return;
+          start(async () => {
+            const r = await applyCharityRule();
+            setMsg(r.ok ? (r.id === "0" ? "Every item already follows the rule ✓" : `Updated ${r.id} item${r.id === "1" ? "" : "s"} ✓`) : r.error);
+          });
+        }}
+      >
+        {pending ? "Applying…" : "Apply the rule to every item now"}
+      </button>
+      {disabled && <span className="text-xs text-char-400">Save the rule first.</span>}
+      {msg && <span className="text-xs text-char-400">{msg}</span>}
+    </div>
+  );
+}
+
+export function SettingsForm({ shop, hours, orders, rewards, charity, itemCategories, packaging }: { shop: ShopSettings; hours: HoursSettings; orders: OrderSettings; rewards: RewardsSettings; charity: CharitySettings; itemCategories: { slug: string; name: string }[]; packaging: { id: string; name: string }[] }) {
   const s = useSection("shop", shop);
   const h = useSection("hours", hours);
   const o = useSection("orders", orders);
@@ -113,7 +140,26 @@ export function SettingsForm({ shop, hours, orders, rewards, charity, packaging 
         </label>
         <T label="Partner's website or Instagram (optional)" value={c.v.link} onChange={(v) => c.set({ link: v.trim() })} wide />
         <label className="flex items-center gap-2 text-sm font-bold md:col-span-2"><input type="checkbox" className="accent-tomato" checked={c.v.showDonations} onChange={(e) => c.set({ showDonations: e.target.checked })} /> List each donation on the page (date, amount and its note)</label>
-        <p className="text-xs text-char-400 md:col-span-2">The amount per pizza is set on each pizza size (Menu → Pizza sizes), and per item on the item. Record each donation you make in Sectors &amp; money → Charity, with a note customers can read; the totals on the page update by themselves.</p>
+        <div className="rounded-xl bg-cream-100 p-3 md:col-span-2">
+          <p className="text-sm font-bold">How much each product gives</p>
+          <p className="mt-0.5 text-xs text-char-500">Pizzas: the amount on each pizza size (Menu → Pizza sizes). Deals: the total of the items inside. Everything else follows this rule:</p>
+          <div className="mt-3 grid grid-cols-2 items-end gap-x-3 gap-y-2">
+            <label>
+              <span className="label">Everything else (%)</span>
+              <input className="input" type="number" step="0.1" min={0} value={c.v.percent} onChange={(e) => c.set({ percent: Number(e.target.value) })} />
+            </label>
+            <p className="pb-2 text-xs text-char-400">Rs 500 → Rs {charityFor(500, c.v.percent)} · Rs 1,000 → Rs {charityFor(1000, c.v.percent)}</p>
+            {itemCategories.map((cat) => (
+              <label key={cat.slug}>
+                <span className="label truncate">{cat.name} (Rs)</span>
+                <input className="input" type="number" min={0} placeholder={`${c.v.percent}% of price`} value={c.v.fixed[cat.slug] ?? ""} onChange={(e) => c.set({ fixed: { ...c.v.fixed, [cat.slug]: e.target.value === "" ? 0 : Number(e.target.value) } })} />
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-char-400">Blank = the % rule, rounded to the nearest Rs 5 (at least Rs 5). New items and price changes in the menu editor fill in the amount by this rule; you can still type your own on any item.</p>
+          <div className="mt-2"><ApplyCharityRule disabled={c.dirty} /></div>
+        </div>
+        <p className="text-xs text-char-400 md:col-span-2">Record each donation you make in Sectors &amp; money → Charity, with a note customers can read; the totals on the page update by themselves.</p>
       </Section>
     </div>
   );

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { PizzaArt, ToppingIcon } from "@/components/PizzaArt";
 import { saveProduct } from "@/lib/actions/admin";
+import { charityFor } from "@/lib/giving";
 import { PhotoUpload } from "./PhotoUpload";
 import type { Catalog } from "@/lib/types";
 
@@ -16,8 +17,10 @@ type Choice = { id: string; name: string; kind: string; variants: { id: string; 
 
 const ARTS = ["juice:#F25C54", "juice:#F7C548", "juice:#FFA62B", "juice:#A7C957", "mojito:#B8E986", "mojito:#FF5D73", "mojito:#3AB0FF", "panini", "lasagna", "garlicbread", "water"];
 
-export function ProductEditor({ catalog, categories, ingredients, sizes, dough, toppingIngredient, initial, choices }: {
+export function ProductEditor({ catalog, categories, ingredients, sizes, dough, toppingIngredient, initial, choices, charityRule }: {
   catalog: Catalog; categories: { id: string; name: string }[]; ingredients: Ing[]; choices: Choice[];
+  /** Admin → Settings → Charity programme: flat Rs per category id, else % of price */
+  charityRule: { percent: number; fixed: Record<string, number> };
   sizes: { id: string; name: string; doughGrams: number; boxId: string | null; royalty: number; charity: number }[];
   dough: { id: string | null }; toppingIngredient: Record<string, string | null>; initial: P | null;
 }) {
@@ -29,6 +32,17 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
   const router = useRouter();
   const cost = (id: string) => ingredients.find((i) => i.id === id)?.costPerUnit ?? 0;
   const setV = (k: number, patch: Partial<Variant>) => setP((x) => ({ ...x, variants: x.variants.map((v, i) => (i === k ? { ...v, ...patch } : v)) }));
+  /** The charity rule for an item of this price in the chosen category */
+  const ruleCharity = (price: number, categoryId = p.categoryId) => {
+    const f = charityRule.fixed[categoryId];
+    return f && price > 0 ? f : charityFor(price, charityRule.percent);
+  };
+  /** A new price keeps following the rule unless the charity was typed by hand */
+  const setPrice = (k: number, price: number) =>
+    setP((x) => ({
+      ...x,
+      variants: x.variants.map((v, i) => (i !== k ? v : x.kind === "ITEM" && (v.charity === 0 || v.charity === ruleCharity(v.price, x.categoryId)) ? { ...v, price, charity: ruleCharity(price, x.categoryId) } : { ...v, price })),
+    }));
 
   const variantCost = (v: Variant) => {
     let c = v.recipe.reduce((s, r) => s + cost(r.ingredientId) * r.quantity, 0);
@@ -159,7 +173,7 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
                     ) : (
                       <label><span className="label">Variant name</span><input className="input" value={v.name} onChange={(e) => setV(k, { name: e.target.value })} /></label>
                     )}
-                    <label><span className="label">Price (Rs)</span><input className="input" type="number" value={v.price} onChange={(e) => setV(k, { price: Number(e.target.value) })} /></label>
+                    <label><span className="label">Price (Rs)</span><input className="input" type="number" value={v.price} onChange={(e) => setPrice(k, Number(e.target.value))} /></label>
                     <div className="text-xs">
                       <p>Cost <b>Rs {Math.round(m.c)}</b> ({pct.toFixed(0)}%)</p>
                       <p className={m.profit < 0 ? "font-bold text-tomato" : "text-basil"}>Profit Rs {Math.round(m.profit)}</p>
@@ -170,6 +184,12 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
                     <div className="mt-2 grid grid-cols-2 gap-2 md:w-1/2">
                       <label><span className="label">Royalty / unit</span><input className="input" type="number" value={v.royalty} onChange={(e) => setV(k, { royalty: Number(e.target.value) })} /></label>
                       <label><span className="label">Charity / unit</span><input className="input" type="number" value={v.charity} onChange={(e) => setV(k, { charity: Number(e.target.value) })} /></label>
+                      {v.price > 0 && v.charity !== ruleCharity(v.price) && (
+                        <p className="col-span-2 text-xs text-char-400">
+                          The charity rule says Rs {ruleCharity(v.price)}.{" "}
+                          <button type="button" className="font-bold text-tomato" onClick={() => setV(k, { charity: ruleCharity(v.price) })}>Use it</button>
+                        </p>
+                      )}
                     </div>
                   )}
                   <div className="mt-2">

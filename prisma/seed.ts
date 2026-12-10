@@ -93,7 +93,7 @@ async function main() {
   const s1 = await db.pizzaSize.create({ data: { name: "1 Person", short: "1P", persons: 1, doughGrams: 180, basePrice: 680, royalty: 100, charity: 50, boxId: ing["Pizza Box 1 Person"], sortOrder: 1 } });
   const s2 = await db.pizzaSize.create({ data: { name: "2 Person", short: "2P", persons: 2, doughGrams: 270, basePrice: 1210, royalty: 150, charity: 75, boxId: ing["Pizza Box 2 Person"], sortOrder: 2 } });
   const s4 = await db.pizzaSize.create({ data: { name: "4 Person", short: "4P", persons: 4, doughGrams: 320, basePrice: 1480, royalty: 200, charity: 100, boxId: ing["Pizza Box 4 Person"], sortOrder: 3 } });
-  const sD = await db.pizzaSize.create({ data: { name: "Detroit Box", short: "DT", persons: 1, shape: "RECT", doughGrams: 200, basePrice: 540, royalty: 100, charity: 50, boxId: ing["Detroit Box"], sortOrder: 4, inBuilder: true } });
+  const sD = await db.pizzaSize.create({ data: { name: "Detroit Box", short: "DT", persons: 1, shape: "RECT", doughGrams: 200, basePrice: 540, royalty: 100, charity: 35, boxId: ing["Detroit Box"], sortOrder: 4, inBuilder: true } });
 
   await db.crust.create({ data: { name: "Thick · Hand-tossed", description: "Soft, airy and golden — our classic", doughFactor: 1, doughId: ing["Pizza Dough"], sortOrder: 1 } });
   await db.crust.create({ data: { name: "Thin & Crispy", description: "Light, crunchy, edge-to-edge toppings", doughFactor: 1, doughId: ing["Pizza Dough"], sortOrder: 2 } });
@@ -168,6 +168,9 @@ async function main() {
   const dPep = await detroit("Loaded Pepperoni", "Detroit pan with cups of pepperoni", 950, { sauce: 1, cheese: 2, pepperoni: 2 }, 4);
 
   // ───────── Items ─────────
+  // Charity: juices and subs & sandwiches Rs 20 each, everything else 3.8% of price (nearest Rs 5, at least Rs 5)
+  const giveFor = (categoryId: string, price: number) =>
+    categoryId === cJuice.id || categoryId === cSubs.id ? 20 : Math.max(5, Math.round((price * 0.038) / 5) * 5);
   const item = async (
     categoryId: string, name: string, desc: string, art: string,
     variants: { name: string; price: number; recipe: [string, number][] }[], sortOrder: number, tags: string[] = [], featured = false,
@@ -176,7 +179,7 @@ async function main() {
       data: {
         name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId, kind: "ITEM", art, tags, featured, sortOrder, isVeg: tags.includes("veg"),
         variants: {
-          create: variants.map((v, i) => ({ name: v.name, price: v.price, sortOrder: i, recipe: { create: v.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } })),
+          create: variants.map((v, i) => ({ name: v.name, price: v.price, charity: giveFor(categoryId, v.price), sortOrder: i, recipe: { create: v.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } })),
         },
       },
     });

@@ -1,4 +1,4 @@
-// Charity totals: every pizza (and any item with a charity amount) sets aside a fixed sum, recorded on the order.
+// Charity totals: every pizza size and menu item sets aside a fixed sum (deals: the sum of their picks), recorded on the order.
 // Only completed orders count. Money actually given is what the owner records in Admin → Sectors & money → Charity.
 import { db } from "./db";
 import { memo } from "./memo";

@@ -6,7 +6,7 @@ export const SECTORS = [
   { key: "FOOD", label: "Food cost", field: "foodCost", color: "#2a78d6", hint: "Ingredients used, at cost" },
   { key: "PACKAGING", label: "Packaging", field: "packagingCost", color: "#eb6834", hint: "Boxes, bags, cups" },
   { key: "ROYALTY", label: "Royalty", field: "royalty", color: "#1baf7a", hint: "Fixed per pizza size" },
-  { key: "CHARITY", label: "Charity", field: "charity", color: "#eda100", hint: "Fixed per pizza size" },
+  { key: "CHARITY", label: "Charity", field: "charity", color: "#eda100", hint: "Fixed per pizza size and per item" },
   { key: "DELIVERY", label: "Delivery fees", field: "deliveryFee", color: "#e87ba4", hint: "Collected for riders" },
   { key: "PLATFORM", label: "Uber/PickMe fee", field: "platformFee", color: "#008300", hint: "Commission kept by apps" },
   { key: "PROFIT", label: "Profit", field: "profit", color: "#6250d6", hint: "What's left after everything" },

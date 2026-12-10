@@ -102,6 +102,8 @@ export interface CharitySettings {
   story: string; // a few lines in your own words (blank = a general explanation)
   link: string; // the partner's website or Instagram (optional)
   showDonations: boolean; // list each donation (date, amount, note) from Admin → Sectors & money → Charity
+  percent: number; // items without a fixed amount give this % of their price (to the nearest Rs 5, at least Rs 5)
+  fixed: Record<string, number>; // category slug → flat Rs per item (fresh-juices: 20, subs-sandwiches: 20)
 }
 
 export interface SmsSettings {
@@ -224,7 +226,7 @@ export const DEFAULTS = {
     cashOnDelivery: true,
   } as DeliverySettings,
   sms: { provider: "console", userId: "", apiKey: "", senderId: "" } as SmsSettings,
-  charity: { enabled: true, name: "Hungry Bar Gives Back", supports: "", story: "", link: "", showDonations: false } as CharitySettings,
+  charity: { enabled: true, name: "Hungry Bar Gives Back", supports: "", story: "", link: "", showDonations: false, percent: 3.8, fixed: { "fresh-juices": 20, "subs-sandwiches": 20 } } as CharitySettings,
   // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
   kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
 };

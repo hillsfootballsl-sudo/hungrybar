@@ -6,6 +6,7 @@ import type { Catalog } from "@/lib/types";
 import {
   PIECES_PER_PORTION,
   ctxOf,
+  hashStr,
   makeCanvas,
   paintBase,
   paintCheese,
@@ -22,7 +23,8 @@ export interface PizzaSpec {
   scale: number;
   sauces: LayerItem[];
   cheeses: LayerItem[];
-  items: { id: string; visual: string; name: string; count: number }[];
+  /** `top`: meats sit mostly on top of the vegetables on a pizza as it's served */
+  items: { id: string; visual: string; name: string; count: number; top: boolean }[];
 }
 
 type Cat = Pick<Catalog, "toppings" | "sizes" | "crusts">;
@@ -36,7 +38,8 @@ export function pizzaSpec(catalog: Cat, sizeId: string | null | undefined, crust
   const rank = size ? round.findIndex((s) => s.id === size.id) : round.length - 1;
   const t = rank < 0 ? 1 : rank / Math.max(1, round.length - 1);
   const scale = shape === "RECT" ? 1 : 0.8 + 0.2 * t;
-  const density = shape === "RECT" ? 1.05 : 0.62 + 0.38 * t;
+  // one portion covers about 3/4 of the pie on every size (a touch less on the smallest)
+  const density = shape === "RECT" ? 1.05 : 0.9 + 0.1 * t;
   const sauces: LayerItem[] = [];
   const cheeses: LayerItem[] = [];
   const items: PizzaSpec["items"] = [];
@@ -45,7 +48,7 @@ export function pizzaSpec(catalog: Cat, sizeId: string | null | undefined, crust
     if (n <= 0) continue;
     if (tp.visual === "sauce") sauces.push({ name: tp.name, level: n });
     else if (tp.visual === "cheese") cheeses.push({ name: tp.name, level: n });
-    else items.push({ id: tp.id, visual: tp.visual, name: tp.name, count: Math.max(2, Math.round((PIECES_PER_PORTION[tp.visual] ?? 9) * density * (1 + 0.75 * (n - 1)))) });
+    else items.push({ id: tp.id, visual: tp.visual, name: tp.name, top: tp.group === "MEAT", count: Math.max(2, Math.round((PIECES_PER_PORTION[tp.visual] ?? 9) * density * (1 + 0.75 * (n - 1)))) });
   }
   return { base: { shape, thin }, scale, sauces, cheeses, items };
 }
@@ -73,9 +76,28 @@ interface Piece {
   name: string;
   born: number;
   dying: number;
-  order: number;
+  /** drawing order: toppings already on the pizza are mixed together; ones added later land on top */
+  z: number;
 }
 type Kind = "base" | "sauce" | "cheese";
+
+/** One topping piece with its shadow; `m`/`o` map pizza units to canvas pixels, `h` is the height above the pie */
+function drawPieceAt(c: Ctx, p: Piece, u: number, m: number, o: number, s: number, a: number, h: number) {
+  const sp = spritesFor(p.visual, p.name, u);
+  const spr = sp[p.v % sp.length];
+  const w = spr.size;
+  const cos = Math.cos(p.rot);
+  const sin = Math.sin(p.rot);
+  // shadow (falls further away while the piece is still in the air)
+  const ss = m * s * (1 + 0.2 * h);
+  c.globalAlpha = 0.5 * a * (1 - 0.45 * h);
+  c.setTransform(ss * cos, ss * sin, -ss * sin, ss * cos, o + m * (p.x + 2 + 26 * h), o + m * (p.y + 5 + 40 * h));
+  c.drawImage(spr.shadow, -w / 2, -w / 2, w, w);
+  const ps = m * s;
+  c.globalAlpha = a;
+  c.setTransform(ps * cos, ps * sin, -ps * sin, ps * cos, o + m * p.x, o + m * p.y);
+  c.drawImage(spr.img, -w / 2, -w / 2, w, w);
+}
 
 class Engine {
   private ctx: Ctx;
@@ -92,6 +114,10 @@ class Engine {
   private list: Piece[] = [];
   private raf = 0;
   private reduced = false;
+  /** pieces that have landed, drawn once into their own layer (a loaded pizza is hundreds of pieces) */
+  private baked: HTMLCanvasElement | null = null;
+  private bakedKeys = new Set<string>();
+  private bakeDirty = true;
 
   constructor(private cv: HTMLCanvasElement) {
     this.ctx = ctxOf(cv);
@@ -108,6 +134,7 @@ class Engine {
     this.cv.width = this.cv.height = px;
     this.k = px / 1000;
     if (this.spec) for (const kind of ["base", "sauce", "cheese"] as Kind[]) this.swap(kind, this.spec, 0, false, true);
+    this.bakeDirty = true;
     this.kick();
   }
 
@@ -160,30 +187,35 @@ class Engine {
     else if (s.scale !== this.scale.to) this.scale = { from: this.curScale(now), to: s.scale, t0: now };
 
     const want = new Set<string>();
-    let order = 0;
-    let delay = 0;
+    // new pieces of every topping fall together, mixed (meat mostly over the veg, like a pizza as it's served);
+    // the order they land in is the order they stack in
+    const fresh: { key: string; p: ReturnType<typeof scatter>[number]; it: PizzaSpec["items"][number]; mix: number }[] = [];
     for (const it of s.items) {
-      const pts = scatter(it.id, it.count, s.base, it.visual);
-      let added = 0;
-      pts.forEach((p, i) => {
+      scatter(it.id, it.count, s.base, it.visual).forEach((p, i) => {
         const key = `${s.base.shape}:${it.id}:${i}`;
         want.add(key);
         const ex = this.pieces.get(key);
         if (ex) {
           ex.dying = 0;
-          ex.order = order++;
           return;
         }
-        this.pieces.set(key, { key, ...p, visual: it.visual, name: it.name, born: animate ? now + delay + added++ * STAGGER : 0, dying: 0, order: order++ });
+        fresh.push({ key, p, it, mix: ((hashStr(key) % 10007) / 10007) * 0.6 + (it.top ? 0.4 : 0) });
       });
-      if (added) delay += 90;
     }
+    fresh.sort((a, b) => a.mix - b.mix);
+    // a loaded portion is a lot of pieces: they all land within about half a second
+    const stagger = Math.min(STAGGER, 520 / Math.max(1, fresh.length));
+    fresh.forEach((f, r) => {
+      const born = animate ? now + r * stagger : 0;
+      this.pieces.set(f.key, { key: f.key, ...f.p, visual: f.it.visual, name: f.it.name, born, dying: 0, z: born ? born + 1 : f.mix });
+    });
     for (const [key, p] of this.pieces) {
       if (want.has(key)) continue;
       if (!animate) this.pieces.delete(key);
       else if (!p.dying) p.dying = now;
+      if (this.bakedKeys.has(key)) this.bakeDirty = true; // it has to come off the baked layer
     }
-    this.list = [...this.pieces.values()].sort((a, b) => a.order - b.order);
+    this.list = [...this.pieces.values()].sort((a, b) => a.z - b.z);
     this.kick();
   }
 
@@ -202,6 +234,43 @@ class Engine {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.warmQueue = [];
+  }
+
+  /** Draw every landed piece once into a layer the size of the canvas */
+  private bake(u: number) {
+    this.bakeDirty = false;
+    this.bakedKeys = new Set();
+    const settled = this.list.filter((p) => !p.born && !p.dying);
+    if (!settled.length || !this.px) {
+      this.baked = null;
+      return;
+    }
+    const cv = this.baked && this.baked.width === this.px ? this.baked : makeCanvas(this.px);
+    const c = ctxOf(cv);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, this.px, this.px);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    for (const p of settled) {
+      drawPieceAt(c, p, u, this.k, 0, 1, 1, 0);
+      this.bakedKeys.add(p.key);
+    }
+    c.globalAlpha = 1;
+    this.baked = cv;
+  }
+
+  /** Add one landed piece on top of the baked layer */
+  private bakeOne(p: Piece, u: number) {
+    if (!this.px) return false;
+    if (!this.baked || this.baked.width !== this.px) {
+      if (this.bakedKeys.size) return false; // needs a full bake first
+      this.baked = makeCanvas(this.px);
+    }
+    const c = ctxOf(this.baked);
+    drawPieceAt(c, p, u, this.k, 0, 1, 1, 0);
+    c.globalAlpha = 1;
+    this.bakedKeys.add(p.key);
+    return true;
   }
 
   private warmQueue: { visual: string; name: string }[] = [];
@@ -291,10 +360,14 @@ class Engine {
       layer("cheese");
     }
 
-    // pieces
+    // pieces: the landed ones come from the baked layer, only falling / fading ones are drawn one by one
     const u = this.spriteU();
+    if (this.bakeDirty) this.bake(u);
+    if (this.baked) draw(this.baked);
     let dead = false;
+    let loose = false;
     for (const p of this.list) {
+      if (this.bakedKeys.has(p.key)) continue;
       let a = 1;
       let s = 1;
       let h = 0;
@@ -314,7 +387,12 @@ class Engine {
           } else {
             s = 1 - 0.06 * Math.sin(((t - 0.7) / 0.3) * Math.PI);
           }
-        } else p.born = 0;
+        } else {
+          p.born = 0;
+          // landed: from now on it's part of the baked layer (it's above everything baked before it);
+          // this frame it's still drawn below, as the baked layer went down first
+          if (!p.dying && !this.bakeDirty) this.bakeOne(p, u);
+        }
       }
       if (p.dying) {
         const t = Math.max(0, (now - p.dying) / FADE);
@@ -327,22 +405,15 @@ class Engine {
         a = 1 - t;
         s = 1 + 0.15 * t;
       }
-      const sp = spritesFor(p.visual, p.name, u);
-      const spr = sp[p.v % sp.length];
-      const w = spr.size;
-      const cos = Math.cos(p.rot);
-      const sin = Math.sin(p.rot);
-      // shadow (falls further away while the piece is still in the air)
-      const ss = m * s * (1 + 0.2 * h);
-      c.globalAlpha = 0.5 * a * (1 - 0.45 * h);
-      c.setTransform(ss * cos, ss * sin, -ss * sin, ss * cos, o + m * (p.x + 2 + 26 * h), o + m * (p.y + 5 + 40 * h));
-      c.drawImage(spr.shadow, -w / 2, -w / 2, w, w);
-      const ps = m * s;
-      c.globalAlpha = a;
-      c.setTransform(ps * cos, ps * sin, -ps * sin, ps * cos, o + m * p.x, o + m * p.y);
-      c.drawImage(spr.img, -w / 2, -w / 2, w, w);
+      if (!p.born && !p.dying && !this.bakedKeys.has(p.key)) loose = true;
+      drawPieceAt(c, p, u, m, o, s, a, h);
     }
     c.globalAlpha = 1;
+    // everything has landed: bake it so the next frames are one image
+    if (!busy && loose) {
+      this.bakeDirty = true;
+      busy = true;
+    }
     if (dead) this.list = this.list.filter((p) => this.pieces.has(p.key));
     if (busy) this.kick();
   };

@@ -48,7 +48,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Fast on phones.** Every tap shows at once (the button dims and a thin orange bar runs along the top), and pages show a loading outline instead of freezing. The app runs next to the database in Sydney, and the menu is kept in memory for 20 seconds, so menu or price changes can take up to 20 seconds to show.
 - **Pizza builder (phone-first, realistic).** Full-screen on phones, a two-column window on computers. Used for "Build your own" and for "Customise" on any of our pizzas.
   - **Top:** back, the pizza's name, size buttons (1P · 2P · 4P, or DT for Detroit boxes) and **Start over**.
-  - **Middle:** a realistic, live picture of the pizza. Sauce is ladled on in a spiral, mozzarella melts with golden spots, and each topping drops onto the pie with a shadow. Extra/Triple adds more pieces, a bigger size shows a bigger pie, thin crust has a thinner rim, and Detroit boxes get crispy cheese edges with two stripes of sauce on top. Pizzas with a photo have a **Live / Photo** switch.
+  - **Middle:** a realistic, live picture of the pizza. Sauce is ladled on in a spiral, mozzarella melts with golden spots, and each topping drops onto the pie with a shadow. One portion is drawn the way it's served: it covers about 3/4 of the pizza (meats about 72%, mozzarella about 80%, vegetables about 45%, as thin strips and rings look full sooner and shouldn't hide the meat), and meat sits mostly on top. Extra/Triple adds 75% more pieces each, a bigger size shows a bigger pie, thin crust has a thinner rim, and Detroit boxes get crispy cheese edges with two stripes of sauce on top. Pizzas with a photo have a **Live / Photo** switch.
   - **Bottom:** steps (Crust · Sauce · Cheese · Meats · Veggies · Extras · Finish) with a count of what's chosen. Each topping is a round picture with its price.
     - Tap once to add it (Regular).
     - Tap again for more (Extra, Triple).
@@ -63,7 +63,28 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Menu filter **High protein** (`/menu?f=protein`) and a full guide at `/nutrition`, sortable by most protein, protein per kcal or lightest.
   - **Protein boosts**: the pop-up, the builder and the cart suggest the topping that adds the most protein (with grams and price, one tap to add), or a high-protein item.
   - Admin → Stock → **Nutrition**: check every ingredient's values and type your supplier's label numbers where they differ. An ingredient with no values hides nutrition on the items that use it.
-- **Charity programme** (`/charity`). Each pizza size (and any item) has a fixed charity amount. The page shows the programme, the amount per size, the total raised by customers (completed orders) and the total given out (what you record in Sectors & money → Charity). Customers see their own total on **My account**, each order's share on its tracking page, and the cart shows what the order gives. Name, who it supports, your story, a link and whether to list each donation are in Admin → Settings → Charity programme.
+- **Charity programme** (`/charity`). Every pizza size and every menu item has a fixed charity amount. The page shows the programme, the amount for each size and menu section, the total raised by customers (completed orders) and the total given out (what you record in Sectors & money → Charity). Customers see their own total on **My account**, each order's share on its tracking page, and the cart shows what the order gives. Name, who it supports, your story, a link and whether to list each donation are in Admin → Settings → Charity programme.
+- **Charity amounts (the owner's rule, Dec 2026).** It runs on everything Hungry Bar sells:
+
+  | What | Rs per item |
+  |---|---|
+  | 1 Person pizza | 50 |
+  | 2 Person pizza | 75 |
+  | 4 Person pizza | 100 |
+  | Fresh juices | 20 |
+  | Subs & sandwiches | 20 |
+  | Everything else | 3.8% of the price, to the nearest Rs 5, at least Rs 5 |
+  | Deals & combos | the amounts of the items inside, added up |
+
+  3.8% is the share the owner's own amounts come to: Rs 1,325 out of Rs 35,080 of menu prices for those pizzas, juices, subs and sandwiches. Applied in December 2026 by the migration `20261212000000_charity_amounts`, the "everything else" amounts are:
+  - Classic Mint Mojito Rs 20;
+  - the other mojitos Rs 25;
+  - Chicken Lasagna Rs 45;
+  - Garlic Bread Rs 5;
+  - Water Rs 5;
+  - Detroit Box Rs 35 (3.8% of the average Detroit price; it was a placeholder Rs 50 before).
+
+  The rule is in Admin → Settings → Charity programme: the % for everything else and a flat amount per menu section. New items and price changes in the menu editor fill in the charity amount by it. "Apply the rule to every item now" updates the whole menu. Pizza sizes keep their own amounts (Menu → Pizza sizes).
 - **Homepage:** the banners carry a small line about the charity and the nutrition info, with two links under them.
 - **Share link for the builder:** `hungrybar.lk/build` opens "Build your own pizza" straight away (good for the Instagram bio).
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
@@ -204,7 +225,7 @@ The menu and prices come from **Menu Board 3**. These are **placeholders** — e
 | Rewards menu & bonuses | Admin → Customers & rewards / Settings | 150–1,650 pts; welcome 100; birthday 200 |
 | Veg topping extra prices | Pizza builder | Rs 80 (peppers/capsicum), Rs 60 (onion) on 1P |
 | Custom-pizza base price | Sizes | Set so base + 1 sauce + 1 cheese = your Margherita price |
-| Detroit royalty/charity | Sizes | Rs 100 / 50 |
+| Detroit royalty | Sizes | Rs 100 (charity Rs 35 by the 3.8% rule) |
 | Food photos | Admin → Menu → each item → Upload photo | The site shows drawn art until you add photos |
 | Delivery areas outside Dehiwala | Delivery & tables | Rs 200–400 |
 | Uber / PickMe commission | Settings | 30% / 25% |
@@ -328,7 +349,7 @@ src/lib/nutrition.ts                   nutrition: standard values per ingredient
 src/components/store/Nutrition.tsx     nutrition facts panel, pop-up, protein boosts; NutritionGuide.tsx = /nutrition
 src/lib/charity.ts                     charity totals (all customers, one customer); page at src/app/(store)/charity
 src/components/store/CustomiseModal.tsx the website pizza builder
-src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS)
+src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS); same 3/4 coverage per portion
 src/components/builder/PizzaBuilder.tsx the step-by-step builder (POS)
 src/app/(site)/…          customer website
 src/app/pos, kitchen, rider, admin     staff apps

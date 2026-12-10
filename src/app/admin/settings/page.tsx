@@ -9,11 +9,12 @@ import { smsConfig } from "@/lib/sms";
 export const metadata = { title: "Settings" };
 
 export default async function Settings() {
-  const [s, packaging, sms, saved] = await Promise.all([
+  const [s, packaging, sms, saved, itemCats] = await Promise.all([
     getAllSettings(),
     db.ingredient.findMany({ where: { isPackaging: true, active: true }, select: { id: true, name: true } }),
     smsConfig(),
     getSetting("sms"),
+    db.category.findMany({ where: { products: { some: { kind: "ITEM" } } }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } }),
   ]);
   const testMode = process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true";
   const integrations = [
@@ -33,7 +34,7 @@ export default async function Settings() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <SettingsForm shop={s.shop} hours={s.hours} orders={s.orders} rewards={s.rewards} charity={s.charity} packaging={packaging} />
+      <SettingsForm shop={s.shop} hours={s.hours} orders={s.orders} rewards={s.rewards} charity={s.charity} itemCategories={itemCats} packaging={packaging} />
       <section className="card mt-4 p-4">
         <h2 className="mb-2 font-bold">Integrations</h2>
         <ul className="space-y-1 text-sm">

@@ -196,20 +196,55 @@ function Piece({ visual, seed }: { visual: string; seed: number }) {
   }
 }
 
-const PIECES_PER_PORTION: Record<string, number> = {
-  pepperoni: 9,
-  chicken: 11,
-  beef: 12,
-  pepper_green: 9,
-  pepper_red: 9,
-  capsicum: 9,
-  onion: 9,
-  paneer: 10,
-  olive: 10,
-  mushroom: 9,
-  jalapeno: 9,
-  corn: 16,
+/**
+ * Clusters for one portion (Hungry Bar's pizzas are 3/4 covered at the first pick): measured so one portion
+ * covers about 72% of the pie for meats, 45% for vegetables. Extra / triple portions add 75% more each.
+ * A cluster is a few pieces drawn once in <defs> and placed with a <use>, so a loaded pizza stays light.
+ */
+export const PIECES_PER_PORTION: Record<string, number> = {
+  pepperoni: 50,
+  chicken: 40,
+  beef: 45,
+  pepper_green: 30,
+  pepper_red: 29,
+  capsicum: 33,
+  onion: 46,
+  paneer: 29,
+  olive: 42,
+  mushroom: 53,
+  jalapeno: 43,
+  corn: 33,
 };
+/** Pieces in one cluster */
+const CLUSTER: Record<string, number> = { pepperoni: 1, chicken: 3, beef: 3, pepper_green: 3, pepper_red: 3, capsicum: 2, onion: 2, paneer: 3, olive: 3, mushroom: 2, jalapeno: 2, corn: 5 };
+/** Chunkier pieces for toppings that are cut small */
+const PIECE_GROW: Record<string, number> = { pepperoni: 1.25, chicken: 1.55, beef: 1.55, pepper_green: 1.3, pepper_red: 1.3, capsicum: 1.35, onion: 1.25, paneer: 1.35, olive: 1.3, mushroom: 1.3, jalapeno: 1.3, corn: 1.4 };
+const VARIANTS = 6;
+/** Melted-cheese blobs per cheese level (one portion ≈ 3/4 of the pie), drawn from a few shapes */
+export const CHEESE_BLOBS = [0, 63, 80, 96];
+const CHEESE_SHAPES = 5;
+const PIECE_KEYS = Object.keys(PIECE_GROW);
+/** short id part for a topping's drawn clusters */
+const pk = (v: string) => (PIECE_KEYS.includes(v) ? String(PIECE_KEYS.indexOf(v)) : v);
+
+/** Drawn pieces per topping (clusters reuse them) */
+const SHAPES = 3;
+/** One cluster: a few of the drawn pieces, each turned and sized at random */
+function Cluster({ visual, seed, scale, href }: { visual: string; seed: number; scale: number; href: (k: number) => string }) {
+  const rand = rng(seed);
+  const n = CLUSTER[visual] ?? 2;
+  const g = scale * (PIECE_GROW[visual] ?? 1);
+  return (
+    <>
+      {Array.from({ length: n }, (_, j) => {
+        const a = rand() * Math.PI * 2;
+        const d = j ? (9 + rand() * 8) * g : 0;
+        const sc = g * (0.85 + rand() * 0.3);
+        return <use key={j} href={href((seed + j) % SHAPES)} transform={`translate(${f(Math.cos(a) * d)} ${f(Math.sin(a) * d)}) rotate(${Math.round(rand() * 360)}) scale(${f(sc)})`} />;
+      })}
+    </>
+  );
+}
 
 function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true, board = true, sliced = false, animate = true, className, steam }: PizzaArtProps) {
   const uid = useId().replace(/:/g, "");
@@ -230,19 +265,31 @@ function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true,
   const inner = R - rim;
 
   const groups = useMemo(() => {
-    const byVisual: { sauce: number; cheese: number; pieces: { id: string; visual: string; portions: number }[] } = { sauce: 0, cheese: 0, pieces: [] };
+    const byVisual: { sauce: number; cheese: number; pieces: { id: string; visual: string; portions: number; top: boolean }[] } = { sauce: 0, cheese: 0, pieces: [] };
     for (const t of catalog.toppings) {
       const n = toppings[t.id] ?? 0;
       if (n <= 0) continue;
       if (t.visual === "sauce") byVisual.sauce += n;
       else if (t.visual === "cheese") byVisual.cheese += n;
-      else byVisual.pieces.push({ id: t.id, visual: t.visual, portions: n });
+      else byVisual.pieces.push({ id: t.id, visual: t.visual, portions: n, top: t.group === "MEAT" });
     }
     return byVisual;
   }, [catalog.toppings, toppings]);
 
   const piecesScale = Math.min(1.25, Math.max(0.9, scale * 1.05));
-  const sizeFactor = shape === "RECT" ? 1 : 0.75 + 0.45 * ((scale - 0.8) / 0.2);
+  // about the same share of the pie on every size (a touch less on the smallest; the Detroit pan is bigger)
+  const sizeFactor = shape === "RECT" ? 1.6 : 0.9 + 0.1 * ((scale - 0.8) / 0.2);
+  // every piece on the pie, toppings mixed together; each is a <use> of one of a few drawn pieces
+  const pieces = useMemo(() => {
+    const all: { key: string; visual: string; v: number; x: number; y: number; i: number; n: number; z: number }[] = [];
+    for (const g of groups.pieces) {
+      const n = Math.max(2, Math.round((PIECES_PER_PORTION[g.visual] ?? 20) * sizeFactor * (1 + 0.75 * (g.portions - 1))));
+      const seed = hashStr(g.id);
+      spreadPoints(shape, inner, n, seed % 100000, 12).forEach((p, i) => all.push({ key: `${g.id}-${i}`, visual: g.visual, v: (seed + i) % VARIANTS, x: p.x, y: p.y, i, n, z: ((hashStr(`${g.id}:${i}`) % 10007) / 10007) * 0.6 + (g.top ? 0.4 : 0) }));
+    }
+    return all.sort((a, b) => a.z - b.z);
+  }, [groups.pieces, shape, inner, sizeFactor]);
+  const visuals = [...new Set(groups.pieces.map((g) => g.visual))];
 
   // Base outline paths
   const rectW = R * 1.3;
@@ -277,6 +324,21 @@ function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true,
         <filter id={id("pa-soft")} x="-10%" y="-10%" width="120%" height="120%">
           <feGaussianBlur stdDeviation="1.2" />
         </filter>
+        {visuals.flatMap((v) =>
+          Array.from({ length: SHAPES }, (_, k) => (
+            <g key={`q${v}-${k}`} id={id(`q${pk(v)}-${k}`)}>
+              <Piece visual={v} seed={hashStr(v) + k * 977} />
+            </g>
+          )),
+        )}
+        {visuals.flatMap((v) =>
+          Array.from({ length: VARIANTS }, (_, k) => (
+            <g key={`${v}-${k}`} id={id(`p${pk(v)}-${k}`)}>
+              <Cluster visual={v} seed={hashStr(v) + k * 977} scale={piecesScale} href={(q) => `#${id(`q${pk(v)}-${q}`)}`} />
+            </g>
+          )),
+        )}
+        {cheeseLevel > 0 && Array.from({ length: CHEESE_SHAPES }, (_, k) => <path key={`c${k}`} id={id(`c${k}`)} d={blobPath(0, 0, 10, 300 + k, 0.4, 7)} />)}
         <clipPath id={id("pa-inner")}>
           {shape === "RECT" ? (
             <rect x={C - rectW + rim} y={C - rectH + rim} width={(rectW - rim) * 2} height={(rectH - rim) * 2} rx={10} />
@@ -367,39 +429,34 @@ function PizzaArtInner({ catalog, sizeId, crustId, toppings, scaleBySize = true,
               {cheeseLevel >= 2 && shape === "RECT" && (
                 <rect x={C - rectW + rim + 4} y={C - rectH + rim + 4} width={(rectW - rim - 4) * 2} height={(rectH - rim - 4) * 2} rx={12} fill="#FBE29A" opacity={0.6} />
               )}
-              {spreadPoints(shape, inner * 0.97, Math.round((18 + cheeseLevel * 12) * sizeFactor), 777, 4).map((p, i) => (
-                <path
-                  key={i}
-                  d={blobPath(p.x, p.y, (10 + (i % 4) * 3) * p.s * (cheeseLevel >= 3 ? 1.25 : 1), 300 + i, 0.4, 7)}
-                  fill={i % 5 === 0 ? "#FFF3C4" : "#FCE7A2"}
-                  stroke="#EFC45F"
-                  strokeWidth={0.8}
-                  opacity={0.96}
-                  className={animate ? "animate-drop" : ""}
-                  style={{ animationDelay: `${(i % 12) * 18}ms`, transformOrigin: `${p.x}px ${p.y}px` }}
-                />
-              ))}
+              <g fill="#FCE7A2" stroke="#EFC45F" strokeWidth={0.55} opacity={0.96}>
+                {spreadPoints(shape, inner * 0.97, Math.round(CHEESE_BLOBS[Math.min(3, cheeseLevel)] * (shape === "RECT" ? 1.6 : sizeFactor)), 777, 4).map((p, i) => {
+                  const href = `#${id(`c${i % CHEESE_SHAPES}`)}`;
+                  const sc = f(((10 + (i % 4) * 3) / 10) * p.s * [1, 1.15, 1.3, 1.45][Math.min(3, cheeseLevel)]);
+                  const fill = i % 5 === 0 ? "#FFF3C4" : undefined;
+                  return animate ? (
+                    <g key={i} transform={`translate(${Math.round(p.x)} ${Math.round(p.y)}) scale(${sc})`}>
+                      <use href={href} fill={fill} className="animate-drop" style={{ animationDelay: `${(i % 12) * 18}ms` }} />
+                    </g>
+                  ) : (
+                    <use key={i} href={href} fill={fill} transform={`translate(${Math.round(p.x)} ${Math.round(p.y)}) scale(${sc})`} />
+                  );
+                })}
+              </g>
               {cheeseLevel >= 3 &&
                 spreadPoints(shape, inner * 0.85, 14, 501, 8).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={2.5 + (i % 3)} fill="#D39A3A" opacity={0.55} />)}
             </g>
           )}
 
           {/* pieces */}
-          {groups.pieces.map((g) => {
-            const per = Math.round((PIECES_PER_PORTION[g.visual] ?? 9) * sizeFactor);
-            const pts = spreadPoints(shape, inner, per * g.portions, hashStr(g.id) % 100000, 12);
-            return (
-              <g key={g.id}>
-                {pts.map((p, i) => (
-                  <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
-                    <g transform={`rotate(${p.rot.toFixed(0)}) scale(${(p.s * piecesScale).toFixed(2)})`}>
-                      <g className={animate ? "animate-drop" : ""} style={{ animationDelay: `${(i % per) * 35}ms` }}>
-                        <Piece visual={g.visual} seed={hashStr(g.id) + i} />
-                      </g>
-                    </g>
-                  </g>
-                ))}
+          {pieces.map((p) => {
+            const href = `#${id(`p${pk(p.visual)}-${p.v}`)}`;
+            return animate ? (
+              <g key={p.key} transform={`translate(${Math.round(p.x)} ${Math.round(p.y)})`}>
+                <use href={href} className="animate-drop" style={{ animationDelay: `${Math.round(p.i * Math.min(35, 600 / p.n))}ms` }} />
               </g>
+            ) : (
+              <use key={p.key} href={href} x={Math.round(p.x)} y={Math.round(p.y)} />
             );
           })}
 

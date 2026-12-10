@@ -11,6 +11,7 @@ import { saveImage } from "../media";
 import { checkLowStock } from "../orders";
 import { credit, debit } from "../points";
 import { DEFAULTS, setSetting, type SettingKey } from "../settings";
+import { itemCharity } from "../giving";
 import { adjustStamps as adjustStampsFor } from "../stamps";
 import { vapidKeys } from "../env";
 import { randomHex } from "../webcrypto";
@@ -472,7 +473,21 @@ const charitySchema = z.object({
   story: z.string().trim().max(1500),
   link: z.string().trim().max(200).refine((v) => !v || /^https?:\/\//.test(v), "The link should start with https://"),
   showDonations: z.boolean(),
+  percent: z.coerce.number().min(0, "The rate can't be negative").max(50, "That rate looks too high"),
+  fixed: z.record(z.string(), z.coerce.number().min(0).max(5000)).transform((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v > 0))),
 });
+
+/** Sets the charity amount on every menu item by the rule (fixed per category, else % of price). Pizzas keep the amounts on their sizes. */
+export async function applyCharityRule() {
+  return guard(async () => {
+    const row = await db.setting.findUnique({ where: { key: "charity" } });
+    const rule = { ...DEFAULTS.charity, ...((row?.value as object) ?? {}) };
+    const variants = await db.productVariant.findMany({ where: { sizeId: null, product: { kind: "ITEM" } }, select: { id: true, price: true, charity: true, product: { select: { category: { select: { slug: true } } } } } });
+    const changes = variants.map((v) => ({ id: v.id, to: itemCharity(v.price, v.product.category?.slug, rule) })).filter((c, i) => c.to !== variants[i].charity);
+    for (let i = 0; i < changes.length; i += 25) await db.$transaction(changes.slice(i, i + 25).map((c) => db.productVariant.update({ where: { id: c.id }, data: { charity: c.to } })));
+    return { id: String(changes.length) };
+  }, ["/admin/menu", "/admin/settings", "/", "/menu", "/pos", "/charity"]);
+}
 
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {

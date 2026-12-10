@@ -588,10 +588,12 @@ export function paintCheese(c: Ctx, k: number, spec: BaseSpec, cheeses: LayerIte
     const r = rng(500 + idx * 31 + lvl);
     const rect = spec.shape === "RECT";
     const area = rect ? 1.55 : 1; // pan has more surface
-    if (style === "mozz") {
+    const melt = style === "mozz" || style === "cheddar";
+    if (melt) {
       // one continuous melted sheet with gaps where the sauce shows through
-      const n = Math.round((rect ? [0, 130, 160, 190] : [0, 52, 78, 104])[lvl] * (rect ? 1 : area) * (idx ? 0.6 : 1));
-      const s = [0, 50, 54, 58][lvl] * (rect ? 1.2 : 1);
+      // one portion melts over about 3/4 of a round pie (a Detroit pan is cheese edge to edge)
+      const n = Math.round((rect ? [0, 130, 160, 190] : [0, 74, 104, 136])[lvl] * (rect ? 1 : area) * (idx ? 0.6 : 1));
+      const s = (rect ? [0, 50, 54, 58] : [0, 56, 58, 60])[lvl] * (rect ? 1.2 : 1);
       const pts = spread(n, sampler(spec, rect ? -10 : 8), r);
       const sheet = new Path2D();
       const lumps: { x: number; y: number; rx: number }[] = [];
@@ -602,15 +604,16 @@ export function paintCheese(c: Ctx, k: number, spec: BaseSpec, cheeses: LayerIte
         lumps.push({ x, y, rx });
       }
       const g = c.createRadialGradient(MID - 110, MID - 130, 0, MID, MID, 520);
-      g.addColorStop(0, "#FDF1CF");
-      g.addColorStop(0.55, "#F8E3A9");
-      g.addColorStop(1, "#EFCE86");
+      const ched = style === "cheddar";
+      g.addColorStop(0, ched ? "#FFD27A" : "#FDF1CF");
+      g.addColorStop(0.55, ched ? "#F6B545" : "#F8E3A9");
+      g.addColorStop(1, ched ? "#E99A2A" : "#EFCE86");
       c.fillStyle = g;
       c.fill(sheet);
       c.save();
       c.clip(sheet);
       // each melted lump puffs up a little and catches the light
-      for (const l of lumps) spot(c, l.x - l.rx * 0.2, l.y - l.rx * 0.25, l.rx * 0.9, [255, 251, 236], 0.32);
+      for (const l of lumps) spot(c, l.x - l.rx * 0.2, l.y - l.rx * 0.25, l.rx * 0.9, ched ? [255, 226, 150] : [255, 251, 236], 0.32);
       mottle(c, 50, 50, 900, 900, 0.32, 12 + idx);
       for (let i = 0; i < 22; i++) {
         const [x, y] = sampler(spec, 0)(r);
@@ -629,19 +632,21 @@ export function paintCheese(c: Ctx, k: number, spec: BaseSpec, cheeses: LayerIte
       grain(c, 50, 50, 900, 900, 0.1);
       innerEdge(c, k, sheet, "rgba(196,132,46,.75)", 9);
       c.restore();
-    } else if (style === "cheddar") {
-      const n = Math.round([0, 420, 650, 900][lvl] * area);
+    }
+    if (style === "cheddar") {
+      // shreds on top of the melted layer, still holding their shape
+      const n = Math.round([0, 260, 380, 500][lvl] * area);
       const pick = sampler(spec, 6);
       c.lineCap = "round";
       for (let i = 0; i < n; i++) {
         const [x, y] = pick(r);
         const a = r() * TAU;
-        const len = 10 + r() * 16;
+        const len = 12 + r() * 18;
         const col = mix([236, 146, 30], [252, 200, 86], r());
         c.beginPath();
         c.moveTo(x - (Math.cos(a) * len) / 2, y - (Math.sin(a) * len) / 2);
         c.quadraticCurveTo(x + (r() - 0.5) * 6, y + (r() - 0.5) * 6, x + (Math.cos(a) * len) / 2, y + (Math.sin(a) * len) / 2);
-        c.lineWidth = 4.5 + r() * 2.5;
+        c.lineWidth = 5.5 + r() * 3;
         c.strokeStyle = rgba(mix(col, [150, 80, 10], 0.25));
         c.stroke();
         c.lineWidth *= 0.55;
@@ -657,17 +662,17 @@ export function paintCheese(c: Ctx, k: number, spec: BaseSpec, cheeses: LayerIte
       c.restore();
     } else if (style === "parm") {
       const pick = sampler(spec, 4);
-      for (let i = 0; i < 700 * lvl; i++) {
+      for (let i = 0; i < 2600 * lvl; i++) {
         const [x, y] = pick(r);
-        dot(c, x, y, 0.8 + r() * 1.8, mix([250, 242, 214], [226, 206, 160], r()), 0.9);
+        dot(c, x, y, 1.2 + r() * 2.4, mix([250, 242, 214], [226, 206, 160], r()), 0.9);
       }
-    } else {
+    } else if (!melt) {
       const pick = sampler(spec, 10);
-      const pts = spread(Math.round(30 * lvl * area), pick, r);
+      const pts = spread(Math.round(230 * lvl * area), pick, r);
       for (const [x, y] of pts) {
-        for (let j = 0; j < 3; j++) {
-          const rr = 5 + r() * 7;
-          const p = blob(x + (r() - 0.5) * 14, y + (r() - 0.5) * 14, rr, rr * (0.7 + r() * 0.3), r, 0.6, 7);
+        for (let j = 0; j < 4; j++) {
+          const rr = 7 + r() * 9;
+          const p = blob(x + (r() - 0.5) * 22, y + (r() - 0.5) * 22, rr, rr * (0.7 + r() * 0.3), r, 0.6, 7);
           const g = c.createRadialGradient(x - 3, y - 3, 0, x, y, rr * 1.4);
           g.addColorStop(0, "#FFFFFB");
           g.addColorStop(1, "#E7E1CF");
@@ -704,26 +709,50 @@ export const PIECE_R: Record<string, number> = {
 };
 /** Pieces are drawn bigger than their raw drawing size (real pepperoni ≈ 1/7 of a large pizza) */
 export const PIECE_SCALE = 1.5;
-/** Pieces per portion on the biggest round pizza */
+/** Chunkier pieces for toppings that are cut small, so a loaded pizza isn't hundreds of crumbs */
+export const PIECE_GROW: Record<string, number> = {
+  chicken: 1.45,
+  beef: 1.45,
+  sausage: 1.3,
+  prawn: 1.35,
+  pepper_green: 1.2,
+  pepper_red: 1.2,
+  capsicum: 1.25,
+  onion: 1.15,
+  paneer: 1.25,
+  olive: 1.15,
+  mushroom: 1.15,
+  jalapeno: 1.15,
+  pineapple: 1.2,
+  tomato: 1.1,
+  corn: 1.3,
+};
+export const pieceSize = (visual: string) => PIECE_SCALE * (PIECE_GROW[visual] ?? 1);
+/**
+ * Pieces for one portion on a round pizza (Hungry Bar's pizzas are 3/4 covered at the first pick).
+ * Measured so one portion covers about 72% of the pie for meats, 45% for vegetables (thin strips and
+ * rings look full long before they cover the pie, and they sit on top of the meat), less for garnish.
+ * Extra / triple portions add 75% more each.
+ */
 export const PIECES_PER_PORTION: Record<string, number> = {
-  pepperoni: 9,
-  chicken: 10,
-  beef: 12,
-  pepper_green: 8,
-  pepper_red: 8,
-  capsicum: 9,
-  onion: 8,
-  paneer: 11,
-  olive: 13,
-  mushroom: 8,
-  jalapeno: 11,
-  corn: 20,
-  tomato: 6,
-  basil: 7,
-  pineapple: 10,
-  sausage: 12,
-  prawn: 7,
-  chilli: 14,
+  pepperoni: 39,
+  chicken: 67,
+  beef: 142,
+  sausage: 145,
+  prawn: 99,
+  pepper_green: 95,
+  pepper_red: 97,
+  capsicum: 103,
+  onion: 79,
+  mushroom: 73,
+  olive: 115,
+  jalapeno: 100,
+  paneer: 126,
+  tomato: 55,
+  pineapple: 107,
+  corn: 337,
+  basil: 77,
+  chilli: 94,
 };
 export const PIECE_VISUALS = Object.keys(PIECE_R);
 
@@ -1250,13 +1279,13 @@ export function spritesFor(visual: string, name: string, u: number): Sprite[] {
   const hit = spriteCache.get(key);
   if (hit) return hit;
   const out: Sprite[] = [];
-  const R = (PIECE_R[visual] ?? 22) * 1.45 * PIECE_SCALE;
+  const R = (PIECE_R[visual] ?? 22) * 1.45 * pieceSize(visual);
   const margin = Math.ceil(8 * u) + 4;
   const px = Math.ceil(2 * R * u) + margin * 2;
   for (let v = 0; v < VARIANTS; v++) {
     const img = makeCanvas(px);
     const c = ctxOf(img);
-    c.setTransform(u * PIECE_SCALE, 0, 0, u * PIECE_SCALE, px / 2, px / 2);
+    c.setTransform(u * pieceSize(visual), 0, 0, u * pieceSize(visual), px / 2, px / 2);
     drawPiece(c, visual, name, rng(hashStr(visual) + v * 977));
     const shadow = makeCanvas(px);
     const s = ctxOf(shadow);
@@ -1280,7 +1309,7 @@ export function scatter(id: string, n: number, spec: BaseSpec, visual: string) {
     scatterCache.set(key, s);
   }
   if (s.pts.length < n) {
-    const pad = (PIECE_R[visual] ?? 20) * PIECE_SCALE * 0.55;
+    const pad = (PIECE_R[visual] ?? 20) * pieceSize(visual) * 0.55;
     const pick = sampler(spec, pad);
     const r = s.r;
     while (s.pts.length < n) {

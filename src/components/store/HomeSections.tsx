@@ -181,7 +181,7 @@ export function GoodStuffStrip() {
         <Link href="/charity" className={`${pill} bg-cream-100 ring-1 ring-cream-300 hover:ring-mustard`}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mustard text-char"><Icon name="heart" fill className="h-3.5 w-3.5" /></span>
           <span className="min-w-0 flex-1">
-            <span className="hidden md:inline">{s.config.charity.name}: </span>Every pizza gives back
+            <span className="hidden md:inline">{s.config.charity.name}: </span>Every order gives back
           </span>
           <Icon name="right" className="h-4 w-4 shrink-0 text-char-400" />
         </Link>

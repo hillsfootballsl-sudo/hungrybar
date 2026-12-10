@@ -56,7 +56,7 @@ function Kicker({ index, theme }: { index: number; theme: string }) {
     <p className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[.12em] md:mb-3 md:text-xs ${tone}`}>
       {showCharity ? (
         <>
-          <Icon name="heart" fill className={`h-3 w-3 md:h-3.5 md:w-3.5 ${theme === "cream" ? "text-tomato" : "text-mustard"}`} /> Every pizza gives back
+          <Icon name="heart" fill className={`h-3 w-3 md:h-3.5 md:w-3.5 ${theme === "cream" ? "text-tomato" : "text-mustard"}`} /> Every order gives back
         </>
       ) : (
         <>

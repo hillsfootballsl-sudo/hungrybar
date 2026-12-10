@@ -144,7 +144,10 @@ export function CustomiseModal() {
   const defaults = () => (product ? { ...product.toppings } : { ...(sauce ? { [sauce.id]: 1 } : {}), ...(cheese ? { [cheese.id]: 1 } : {}) });
 
   useEffect(() => {
-    if (!c) return;
+    if (!c) {
+      setToppings({}); // the next pizza opened starts empty, so all its toppings drop in together
+      return;
+    }
     setSizeId(src?.sizeId ?? c.sizeId ?? sizes[sizes.length > 1 ? 1 : 0]?.id ?? sizes[0]?.id ?? "");
     setCrustId(src?.crustId ?? cat.crusts[0]?.id ?? "");
     setToppings(src?.toppings ?? defaults());

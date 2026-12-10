@@ -97,7 +97,7 @@ export function AccountClient({ tab: initialTab, orders, giving }: { tab: string
               </>
             ) : (
               <>
-                <p className="text-lg font-extrabold leading-tight">Every pizza you order gives back</p>
+                <p className="text-lg font-extrabold leading-tight">Every order you place gives back</p>
                 <p className="text-sm text-char-500">Your total will show here once your first order is completed.</p>
               </>
             )}
