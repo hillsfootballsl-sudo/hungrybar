@@ -207,6 +207,27 @@ POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a r
   - **Reviews** (average stars, tags, every comment, low ratings flagged)
   - Settings (hours, ordering, points rules, **SMS login**)
 
+### Reports (owner only)
+Admin → **📈 Reports**. Only the **owner** account sees the link and can open the page. Managers get an "Owner only" message, and the check is made on the server.
+
+- **Filters:** period (today, yesterday, last 7/30/90 days, this month, last month, this year, any of the last 24 months, or your own dates), channel, order type, and what to compare with (the period before, or the same time last year). The address bar keeps your choices, so you can bookmark a view.
+- **Overview:** the headline numbers, each with its change, plus a short "in plain words" summary and the daily (or monthly) sales chart.
+- **Sales:** busiest hours and days (heat map), channels, order types, payments, delivery areas and couriers, promo codes, basket size, and cancellations with reasons.
+- **Money & accounts:** profit & loss, month by month, money set aside per sector (collected, paid out, still held), supplier bills, payouts and the cash drawer.
+- **Products:** fastest and slowest movers, items that didn't sell, what's rising and falling, sizes, crusts, toppings added or removed, build-your-own favourites, and what's bought together.
+- **Customers:**
+  - Groups: regulars, coming back, new, cooling off, at risk, tried once, lost. Each group comes with what to do about it.
+  - How often people come back and how long between orders.
+  - Monthly "coming back" tables.
+  - Top customers (phone numbers partly hidden).
+  - What new and returning customers order.
+  - Rewards and stamps.
+  - Reviews.
+- **Stock:** stock value, what was used and bought, wastage, how many days each item will last, and supplier bills.
+- **Team:** orders and sales by staff member, kitchen times by hour, riders, shifts with cash over or short, and wastage by person.
+- **Royalty & charity:** what was set aside, by item and month, what's been paid, and what's still owed.
+- **Downloads ("PDF / Excel"):** choose everything or only some sections. The **PDF** is an A4 report you can share straight to WhatsApp or email from a phone, or download or open. **Excel** has one sheet per section with real numbers you can add up. Both follow the filters on screen.
+
 ---
 
 ## ⚠️ Numbers you must check (sample data)

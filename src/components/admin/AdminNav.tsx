@@ -8,6 +8,7 @@ import { fmtDateTime } from "@/lib/time";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: "📊" },
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
+  { href: "/admin/reports", label: "Reports", icon: "📈", owner: true },
   { href: "/admin/sectors", label: "Sectors & money", icon: "💰" },
   { href: "/admin/inventory", label: "Stock", icon: "📦" },
   { href: "/admin/purchases", label: "Purchases & suppliers", icon: "🚚" },
@@ -26,7 +27,7 @@ const NAV = [
 
 type N = { id: string; type: string; title: string; body: string | null; link: string | null; read: boolean; createdAt: string };
 
-export function AdminNav({ name }: { name: string }) {
+export function AdminNav({ name, role }: { name: string; role?: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [bell, setBell] = useState(false);
@@ -44,7 +45,7 @@ export function AdminNav({ name }: { name: string }) {
 
   const links = (
     <nav className="flex flex-col gap-0.5">
-      {NAV.map((n) => {
+      {NAV.filter((n) => !("owner" in n) || role === "OWNER").map((n) => {
         const active = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
         return (
           <Link key={n.href} href={n.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold ${active ? "bg-tomato text-white" : "text-cream/80 hover:bg-white/10"}`}>
