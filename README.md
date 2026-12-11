@@ -8,6 +8,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 | Dine-in QR ordering | `/t/<table-code>` (printed QR per table) | Customers at tables |
 | POS (Android tablet + Bluetooth printer) | `/pos` | Owner, manager, cashier |
 | Kitchen display | `/kitchen` | Kitchen (any screen/TV) |
+| Kitchen recipe book (SOP sheets) | `/kitchen/sop` | Kitchen, cashier, manager, owner |
 | TV menu boards (3 TVs above the counter) | `/tv` (setup), `/tv/1`, `/tv/2`, `/tv/3` | Customers in the shop |
 | Rider app | `/rider` | Delivery riders |
 | Admin back-office | `/admin` | Owner, manager |
@@ -60,7 +61,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
     - Tap again for more (Extra, Triple).
     - **–** takes one portion off.
     - The bar above the steps sets the amount exactly: None · Regular · Extra · Triple, or scoops for sauce.
-  - **Finish** step: the note for the kitchen, a summary of the pizza, what goes to charity, protein suggestions, the full nutrition facts, and allergens.
+  - **Finish** step: the note for the kitchen, a summary of the pizza, protein suggestions, the full nutrition facts, and allergens.
   - Calories and protein per person sit on top of the pizza and change as you add toppings. Tapping a topping shows how much protein a portion adds; the Meats step names the one with the most.
   - **Add to order** stays pinned at the bottom with the live price and quantity. The cart shows the same realistic picture.
   - Admin → Pizza builder: each topping has a picture type (pepperoni, chicken, beef, sausage, prawn, peppers, capsicum, onion, tomato, paneer, olive, mushroom, jalapeño, chilli, corn, pineapple, basil). Sauces and cheeses take their colour from the name: BBQ, pesto, garlic/white, peri-peri and curry sauces; cheddar, parmesan, feta/paneer cheeses.
@@ -69,8 +70,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Menu filter **High protein** (`/menu?f=protein`) and a full guide at `/nutrition`, sortable by most protein, protein per kcal or lightest.
   - **Protein boosts**: the pop-up, the builder and the cart suggest the topping that adds the most protein (with grams and price, one tap to add), or a high-protein item.
   - Admin → Stock → **Nutrition**: check every ingredient's values and type your supplier's label numbers where they differ. An ingredient with no values hides nutrition on the items that use it.
-- **Charity programme** (`/charity`). Every pizza size and every menu item has a fixed charity amount. The page shows the programme, the amount for each size and menu section, the total raised by customers (completed orders) and the total given out (what you record in Sectors & money → Charity). Customers see their own total on **My account**, each order's share on its tracking page, and the cart shows what the order gives. Name, who it supports, your story, a link and whether to list each donation are in Admin → Settings → Charity programme.
-- **Charity amounts (the owner's rule, Dec 2026).** It runs on everything Hungry Bar sells:
+- **Charity is private (accounts only, Dec 2026).** Customers never see it: no charity page, no amounts on the menu, builder, cart, tracking page, My account, homepage or TV screens. Old `/charity` links go to the home page. The amounts are still set aside on every order for the owner's own books:
 
   | What | Rs per item |
   |---|---|
@@ -82,16 +82,8 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   | Everything else | 3.8% of the price, to the nearest Rs 5, at least Rs 5 |
   | Deals & combos | the amounts of the items inside, added up |
 
-  3.8% is the share the owner's own amounts come to: Rs 1,325 out of Rs 35,080 of menu prices for those pizzas, juices, subs and sandwiches. Applied in December 2026 by the migration `20261212000000_charity_amounts`, the "everything else" amounts are:
-  - Classic Mint Mojito Rs 20;
-  - the other mojitos Rs 25;
-  - Chicken Lasagna Rs 45;
-  - Garlic Bread Rs 5;
-  - Water Rs 5;
-  - Detroit Box Rs 35 (3.8% of the average Detroit price; it was a placeholder Rs 50 before).
-
-  The rule is in Admin → Settings → Charity programme: the % for everything else and a flat amount per menu section. New items and price changes in the menu editor fill in the charity amount by it. "Apply the rule to every item now" updates the whole menu. Pizza sizes keep their own amounts (Menu → Pizza sizes).
-- **Homepage:** the banners carry a small line about the charity and the nutrition info, with two links under them.
+  The rule is in Admin → Settings → **Charity (accounts only)**: the name in your accounts, who it supports (your own note), the % for everything else and a flat amount per menu section. New items and price changes in the menu editor fill in the amount by it; "Apply the rule to every item now" updates the whole menu. Pizza sizes keep their own amounts (Menu → Pizza sizes). What was set aside and what was paid out are in Sectors & money and Reports → Royalty & charity.
+- **Homepage:** the banners carry a small line about the nutrition info.
 - **Share link for the builder:** `hungrybar.lk/build` opens "Build your own pizza" straight away (good for the Instagram bio).
 - **Installable app (PWA).** "Install app" on Android, Add-to-Home-Screen steps on iPhone, an offline page, and app shortcuts.
 - **Info pages:** store info and delivery areas, help/FAQ (halal, allergens, contact), about, terms, privacy, and table QR ordering.
@@ -203,7 +195,7 @@ When the team eats from the menu, record it so stock stays right and the cost is
 ### TV menu boards (3 × 32" TVs above the counter)
 Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's browser (or a TV stick), open one link and press OK / click for full screen:
 - **`/tv/1` – left TV, pizzas:** round pizzas with 1/2/4-person prices, toppings, veg marks and bestseller stickers; Detroit squares; build-your-own base prices; crust choices.
-- **`/tv/2` – middle TV, animated promos:** every Hungry Deal (pizza rolls in, items pop in, "Save Rs." burst), the live pizza builder (sauce, cheese, meat and veg drop onto the pizza), fresh juices, Hungry Rewards with a **QR code to order**, charity, and any **homepage banner that has a picture** (so the owner can add their own promo artwork). A ticker with every deal runs along the bottom. `?slide=N&hold=1` keeps one slide on screen.
+- **`/tv/2` – middle TV, animated promos:** every Hungry Deal (pizza rolls in, items pop in, "Save Rs." burst), the live pizza builder (sauce, cheese, meat and veg drop onto the pizza), fresh juices, Hungry Rewards with a **QR code to order**, and any **homepage banner that has a picture** (so the owner can add their own promo artwork). A ticker with every deal runs along the bottom. `?slide=N&hold=1` keeps one slide on screen.
 - **`/tv/3` – right TV:** subs & sandwiches, sides, fresh juices, mojitos and drinks, balanced over three columns.
 - Built for **1920 × 1080** and scaled to fit any screen. Prices and items come from the menu: edits show on the TVs within about 2 minutes, and new items fit in by themselves (rows and names shrink to fit). The screens keep themselves awake where the browser allows and reload twice a day.
 
@@ -212,7 +204,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
 - **Payments.** Cash keypad with change, card, and pay-later tabs. A manager PIN approves discounts and voids. Shifts track the cash drawer and print a Z report.
 - **Printing.** Bluetooth (Chrome on Android), the RawBT app, or the normal print dialog. Prints receipts with points, kitchen tickets, and opens the cash drawer.
-- **Kitchen tickets by section.** Each section gets its own kitchen ticket (KOT) on its own printer: **Pizza** (Pizzas + Detroit Squares), **Subs & Sandwiches**, **Juices & Mojitos**. Sides, drinks and everything else go on the **Sides & Extras** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
+- **Kitchen tickets by section.** Each kitchen gets its own ticket (KOT) on its own printer: **Pizzas & Sides** (Pizzas, Detroit Squares, garlic bread, lasagna and the other sides), **Subs & Sandwiches**, **Juices & Mojitos**. Water and anything not in a kitchen go on the **Counter** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
 
 ### New online orders: ring → accept → print
 - **The POS rings.** A new website/app or table-QR order rings the POS and fills the screen: **"New order received!"** with the customer, phone, address, items, note and total. It rings **non-stop with a loud phone ring** (and the tab title flashes) until someone **accepts it** or taps **Check / reject** to look at it. If a checked order is still waiting 3 minutes later, it rings again. Opening **Orders** also counts as checking the orders waiting at that moment; an order that comes in while Orders is open still rings and pops up.
@@ -225,8 +217,16 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
 
 ### Kitchen display & rider app
 - **Kitchen display:** New → Making → Ready, with timers and combo items spelled out. It rings when an accepted order arrives.
-- **A tablet for each kitchen section.** Open `/kitchen` on each tablet and tap its section at the top (**Pizza**, **Subs & Sandwiches**, **Juices & Mojitos**, **Sides & Extras**); the tablet remembers it (or open `/kitchen?s=pizza`). That tablet shows **only its own items**, rings only for them, and has its own **Start** and **Done** buttons. Each order also shows how the other sections are getting on (⏳ / 🔥 / ✅). The order moves to *Preparing* at the first Start and to **Ready** (customer told, rider called) only when **every section in it is done**. **All sections** is the old all-in-one view. The POS **Orders → Active** list shows the same section progress on every order.
+- **A tablet for each kitchen section.** Open `/kitchen` on each tablet and tap its section at the top (**Pizzas & Sides**, **Subs & Sandwiches**, **Juices & Mojitos**, **Counter**); the tablet remembers it (or open `/kitchen?s=pizza`). That tablet shows **only its own items**, rings only for them, and has its own **Start** and **Done** buttons. Each order also shows how the other sections are getting on (⏳ / 🔥 / ✅). The order moves to *Preparing* at the first Start and to **Ready** (customer told, rider called) only when **every section in it is done**. **All sections** is the old all-in-one view. The POS **Orders → Active** list shows the same section progress on every order.
 - **Clear making steps for custom items.** Anything built or changed by the customer shows step by step what goes in, in making order, with amounts: e.g. *Blend: Mango 165 g (⅔ glass)*, *Meat: Tandoori Chicken · 70 g*. Changes are tagged in colour: **EXTRA**, **NO** (crossed out), **LESS**, **CHANGED**. The same steps print on the kitchen tickets (`++` extra, `XX` no, `--` less, `>>` changed). Menu items ordered exactly as they are just show their name.
+- **Kitchen recipe book (SOP sheets)** at `/kitchen/sop` (📖 **Recipes** on the kitchen screen, **Recipe book** in the staff app). One sheet per menu item, made for a tablet:
+  - Tabs per kitchen (**Pizzas & Sides**, **Subs & Sandwiches**, **Juices & Mojitos**, **Counter**) plus **Deals**, with a picture tile per item and a search box. A tablet opens on its own kitchen.
+  - Each sheet: a picture of the finished item; **Ready in**, oven temperature and time (or press / blender seconds), slices; **Get ready** with every ingredient and its grams or ml and the box/cup; **Before you start** (hand washing, gloves, sanitising, date labels); big numbered steps, each with a drawing (pizzas build up layer by layer: dough, sauce, cheese, meat, veg, baked, cut), a picture of each ingredient with its amount, and a **timer** on baking, toasting and blending that beeps when done; **Check before it goes out**.
+  - Pizzas: switch size and crust on the sheet; the dough weight, stretch size, bake time and slices follow. Thin crust gets the rolling-pin step. Detroit Box: oil the pan, press the dough, cheese to the pan edges, sauce stripes, bake, loosen and cut squares. Build-your-own juice / sub / sandwich sheets list every choice with one portion's grams, plus a **portion chart**.
+  - **▶ Step by step** shows one big step at a time with Back / Next (arrow keys work), for wet hands.
+  - Grams come straight from the recipes (Menu and Builders & recipes), so the sheet always matches what stock is charged for.
+- **"How to make" from an order.** On the kitchen screen, tap any item on an order: a pop-up shows that item's sheet **as the customer ordered it**: their size and crust, "Make 2 of these. The grams below are for one.", the customer's note, and every change in colour (**EXTRA**, **LESS**, **NO**, **CHANGED**, with "CUSTOMER CHANGED THIS" on the step). A deal opens with a tab for each item inside.
+- **Admin → Kitchen recipes (SOP)** (`/admin/sop`): the kitchen numbers used on every sheet: what staff call the oven, pizza / Detroit / sides oven temperatures, the edge left without sauce, sandwich press and blender seconds, per pizza size the stretch size, bake minutes and slices, and the "Before you start" lines. These start from sensible defaults (1 Person 8 inch, 7 min, 4 slices; 2 Person 10 inch, 8 min, 6; 4 Person 12 inch, 9 min, 8; Detroit 13 min at 260 °C, 4 squares; pizza oven 250 °C): check them against your oven. **Edit sheet** per item: a note on top, its own minutes and °C, new wording for any step, hide a step, add your own steps anywhere (with an optional timer), and extra checks, with a live preview. **Back to standard** removes the item's changes.
 - **Rider app:** maps link, call button, collect cash, mark delivered.
 
 ### Back-office (admin)
@@ -417,7 +417,7 @@ src/lib/pizzaPaint.ts                  realistic pizza painting (crust, sauce, c
 src/components/RealPizza.tsx           the live, animated pizza in the website builder and cart
 src/lib/nutrition.ts                   nutrition: standard values per ingredient, per item/person maths, protein suggestions
 src/components/store/Nutrition.tsx     nutrition facts panel, pop-up, protein boosts; NutritionGuide.tsx = /nutrition
-src/lib/charity.ts                     charity totals (all customers, one customer); page at src/app/(store)/charity
+src/lib/giving.ts                      charity rule for the admin menu editor (accounts only; never shown to customers)
 src/components/store/CustomiseModal.tsx the website pizza builder
 src/components/PizzaArt.tsx            the drawn pizza illustration (menu cards, kitchen, POS); same 3/4 coverage per portion
 src/components/builder/PizzaBuilder.tsx the step-by-step builder (POS)
@@ -426,6 +426,9 @@ src/lib/buildPaint.ts, components/RealBuild.tsx   the live juice glass, sub and 
 src/components/store/BuildModal.tsx    the website juice / sub / sandwich builder; builder/ItemBuilder.tsx = POS
 src/lib/kitchenSteps.ts                step-by-step making instructions for custom items (screen + tickets)
 src/lib/kitchen.ts, lib/kot.ts         kitchen sections: which items go where, per-section start / done
+src/lib/sop.ts                         recipe sheets (SOP): steps, grams, timers, checks per item, from an order line or the book; sopData.ts loads them
+src/components/sop/*                   SopSheetView (the sheet, timers, step by step), SopBookClient (/kitchen/sop), SopPopup (kitchen screen), SopIcons (drawn step icons)
+src/components/admin/SopAdmin.tsx      Admin → Kitchen recipes (SOP): kitchen numbers + per-item sheet editor; actions in lib/actions/sop.ts
 src/app/staff/page.tsx, components/staff/StaffHome.tsx   the staff app home (/staff); lib/staffApp.ts = screens + device start
 src/app/staff.webmanifest, src/app/manifest.webmanifest  the staff app's and the customer app's manifests
 src/app/admin/tablets/page.tsx         Admin → Staff app & tablets (setup QR codes)

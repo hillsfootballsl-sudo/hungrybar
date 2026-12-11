@@ -15,8 +15,6 @@ export interface CatSize {
   basePrice: number;
   inBuilder: boolean;
   sortOrder: number;
-  /** Rs set aside for charity from every pizza of this size */
-  charity: number;
 }
 
 export interface CatCrust {
@@ -61,8 +59,6 @@ export interface CatVariant {
   name: string;
   sizeId: string | null;
   price: number;
-  /** Rs set aside for charity (items; pizzas use their size) */
-  charity: number;
   /** nutrition of one: the whole recipe for items, the extra recipe lines for pizzas; null = unknown */
   nut: CatNut | null;
   benefits?: { name: string; text: string }[];

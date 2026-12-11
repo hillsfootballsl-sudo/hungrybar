@@ -133,16 +133,10 @@ export function SettingsForm({ shop, hours, orders, rewards, charity, itemCatego
         <T label="Send birthday bonus … days before" type="number" value={l.v.bonusDaysBefore} onChange={(v) => l.set({ bonusDaysBefore: Math.max(0, Number(v)) })} />
         <p className="text-xs text-char-400 md:col-span-2">The rewards menu (what points can buy) is in Admin → Customers & rewards.</p>
       </Section>
-      <Section title="Charity programme (hungrybar.lk/charity)" onSave={c.save} dirty={c.dirty} pending={c.pending} msg={c.msg}>
-        <label className="flex items-center gap-2 text-sm font-bold md:col-span-2"><input type="checkbox" className="accent-tomato" checked={c.v.enabled} onChange={(e) => c.set({ enabled: e.target.checked })} /> Show the charity programme to customers</label>
-        <T label="Programme name" value={c.v.name} onChange={(v) => c.set({ name: v })} />
-        <T label="Who it supports" value={c.v.supports} onChange={(v) => c.set({ supports: v })} hint="e.g. Meals for children at a home in Dehiwala" />
-        <label className="md:col-span-2">
-          <span className="label">Your story (a few lines, shown on the charity page)</span>
-          <textarea className="input min-h-[110px] py-3" maxLength={1500} value={c.v.story} onChange={(e) => c.set({ story: e.target.value })} placeholder="Why you give, who you work with, what the money has done so far…" />
-        </label>
-        <T label="Partner's website or Instagram (optional)" value={c.v.link} onChange={(v) => c.set({ link: v.trim() })} wide />
-        <label className="flex items-center gap-2 text-sm font-bold md:col-span-2"><input type="checkbox" className="accent-tomato" checked={c.v.showDonations} onChange={(e) => c.set({ showDonations: e.target.checked })} /> List each donation on the page (date, amount and its note)</label>
+      <Section title="Charity (accounts only)" onSave={c.save} dirty={c.dirty} pending={c.pending} msg={c.msg}>
+        <p className="rounded-xl bg-basil/10 p-3 text-sm font-bold text-basil md:col-span-2">🔒 Private. Customers never see charity anywhere: not on the website, the app, receipts, tracking or the TVs. It is only in your Reports and Sectors &amp; money.</p>
+        <T label="Name in your accounts" value={c.v.name} onChange={(v) => c.set({ name: v })} />
+        <T label="Who it supports (your note)" value={c.v.supports} onChange={(v) => c.set({ supports: v })} hint="e.g. Meals for children at a home in Dehiwala" />
         <div className="rounded-xl bg-cream-100 p-3 md:col-span-2">
           <p className="text-sm font-bold">How much each product gives</p>
           <p className="mt-0.5 text-xs text-char-500">Pizzas: the amount on each pizza size (Menu → Pizza sizes). Deals: the total of the items inside. Everything else follows this rule:</p>
@@ -162,7 +156,7 @@ export function SettingsForm({ shop, hours, orders, rewards, charity, itemCatego
           <p className="mt-2 text-xs text-char-400">Blank = the % rule, rounded to the nearest Rs 5 (at least Rs 5). New items and price changes in the menu editor fill in the amount by this rule; you can still type your own on any item.</p>
           <div className="mt-2"><ApplyCharityRule disabled={c.dirty} /></div>
         </div>
-        <p className="text-xs text-char-400 md:col-span-2">Record each donation you make in Sectors &amp; money → Charity, with a note customers can read; the totals on the page update by themselves.</p>
+        <p className="text-xs text-char-400 md:col-span-2">Record each donation you make in Sectors &amp; money → Charity. Reports show what was set aside and what was given.</p>
       </Section>
     </div>
   );

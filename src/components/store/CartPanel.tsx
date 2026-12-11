@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ItemArt } from "@/components/ItemArt";
 import { RealPizza } from "@/components/RealPizza";
-import { lineCharity } from "@/lib/giving";
 import { addNut, g, kcal, lineNutrition, proteinBoosts, ZERO } from "@/lib/nutrition";
 import { isFreeLine, money, pointsFor } from "@/lib/pricing";
 import { NutIcon, topProteinItems } from "./Nutrition";
@@ -242,7 +241,7 @@ export function CartBar() {
   );
 }
 
-/** Under the cart lines: a high-protein suggestion, the order's nutrition and what it gives to charity */
+/** Under the cart lines: a high-protein suggestion and the order's nutrition */
 function CartExtras() {
   const s = useStore();
   const cat = s.catalog;
@@ -282,8 +281,7 @@ function CartExtras() {
     if (!n) known = false;
     else total = addNut(total, n.total, p.line.quantity);
   }
-  const giving = s.config.charity.enabled ? paid.reduce((sum, p) => sum + lineCharity(cat, p.line), 0) : 0;
-  if (!tip && !known && !giving) return null;
+  if (!tip && !known) return null;
   return (
     <div className="space-y-2 pb-3 pt-1">
       {tip && (
@@ -297,18 +295,11 @@ function CartExtras() {
           <button onClick={tip.act} className="btn btn-sm shrink-0 bg-basil text-white hover:bg-basil-600">Add</button>
         </div>
       )}
-      {(known || giving > 0) && (
+      {known && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-char-50 px-3 py-2.5 text-xs font-bold text-char-500">
-          {known && (
-            <span className="inline-flex items-center gap-1.5">
-              <NutIcon name="flame" className="h-3.5 w-3.5 text-tomato" /> This order: {kcal(total.kcal).toLocaleString()} kcal · {g(total.protein)} g protein
-            </span>
-          )}
-          {giving > 0 && (
-            <Link href="/charity" className="inline-flex items-center gap-1.5 text-char-600 underline-offset-2 hover:underline">
-              <Icon name="heart" fill className="h-3.5 w-3.5 text-mustard" /> {money(giving)} goes to charity
-            </Link>
-          )}
+          <span className="inline-flex items-center gap-1.5">
+            <NutIcon name="flame" className="h-3.5 w-3.5 text-tomato" /> This order: {kcal(total.kcal).toLocaleString()} kcal · {g(total.protein)} g protein
+          </span>
         </div>
       )}
     </div>

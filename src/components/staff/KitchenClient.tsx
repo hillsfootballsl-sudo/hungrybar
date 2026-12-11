@@ -2,10 +2,12 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PizzaArt } from "@/components/PizzaArt";
+import { SopPopup, type SopPopupItem } from "@/components/sop/SopPopup";
 import { lineBuild, type KitchenStep } from "@/lib/build";
 import { buildImageURL, buildSpec } from "@/lib/buildPaint";
 import { type ItemRoute, type KitchenSection, type SecState, sectionState, sectionsIn } from "@/lib/kot";
 import type { Ticket } from "@/lib/orderView";
+import type { SopBook } from "@/lib/sop";
 import type { CartLine, Catalog } from "@/lib/types";
 import { beep, elapsed, ring, SoundBanner, useSoundUnlock, useWakeLock } from "./ui";
 
@@ -52,13 +54,14 @@ function BuildThumb({ catalog, line }: { catalog: Catalog; line: CartLine }) {
   return src ? <img src={src} alt="" className="h-14 w-14 shrink-0 object-contain" /> : <span className="w-14 shrink-0" />;
 }
 
-export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffName: string }) {
+export function KitchenClient({ catalog, book, staffName }: { catalog: Catalog; book: SopBook; staffName: string }) {
   const [orders, setOrders] = useState<KTicket[]>([]);
   const [sections, setSections] = useState<KitchenSection[]>([]);
   const [section, setSection] = useState<string>(ALL);
   const [now, setNow] = useState(Date.now());
   const [sound, setSound] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [howTo, setHowTo] = useState<SopPopupItem | null>(null);
   const seen = useRef<Set<string> | null>(null);
   const soundOn = useSoundUnlock();
   useWakeLock();
@@ -163,6 +166,7 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
         <span className="text-sm text-cream/50">{staffName}</span>
         {scheduled.length > 0 && <span className="rounded-lg bg-white/10 px-3 py-1 text-sm">⏰ {scheduled.length} scheduled later</span>}
         <div className="ml-auto flex items-center gap-2">
+          <a href={`/kitchen/sop${section !== ALL ? `?s=${encodeURIComponent(section)}` : ""}`} className="rounded-lg bg-cream px-3 py-2 text-sm font-bold text-char">📖 Recipes</a>
           <button onClick={() => { setSound((s) => !s); beep(1); }} className="rounded-lg bg-white/10 px-3 py-2 text-sm font-bold">{sound ? "🔔 Sound on" : "🔕 Muted"}</button>
           <button onClick={() => document.documentElement.requestFullscreen?.()} className="rounded-lg bg-white/10 px-3 py-2 text-sm font-bold" aria-label="Full screen">⛶</button>
         </div>
@@ -182,6 +186,7 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
           </nav>
         )}
       </header>
+      {howTo && <SopPopup item={howTo} catalog={catalog} book={book} onClose={() => setHowTo(null)} />}
       {err && (
         <button onClick={() => setErr(null)} className="bg-tomato px-4 py-2 text-left text-sm font-bold">
           ⚠ {err}
@@ -222,7 +227,13 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
                         const line = i.line as CartLine | null;
                         const built = !!line && i.kind === "ITEM" && !!catalog.products.find((x) => x.id === line.productId)?.build;
                         return (
-                          <li key={i.id} className="flex gap-2">
+                          <li key={i.id}>
+                            <button
+                              type="button"
+                              onClick={() => setHowTo({ orderNo: String(1000 + o.number), name: i.name, quantity: i.quantity, note: i.note ?? null, line: line, parts })}
+                              className="group flex w-full gap-2 rounded-lg text-left transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mustard"
+                              aria-label={`How to make ${i.name}`}
+                            >
                             {i.kind === "PIZZA" && line ? (
                               <PizzaArt catalog={catalog} sizeId={line.sizeId} crustId={line.crustId} toppings={line.toppings ?? {}} board={false} animate={false} scaleBySize={false} className="h-14 w-14 shrink-0" />
                             ) : built && line ? (
@@ -239,7 +250,9 @@ export function KitchenClient({ catalog, staffName }: { catalog: Catalog; staffN
                               {(i.sizeName || i.crustName) && !i.steps?.length && <p className="text-sm text-cream/70">{[i.sizeName, i.crustName].filter(Boolean).join(" · ")}</p>}
                               {i.steps?.length ? <Steps steps={i.steps} /> : !parts && i.summary && <p className="text-sm font-bold text-mustard">{i.summary}</p>}
                               {i.note && <p className="mt-1 rounded bg-tomato px-1.5 py-0.5 text-sm font-bold">⚠ {i.note}</p>}
+                              <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-bold text-cream/70 group-hover:bg-cream group-hover:text-char">📖 How to make</span>
                             </div>
+                            </button>
                           </li>
                         );
                       })}

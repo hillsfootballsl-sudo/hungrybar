@@ -39,7 +39,6 @@ export async function loadTrack(id: string) {
     courierLink: o.courierLink && /^https:\/\/[^\s]+$/i.test(o.courierLink) ? o.courierLink : null,
     cancelReason: o.cancelReason,
     pointsEarned: o.pointsEarned,
-    charity: o.charity,
     pointsRedeemed: o.pointsRedeemed,
     rating: o.review?.rating ?? null,
     items: o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, sizeName: i.sizeName, summary: i.summary, lineTotal: i.lineTotal, kind: i.kind, line: (i.config as { line?: unknown }).line ?? null })),

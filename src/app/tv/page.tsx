@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "TV menu boards", robots: { index: fa
 
 const SCREENS = [
   { n: 1, name: "Left TV · Pizzas", what: "Round pizzas by size, Detroit squares and build-your-own prices." },
-  { n: 2, name: "Middle TV · Deals & promos", what: "Animated: every deal, toppings dropping onto a pizza, juices, rewards QR, charity and any homepage banner with a picture." },
+  { n: 2, name: "Middle TV · Deals & promos", what: "Animated: every deal, toppings dropping onto a pizza, juices, rewards QR and any homepage banner with a picture." },
   { n: 3, name: "Right TV · Subs, juices & more", what: "Subs & sandwiches, sides, fresh juices, mojitos and drinks." },
 ];
 

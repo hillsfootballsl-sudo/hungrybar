@@ -251,16 +251,6 @@ export function TrackClient({ initial }: { initial: O }) {
               <p className="text-xs text-char-500">{o.status === "COMPLETED" ? "Your stamp card and points are updated in Rewards." : "Points and your stamp are added when the order is completed."}</p>
             </div>
           )}
-          {o.charity > 0 && !cancelled && s.config.charity.enabled && (
-            <Link href="/charity" className="card flex items-center gap-3 bg-cream-100 p-4 hover:ring-1 hover:ring-mustard">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-mustard text-char"><Icon name="heart" fill className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-extrabold">{money(o.charity)} {o.status === "COMPLETED" ? "went" : "goes"} to charity</span>
-                <span className="block text-xs text-char-500">from this order, through {s.config.charity.name}</span>
-              </span>
-              <Icon name="right" className="h-5 w-5 text-char-400" />
-            </Link>
-          )}
           <a href={`https://wa.me/${s.config.shop.whatsapp}?text=${encodeURIComponent(`Hi Hungry Bar! About my order #${o.code}`)}`} target="_blank" rel="noreferrer" className="btn w-full bg-[#25D366] text-white">WhatsApp us</a>
           <p className="text-center text-sm">or call <a href={`tel:${s.config.shop.phone.replace(/\s/g, "")}`} className="font-bold underline">{s.config.shop.phone}</a></p>
           <Link href="/menu" className="btn-dark w-full">Order more</Link>

@@ -462,11 +462,6 @@ export function CustomiseModal() {
                     )}
                   </div>
                   {product && priced.summary && <p className="mt-2 text-[12px] text-white/60">Your changes: {priced.summary}</p>}
-                  {s.config.charity.enabled && (size?.charity ?? 0) > 0 && (
-                    <p className="mt-2 flex items-center gap-1.5 text-[12px] font-bold text-mustard">
-                      <Icon name="heart" fill className="h-3.5 w-3.5" /> {money((size?.charity ?? 0) * qty)} of this goes to charity
-                    </p>
-                  )}
                 </div>
                 {size && <ProteinBoosts dark sizeId={size.id} toppings={toppings} onAdd={addPortion} />}
                 {nut && (

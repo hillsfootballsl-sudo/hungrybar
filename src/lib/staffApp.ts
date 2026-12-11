@@ -23,6 +23,7 @@ export function staffTargets(sections: { id: string; name: string }[]): StaffTar
     ...(split
       ? sections.map((s) => ({ id: `kitchen:${s.id}`, label: `Kitchen: ${s.name}`, hint: `Only what ${s.name} makes`, icon: sectionIcon(s.id, s.name), href: `/kitchen?s=${encodeURIComponent(s.id)}` }))
       : []),
+    { id: "recipes", label: "Recipe book", hint: "How to make every item: steps, grams, oven times", icon: "📖", href: "/kitchen/sop" },
     { id: "rider", label: "Rider", hint: "Deliveries, maps, call the customer", icon: "🛵", href: "/rider" },
     { id: "admin", label: "Back office", hint: "Menu, stock, staff, customers, settings", icon: "⚙️", href: "/admin" },
     { id: "reports", label: "Reports", hint: "Accounts, sales, stock, staff, customers", icon: "📈", href: "/admin/reports" },

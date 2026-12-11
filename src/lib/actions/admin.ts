@@ -521,7 +521,7 @@ export async function applyCharityRule() {
     const changes = variants.map((v) => ({ id: v.id, to: itemCharity(v.price, v.product.category?.slug, rule) })).filter((c, i) => c.to !== variants[i].charity);
     for (let i = 0; i < changes.length; i += 25) await db.$transaction(changes.slice(i, i + 25).map((c) => db.productVariant.update({ where: { id: c.id }, data: { charity: c.to } })));
     return { id: String(changes.length) };
-  }, ["/admin/menu", "/admin/settings", "/", "/menu", "/pos", "/charity"]);
+  }, ["/admin/menu", "/admin/settings", "/", "/menu", "/pos"]);
 }
 
 export async function saveSettings(key: SettingKey, value: unknown) {
@@ -533,7 +533,7 @@ export async function saveSettings(key: SettingKey, value: unknown) {
     if (key === "charity") value = charitySchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout", "/charity", "/account"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout", "/account"]);
 }
 
 /** SMS provider keys, typed into Admin → Settings. A blank key keeps the saved one (it's never shown again). */

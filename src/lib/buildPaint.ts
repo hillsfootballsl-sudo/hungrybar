@@ -38,7 +38,7 @@ export function buildSpec(cat: Catalog, product: CatProduct, build: Record<strin
   const bread = opts.find((o) => o.group === "BREAD" && on(o));
   return {
     kind: t,
-    toasted: !bread || bread.visual === "toasted" || /toast/i.test(bread.name),
+    toasted: !bread || (bread.visual !== "soft" && !/soft|not toasted/i.test(bread.name)),
     layers: opts.filter((o) => ["SAUCE", "MEAT", "CHEESE", "VEG"].includes(o.group) && on(o)).map((o) => ({ id: o.id, visual: o.visual, name: o.name, group: o.group, n: on(o) })),
   };
 }

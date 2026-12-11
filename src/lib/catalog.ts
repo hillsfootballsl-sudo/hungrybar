@@ -84,7 +84,6 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
       basePrice: s.basePrice,
       inBuilder: s.inBuilder,
       sortOrder: s.sortOrder,
-      charity: s.charity,
     })),
     crusts: crusts.map((c) => {
       const n = perUnit(c.doughId);
@@ -130,7 +129,7 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
         featured: p.featured,
         variants: p.variants.map((v) => {
           const r = recipeNut(v.recipe);
-          return { id: v.id, name: v.name, sizeId: v.sizeId, price: v.price, charity: v.charity, nut: r.nut, ...(r.benefits.length ? { benefits: r.benefits } : {}) };
+          return { id: v.id, name: v.name, sizeId: v.sizeId, price: v.price, nut: r.nut, ...(r.benefits.length ? { benefits: r.benefits } : {}) };
         }),
         toppings: Object.fromEntries(p.toppings.map((t) => [t.toppingId, t.portions])),
         ...(p.kind === "ITEM" && p.builder ? { build: buildOf(p) } : {}),

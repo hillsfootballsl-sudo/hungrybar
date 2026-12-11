@@ -26,7 +26,11 @@ const nextConfig = {
   },
   // hungrybar.lk/build: a short link to share (Instagram bio, WhatsApp) that opens the pizza builder
   async redirects() {
-    return [{ source: "/build", destination: "/menu?build=1", permanent: false }];
+    return [
+      { source: "/build", destination: "/menu?build=1", permanent: false },
+      // charity is for the owner's accounts only now: old links and bookmarks go to the home page
+      { source: "/charity", destination: "/", permanent: false },
+    ];
   },
 };
 export default nextConfig;

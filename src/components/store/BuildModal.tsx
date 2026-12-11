@@ -158,7 +158,6 @@ export function BuildModal() {
   const hint = warn ?? (groupOfTab?.key === "FRUIT" && fruitParts("FRUIT") > 1 ? "Tap a fruit again for more of it in the mix" : groupOfTab?.hint ?? "Check it over and add a note");
   const titleName = b.own ? BUILDER_NAME[type] : product.name;
   const picks = describeBuild(cat, { ...product, build: { ...b, own: true } }, build);
-  const charity = variant?.charity ?? 0;
   const allergens = builderAllergens(product, opts, build);
 
   return (
@@ -361,11 +360,6 @@ export function BuildModal() {
                   </div>
                   <p className="mt-2 text-[13px] leading-snug text-white/85">{picks || "Nothing picked yet"}</p>
                   {!b.own && priced.summary && <p className="mt-2 text-[12px] text-white/60">Your changes: {priced.summary}</p>}
-                  {s.config.charity.enabled && charity > 0 && (
-                    <p className="mt-2 flex items-center gap-1.5 text-[12px] font-bold text-mustard">
-                      <Icon name="heart" fill className="h-3.5 w-3.5" /> {money(charity * qty)} of this goes to charity
-                    </p>
-                  )}
                 </div>
                 {nut && nut.total.kcal > 0 && (
                   <div className="rounded-2xl bg-white/[.05] p-3 ring-1 ring-white/10">

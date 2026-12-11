@@ -15,7 +15,6 @@ export interface Me {
 }
 export interface StoreConfig {
   shop: ShopSettings; hours: HoursSettings; rewards: RewardsSettings; zones: Zone[]; payhere: boolean; vapidKey: string | null; accepting: boolean; prepMinutes: number;
-  charity: { enabled: boolean; name: string };
   /** false: delivery only by Uber / PickMe Flash, at their fare */
   ownRiders: boolean;
 }

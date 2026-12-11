@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { buildRouting, DEFAULT_STATIONS, type KitchenSettings, type KotRouting } from "./kot";
+import { SOP_DEFAULTS, type SopSettings } from "./sop";
 
 export interface ShopSettings {
   name: string;
@@ -96,7 +97,8 @@ export interface DeliverySettings {
   cashOnDelivery: boolean; // cash for the food is OK with Uber/PickMe (the rider collects it)
 }
 
-/** The charity programme shown on /charity, the account page and the home banners */
+/** Charity: money set aside from every sale. For the owner's accounts only, never shown to customers.
+ *  enabled, story, link and showDonations are left from the old public page and no longer used. */
 export interface CharitySettings {
   enabled: boolean;
   name: string; // "Hungry Bar Gives Back"
@@ -232,7 +234,9 @@ export const DEFAULTS = {
   sms: { provider: "console", userId: "", apiKey: "", senderId: "" } as SmsSettings,
   charity: { enabled: true, name: "Hungry Bar Gives Back", supports: "", story: "", link: "", showDonations: false, percent: 3.8, fixed: { "fresh-juices": 20, "subs-sandwiches": 20 } } as CharitySettings,
   // Sections are filled from the menu's categories until the owner saves their own (see getKitchenSettings)
-  kitchen: { splitKot: true, mainName: "Sides & Extras", stations: [] } as KitchenSettings,
+  kitchen: { splitKot: true, mainName: "Counter", stations: [] } as KitchenSettings,
+  // Kitchen recipe sheets: oven, times, stretch sizes and slices (Admin → Kitchen recipes)
+  sop: SOP_DEFAULTS as SopSettings,
 };
 
 export type SettingKey = keyof typeof DEFAULTS;
@@ -266,7 +270,7 @@ export async function getAllSettings() {
 }
 
 /** Kitchen sections. Until the owner saves their own, sections come from the menu's categories:
- *  Pizza (Pizzas + Detroit Squares), Subs & Sandwiches, Juices & Mojitos; everything else is "Sides & Extras". */
+ *  Pizzas & Sides (Pizzas, Detroit Squares, Sides), Subs & Sandwiches, Juices & Mojitos; everything else (bottled drinks) is "Counter". */
 export async function getKitchenSettings(): Promise<KitchenSettings> {
   const row = await db.setting.findUnique({ where: { key: "kitchen" } });
   if (row) return { ...DEFAULTS.kitchen, ...(row.value as object) } as KitchenSettings;

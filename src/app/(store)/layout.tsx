@@ -45,7 +45,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         vapidKey: vapidKeys()?.publicKey ?? null,
         accepting: s.orders.acceptingOnline,
         prepMinutes: s.orders.prepMinutes,
-        charity: { enabled: s.charity.enabled, name: s.charity.name },
         ownRiders: s.delivery.ownRiders,
       }}
     >

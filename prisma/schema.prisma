@@ -294,6 +294,8 @@ model Product {
   sortOrder   Int              @default(0)
   // JUICE | SUB | SANDWICH: can be built or changed in that builder (see src/lib/build.ts)
   builder     String?
+  // Kitchen recipe sheet (SOP) changes for this item: times, wording, extra steps, checks (src/lib/sop.ts)
+  sop         Json?
   createdAt   DateTime         @default(now())
   variants    ProductVariant[]
   toppings    ProductTopping[]

@@ -46,17 +46,15 @@ function Slide({ b, index, active }: { b: BannerT; index: number; active: boolea
   );
 }
 
-/** A small line above each banner's title: the charity programme and the nutrition info, taking turns */
+/** A small line above each banner's title: halal and the nutrition info, taking turns */
 function Kicker({ index, theme }: { index: number; theme: string }) {
-  const s = useStore();
-  const charity = s.config.charity.enabled;
-  const showCharity = charity && index % 2 === 0;
+  const halal = index % 2 === 0;
   const tone = theme === "cream" ? "text-char/70" : "text-white/80";
   return (
     <p className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[.12em] md:mb-3 md:text-xs ${tone}`}>
-      {showCharity ? (
+      {halal ? (
         <>
-          <Icon name="heart" fill className={`h-3 w-3 md:h-3.5 md:w-3.5 ${theme === "cream" ? "text-tomato" : "text-mustard"}`} /> Every order gives back
+          <Icon name="check" className={`h-3 w-3 md:h-3.5 md:w-3.5 ${theme === "cream" ? "text-basil" : "text-mustard"}`} /> 100% halal · made to order
         </>
       ) : (
         <>

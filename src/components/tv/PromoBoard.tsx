@@ -1,6 +1,6 @@
 "use client";
 // TV 2 (centre): animated promos. Every deal gets its own slide, in between: the live pizza builder
-// (toppings drop onto the pizza), fresh juices & mojitos, rewards with a QR code, charity, and any
+// (toppings drop onto the pizza), fresh juices & mojitos, rewards with a QR code, and any
 // homepage banner that has a picture. A ticker with every deal runs along the bottom.
 import { useEffect, useMemo, useState } from "react";
 import { RealPizza } from "@/components/RealPizza";
@@ -14,10 +14,9 @@ type Slide =
   | { key: string; kind: "build" }
   | { key: string; kind: "drinks" }
   | { key: string; kind: "rewards" }
-  | { key: string; kind: "charity" }
   | { key: string; kind: "banner"; b: TvData["banners"][number] };
 
-const DUR = { deal: 10_000, build: 10_000, drinks: 9_000, rewards: 9_000, charity: 8_000, banner: 9_000 };
+const DUR = { deal: 10_000, build: 10_000, drinks: 9_000, rewards: 9_000, banner: 9_000 };
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
 /** Cheapest separate price of what's in a deal minus the deal price (same as the website's "Save Rs.") */
@@ -40,7 +39,6 @@ function slidesOf(d: TvData): Slide[] {
   if (cat.products.some((p) => p.build?.type === "JUICE" && !p.build.own)) extra.push({ key: "drinks", kind: "drinks" });
   if (d.rewards.enabled) extra.push({ key: "rewards", kind: "rewards" });
   for (const b of d.banners) extra.push({ key: `banner:${b.id}`, kind: "banner", b });
-  if (d.charity.enabled) extra.push({ key: "charity", kind: "charity" });
   // deals take turns with everything else
   const out: Slide[] = [];
   for (let i = 0; i < Math.max(deals.length, extra.length); i++) {
@@ -281,23 +279,6 @@ function RewardsSlide({ d }: { d: TvData }) {
   );
 }
 
-function CharitySlide({ d }: { d: TvData }) {
-  return (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#3d3d3d,#141414_75%)] text-white">
-      <div className="doodles-dark absolute inset-0 opacity-30" />
-      <Logo />
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <svg viewBox="0 0 24 24" className="tv-pop h-[200px] w-[200px] text-tomato drop-shadow-[0_20px_40px_rgba(238,66,36,.5)]" fill="currentColor" aria-hidden="true">
-          <path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.2 4.5 6 4.5c2.2 0 3.6 1.3 4.3 2.4h3.4c.7-1.1 2.1-2.4 4.3-2.4 3.8 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21z" />
-        </svg>
-        <p className="tv-up mt-10 text-[34px] font-extrabold uppercase tracking-[.3em] text-mustard" style={delay(0.2)}>{d.charity.name}</p>
-        <h2 className="h-display tv-up mt-5 text-[170px]" style={delay(0.35)}>Every order gives back</h2>
-        <p className="tv-up mt-8 text-[42px] font-bold text-white/85" style={delay(0.5)}>See how much on {hostOf(d.site)}/charity</p>
-      </div>
-    </div>
-  );
-}
-
 function BannerSlide({ b }: { b: TvData["banners"][number] }) {
   return (
     <div className="absolute inset-0 overflow-hidden bg-char text-white">
@@ -358,7 +339,6 @@ export function PromoBoard({ data, start = 0, hold = false }: { data: TvData; st
     s.kind === "build" ? <BuildSlide cat={data.catalog} /> :
     s.kind === "drinks" ? <DrinksSlide cat={data.catalog} /> :
     s.kind === "rewards" ? <RewardsSlide d={data} /> :
-    s.kind === "charity" ? <CharitySlide d={data} /> :
     <BannerSlide b={s.b} />;
   const leaving = view.leaving !== null ? slides[view.leaving % len] : null;
 

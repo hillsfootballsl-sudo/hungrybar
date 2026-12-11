@@ -38,7 +38,7 @@ type SourceItem = PrintItem & { kind?: string; line?: unknown };
 
 /** Defaults matched to the menu's category slugs when nothing has been saved yet */
 export const DEFAULT_STATIONS: { id: string; name: string; slugs: string[] }[] = [
-  { id: "pizza", name: "Pizza", slugs: ["pizzas", "detroit"] },
+  { id: "pizza", name: "Pizzas & Sides", slugs: ["pizzas", "detroit", "sides"] },
   { id: "subs", name: "Subs & Sandwiches", slugs: ["subs-sandwiches"] },
   { id: "bar", name: "Juices & Mojitos", slugs: ["fresh-juices", "mojitos"] },
 ];

@@ -19,7 +19,6 @@ export async function tvData() {
       shop: { name: s.shop.name, address: s.shop.address, phone: s.shop.phone, instagram: s.shop.instagram, halal: s.shop.halal },
       hours: s.hours.note,
       rewards: { enabled: s.rewards.enabled, program: s.rewards.programName, point: s.rewards.pointName, rupeesPerPoint: s.rewards.rupeesPerPoint, welcome: s.rewards.welcomeBonus },
-      charity: { enabled: s.charity.enabled, name: s.charity.name },
       banners: banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, image: `/media/${b.imageId}` })),
       site: siteUrl(),
     };

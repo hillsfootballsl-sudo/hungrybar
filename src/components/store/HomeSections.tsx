@@ -170,22 +170,11 @@ export function AppBand() {
   );
 }
 
-/** Slim strip under the banners: the charity programme and the nutrition guide (two small cards side by side on phones) */
+/** Slim strip under the banners: the nutrition guide */
 export function GoodStuffStrip() {
-  const s = useStore();
-  const charity = s.config.charity.enabled;
   const pill = "flex min-w-0 items-center gap-2 rounded-2xl py-2 pl-2 pr-2.5 text-[12.5px] font-extrabold leading-tight md:rounded-full md:pr-3.5 md:text-[13px]";
   return (
-    <div className={`mx-auto grid max-w-[1400px] gap-2 px-4 pt-3 md:flex md:justify-center md:px-6 ${charity ? "grid-cols-2" : "grid-cols-1"}`}>
-      {charity && (
-        <Link href="/charity" className={`${pill} bg-cream-100 ring-1 ring-cream-300 hover:ring-mustard`}>
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mustard text-char"><Icon name="heart" fill className="h-3.5 w-3.5" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="hidden md:inline">{s.config.charity.name}: </span>Every order gives back
-          </span>
-          <Icon name="right" className="h-4 w-4 shrink-0 text-char-400" />
-        </Link>
-      )}
+    <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-2 px-4 pt-3 md:flex md:justify-center md:px-6">
       <Link href="/nutrition" className={`${pill} bg-basil/10 ring-1 ring-basil/20 hover:ring-basil`}>
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-basil text-white">
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" /></svg>
