@@ -58,15 +58,24 @@ function Kicker({ children, light }: { children: React.ReactNode; light?: boolea
   return <span className={`tv-up inline-block rounded-full px-6 pb-2 pt-3 font-display text-[34px] uppercase leading-none tracking-wide ${light ? "bg-char text-cream" : "bg-white/15 text-white"}`} style={delay(0.15)}>{children}</span>;
 }
 
+const LOOK: Record<string, number> = { chicken: 3, pepperoni: 3, beef: -2 };
+
 /** The item pictured for a deal slot: for "any pizza" slots a well-topped favourite (a different one per deal), else the first choice */
 function pictured(cat: Catalog, slot: CatProduct["slots"][number], n: number) {
   const opts = slot.options.map((o) => cat.products.find((x) => x.id === o.productId)).filter((x): x is CatProduct => !!x);
   const pizzas = opts.filter((x) => x.kind === "PIZZA");
   if (pizzas.length < 2) return opts[0];
-  // the menu's featured pizzas take turns; with none featured, the last one listed (the menu's "loaded" one)
+  // the most colourful ones take turns (chicken, pepperoni, peppers read well from across the shop; minced beef doesn't)
   const featured = pizzas.filter((x) => x.featured);
-  if (featured.length) return featured[n % featured.length];
-  return [...pizzas].reverse().find((x) => Object.values(x.toppings).some((v) => v > 0)) ?? pizzas[0];
+  const pool = featured.length >= 2 ? featured : pizzas;
+  const look = (x: CatProduct) =>
+    Object.entries(x.toppings).reduce((sum, [id, v]) => {
+      const visual = v > 0 ? cat.toppings.find((t) => t.id === id)?.visual : undefined;
+      return visual && visual !== "sauce" && visual !== "cheese" ? sum + (LOOK[visual] ?? 1) : sum;
+    }, 0);
+  const ranked = [...pool].sort((a, b) => look(b) - look(a));
+  const best = ranked.filter((x) => look(x) >= look(ranked[0]) - 3).slice(0, 3);
+  return best[n % best.length];
 }
 
 function DealSlide({ cat, p, n }: { cat: Catalog; p: CatProduct; n: number }) {
