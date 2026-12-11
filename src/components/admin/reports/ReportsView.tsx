@@ -309,7 +309,7 @@ function Sales({ r, tables }: { r: Report; tables: XTable[] }) {
 function Money({ r, tables }: { r: Report; tables: XTable[] }) {
   const k = r.kpis;
   const waste = r.inventory.reduce((s, i) => s + i.wasteValue, 0);
-  const lines = pnlLines(k, waste);
+  const lines = pnlLines(k, waste, r.staffFood);
   const bought = r.months.reduce((a, m) => a + m.purchases, 0);
   const unpaid = r.months.reduce((a, m) => a + m.unpaidBills, 0);
   const cashOut = r.months.reduce((a, m) => a + m.cashOut, 0);
@@ -322,7 +322,7 @@ function Money({ r, tables }: { r: Report; tables: XTable[] }) {
         <Tile label="Supplier bills unpaid" value={rs(r.unpaidBillsAll)} sub="all time, today" />
       </div>
       <div className="mt-4 grid [&>*]:min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
-        <Box title="Profit & loss" sub="Food cost is what the recipes used, at cost price. Wastage is a separate loss.">
+        <Box title="Profit & loss" sub="Food cost is what the recipes used, at cost price. Wastage and staff meals are separate costs.">
           <table className="w-full text-sm">
             <tbody>
               {lines.map((l, i) => (

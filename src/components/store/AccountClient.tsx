@@ -46,7 +46,7 @@ export function AccountClient({ tab: initialTab, orders, giving }: { tab: string
     return (
       <div className="mx-auto max-w-md px-5 py-20 text-center">
         <RewardsMark className="text-2xl" />
-        <h1 className="mt-4 text-3xl font-extrabold">Your Hungry Bar account</h1>
+        <h1 className="mt-4 text-3xl h-head">Your Hungry Bar account</h1>
         <p className="mt-2 text-char-500">Sign in to see your orders, points and saved addresses.</p>
         <button onClick={() => s.openLogin(() => router.refresh())} className="btn-dark mt-6">Sign in with phone</button>
       </div>
@@ -74,7 +74,7 @@ export function AccountClient({ tab: initialTab, orders, giving }: { tab: string
       <div className="doodles-dark grid grid-cols-1 items-center gap-4 rounded-[28px] p-6 text-white md:grid-cols-[1fr_auto] md:p-8">
         <div>
           <p className="text-white/70">Hi {s.me.name || "there"} 👋</p>
-          <h1 className="text-3xl font-extrabold">{s.me.points.toLocaleString()} <span className="text-mustard">{s.config.rewards.pointName}</span></h1>
+          <h1 className="text-3xl h-head">{s.me.points.toLocaleString()} <span className="text-mustard">{s.config.rewards.pointName}</span></h1>
           {expiring && <p className="mt-1 text-sm text-white/70">{expiring.remaining} points expire on {new Date(expiring.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>}
         </div>
         <div className="flex gap-2">

@@ -8,6 +8,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 | Dine-in QR ordering | `/t/<table-code>` (printed QR per table) | Customers at tables |
 | POS (Android tablet + Bluetooth printer) | `/pos` | Owner, manager, cashier |
 | Kitchen display | `/kitchen` | Kitchen (any screen/TV) |
+| TV menu boards (3 TVs above the counter) | `/tv` (setup), `/tv/1`, `/tv/2`, `/tv/3` | Customers in the shop |
 | Rider app | `/rider` | Delivery riders |
 | Admin back-office | `/admin` | Owner, manager |
 | Staff login (PIN pad) | `/staff/login` | Everyone on staff |
@@ -177,6 +178,19 @@ A **separate installable app** for the team, next to the customer app. It has it
   3. Open HB Staff from the home screen.
 - **Moving around:** a **⌂** button on the POS, kitchen, rider and back office screens goes back to the staff home. **Switch user** is there too.
 - **How it installs:** it is a web app, so there is no app store and no APK. Android tablets install it from Chrome as a real app (app drawer and recent apps). iPads add it to the home screen. Updates arrive with every deploy.
+
+### Staff meals
+When the team eats from the menu, record it so stock stays right and the cost is counted.
+- **POS:** add the items to the ticket as usual → **🍽️ Staff meal** (under the ticket) → tap who is eating → **Record**. Nothing is charged and it isn't a sale. Stock comes off with the same recipes as a sale (shown as **STAFF MEAL** in Stock → Log). A kitchen ticket prints marked **STAFF MEAL / FOR <name>** when printing is set up.
+- **Admin → 🍽️ Staff meals:** each month's meals, **cost to us** (food + packaging at cost price), the menu value, the average meal, a by-person table and every meal. **Remove** a mistaken one and the stock goes back.
+- **Reports:** Money shows a **Staff meals** line and tile ("Profit after refunds, wastage & staff meals"), plus a column in the month table. Stock has a **Staff meals** column next to **Sold**. Team shows meals per person and a list. Staff meals are kept apart from sales, so sales, sectors (royalty, charity…) and customer numbers are not changed by them.
+
+### TV menu boards (3 × 32" TVs above the counter)
+Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's browser (or a TV stick), open one link and press OK / click for full screen:
+- **`/tv/1` – left TV, pizzas:** round pizzas with 1/2/4-person prices, toppings, veg marks and bestseller stickers; Detroit squares; build-your-own base prices; crust choices.
+- **`/tv/2` – middle TV, animated promos:** every Hungry Deal (pizza rolls in, items pop in, "Save Rs." burst), the live pizza builder (sauce, cheese, meat and veg drop onto the pizza), fresh juices, Hungry Rewards with a **QR code to order**, charity, and any **homepage banner that has a picture** (so the owner can add their own promo artwork). A ticker with every deal runs along the bottom. `?slide=N&hold=1` keeps one slide on screen.
+- **`/tv/3` – right TV:** subs & sandwiches, sides, fresh juices, mojitos and drinks, balanced over three columns.
+- Built for **1920 × 1080** and scaled to fit any screen. Prices and items come from the menu: edits show on the TVs within about 2 minutes, and new items fit in by themselves (rows and names shrink to fit). The screens keep themselves awake where the browser allows and reload twice a day.
 
 ### POS (tablet)
 - **Taking orders.** Tap a size to add a pizza, tap the picture to customise, tap a **combo** to choose its items. Tap a juice, sub or sandwich to add it as it is, or **✎ Customise** to change it; "Build your own" ones open the builder (every step on one screen). Tap a ticket line to change it. Covers takeaway, dine-in (table), delivery, **Uber** and **PickMe**.
@@ -399,6 +413,10 @@ src/lib/kitchen.ts, lib/kot.ts         kitchen sections: which items go where, p
 src/app/staff/page.tsx, components/staff/StaffHome.tsx   the staff app home (/staff); lib/staffApp.ts = screens + device start
 src/app/staff.webmanifest, src/app/manifest.webmanifest  the staff app's and the customer app's manifests
 src/app/admin/tablets/page.tsx         Admin → Staff app & tablets (setup QR codes)
+src/lib/staffMeals.ts                  staff meals: record (stock off, cost kept), remove (stock back), monthly totals; API at app/api/staff/meals
+src/components/pos/StaffMealModal.tsx  "who is eating" on the POS; admin page at app/admin/staff-meals
+src/app/tv, components/tv/*            TV menu boards (PizzaBoard, PromoBoard, MenuBoard; kit.tsx = 1920×1080 stage + pictures); lib/tv.ts = data
+tailwind.config.ts, app/globals.css    brand colours and fonts: Anton for every heading, price and title (.h-display / .h-head / .h-title), DM Sans for text
 src/app/(site)/…          customer website
 src/app/pos, kitchen, rider, admin     staff apps
 ```

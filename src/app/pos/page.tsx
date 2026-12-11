@@ -9,13 +9,14 @@ export const metadata = { title: "POS" };
 
 export default async function PosPage() {
   const staff = await requireStaff(FRONT);
-  const [catalog, settings, zones, tables, riders, routing] = await Promise.all([
+  const [catalog, settings, zones, tables, riders, routing, team] = await Promise.all([
     loadCatalog(),
     getAllSettings(),
     db.deliveryZone.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     db.diningTable.findMany({ where: { active: true }, orderBy: { label: "asc" } }),
     db.staff.findMany({ where: { active: true, role: "RIDER" }, select: { id: true, name: true } }),
     loadKotRouting(),
+    db.staff.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, role: true } }),
   ]);
   return (
     <PosClient
@@ -24,6 +25,7 @@ export default async function PosPage() {
       zones={zones.map((z) => ({ id: z.id, name: z.name, fee: z.fee }))}
       tables={tables.map((t) => ({ id: t.id, label: t.label }))}
       riders={riders}
+      team={team}
       print={{ receipt: settings.receipt, shop: settings.shop, pointName: settings.rewards.pointName, kitchen: settings.kitchen, routing }}
       loyaltyEnabled={settings.rewards.enabled}
     />

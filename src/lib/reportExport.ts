@@ -72,7 +72,7 @@ const D = (v: number | null): Cell => ({ v, f: "dec" });
 const M = (v: number | null): Cell => ({ v, f: "min" });
 
 /** The profit & loss lines for a set of totals */
-export function pnlLines(k: Kpis, waste = 0) {
+export function pnlLines(k: Kpis, waste = 0, staff: { cost: number; meals: number } = { cost: 0, meals: 0 }) {
   const lines: { label: string; v: number; kind: "line" | "less" | "sub" | "total"; note?: string }[] = [
     { label: "Sales at menu prices", v: k.gross, kind: "line" },
     { label: "Discounts given", v: -k.discount, kind: "less", note: k.comeback > 0 ? `includes ${rs(k.comeback)} of stamp-card comeback discounts` : undefined },
@@ -89,7 +89,9 @@ export function pnlLines(k: Kpis, waste = 0) {
   ];
   if (k.refunds > 0) lines.push({ label: "Refunded to customers", v: -k.refunds, kind: "less" });
   if (waste > 0) lines.push({ label: "Stock thrown away (wastage)", v: -waste, kind: "less" });
-  if (k.refunds > 0 || waste > 0) lines.push({ label: k.refunds > 0 && waste > 0 ? "Profit after refunds & wastage" : k.refunds > 0 ? "Profit after refunds" : "Profit after wastage", v: k.profit - k.refunds - waste, kind: "total" });
+  if (staff.cost > 0) lines.push({ label: `Staff meals (${staff.meals}), at cost`, v: -staff.cost, kind: "less" });
+  const after = [k.refunds > 0 && "refunds", waste > 0 && "wastage", staff.cost > 0 && "staff meals"].filter(Boolean) as string[];
+  if (after.length) lines.push({ label: `Profit after ${after.length > 1 ? `${after.slice(0, -1).join(", ")} & ${after[after.length - 1]}` : after[0]}`, v: k.profit - k.refunds - waste - staff.cost, kind: "total" });
   return lines;
 }
 
@@ -207,7 +209,7 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
     }
 
     if (id === "money") {
-      const lines = pnlLines(k, waste);
+      const lines = pnlLines(k, waste, r.staffFood);
       const sum = (f: (m: Report["months"][number]) => number) => r.months.reduce((a, m) => a + f(m), 0);
       const purchases = sum((m) => m.purchases);
       out.push({
@@ -219,16 +221,17 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
           { label: "Profit", value: rs(k.profit), sub: `${pct(share(k.profit, k.net))} margin` },
           { label: "Stock bought", value: rs(purchases), sub: `${rs(sum((m) => m.unpaidBills))} not paid yet` },
           { label: "Cash drawer expenses", value: rs(sum((m) => m.cashOut)) },
+          { label: "Staff meals", value: rs(r.staffFood.cost), sub: `${num(r.staffFood.meals)} meals at cost · ${rs(r.staffFood.value)} on the menu` },
         ],
         charts: [],
         tables: [
-          { title: "Profit & loss", note: "Food cost is what the recipes used, at cost price. Wastage is a separate loss.", head: ["", "Amount", "% of sales"], fmt: ["txt", "rs", "pct"], rows: lines.map((l) => [l.label + (l.note ? ` (${l.note})` : ""), R(l.v), P(share(l.v, k.net))]) },
+          { title: "Profit & loss", note: "Food cost is what the recipes used, at cost price. Wastage and staff meals are separate costs.", head: ["", "Amount", "% of sales"], fmt: ["txt", "rs", "pct"], rows: lines.map((l) => [l.label + (l.note ? ` (${l.note})` : ""), R(l.v), P(share(l.v, k.net))]) },
           {
             title: "Month by month",
-            head: ["Month", "Orders", "Sales after discounts", "Discounts", "Food", "Packaging", "Royalty", "Charity", "App fees", "Profit", "Margin", "Stock bought", "Wastage"],
-            fmt: ["txt", "num", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "pct", "rs", "rs"],
-            rows: r.months.map((m) => [monthLabel(m.month), N(m.orders), R(m.net), R(m.discount), R(m.food), R(m.pack), R(m.royalty), R(m.charity), R(m.platform), R(m.profit), P(share(m.profit, m.net)), R(m.purchases), R(m.waste)]),
-            total: ["Total", N(sum((m) => m.orders)), R(sum((m) => m.net)), R(sum((m) => m.discount)), R(sum((m) => m.food)), R(sum((m) => m.pack)), R(sum((m) => m.royalty)), R(sum((m) => m.charity)), R(sum((m) => m.platform)), R(sum((m) => m.profit)), P(share(sum((m) => m.profit), sum((m) => m.net))), R(purchases), R(sum((m) => m.waste))],
+            head: ["Month", "Orders", "Sales after discounts", "Discounts", "Food", "Packaging", "Royalty", "Charity", "App fees", "Profit", "Margin", "Stock bought", "Wastage", "Staff meals"],
+            fmt: ["txt", "num", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "pct", "rs", "rs", "rs"],
+            rows: r.months.map((m) => [monthLabel(m.month), N(m.orders), R(m.net), R(m.discount), R(m.food), R(m.pack), R(m.royalty), R(m.charity), R(m.platform), R(m.profit), P(share(m.profit, m.net)), R(m.purchases), R(m.waste), R(m.staffFood)]),
+            total: ["Total", N(sum((m) => m.orders)), R(sum((m) => m.net)), R(sum((m) => m.discount)), R(sum((m) => m.food)), R(sum((m) => m.pack)), R(sum((m) => m.royalty)), R(sum((m) => m.charity)), R(sum((m) => m.platform)), R(sum((m) => m.profit)), P(share(sum((m) => m.profit), sum((m) => m.net))), R(purchases), R(sum((m) => m.waste)), R(sum((m) => m.staffFood))],
           },
           {
             title: "Money set aside (all time)",
@@ -387,10 +390,10 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
         tables: [
           {
             title: "Every stock item",
-            note: "Days left = stock now ÷ average daily use in this period.",
-            head: ["Item", "Unit", "Start", "Bought", "Used", "Wasted", "End", "Now", "Value now", "Days left", "Speed"],
-            fmt: ["txt", "txt", "num", "num", "num", "num", "num", "num", "rs", "num", "txt"],
-            rows: inv.map((i) => [i.name, i.unit, N(i.opening), N(i.bought), N(i.used), N(i.wasted), N(i.closing), N(i.stockNow), R(i.valueNow), i.coverDays != null ? N(i.coverDays) : "-", SPEED[i.speed]]),
+            note: "Sold = used by orders. Staff meals = eaten by the team. Days left = stock now ÷ average daily use (both) in this period.",
+            head: ["Item", "Unit", "Start", "Bought", "Sold", "Staff meals", "Wasted", "End", "Now", "Value now", "Days left", "Speed"],
+            fmt: ["txt", "txt", "num", "num", "num", "num", "num", "num", "num", "rs", "num", "txt"],
+            rows: inv.map((i) => [i.name, i.unit, N(i.opening), N(i.bought), N(i.used), N(i.staffMeals), N(i.wasted), N(i.closing), N(i.stockNow), R(i.valueNow), i.coverDays != null ? N(i.coverDays) : "-", SPEED[i.speed]]),
           },
           { title: "Bought from each supplier", head: ["Supplier", "Bills", "Total", "Not paid yet"], fmt: ["txt", "num", "rs", "rs"], rows: [...bySup.entries()].sort((a, b) => b[1].total - a[1].total).map(([s, x]) => [s, N(x.n), R(x.total), R(x.unpaid)]) },
           ...(r.purchases.length ? [{ title: "Supplier bills", head: ["Date", "Supplier", "Invoice", "Total", "Paid"], fmt: ["txt", "txt", "txt", "rs", "txt"] as Fmt[], rows: r.purchases.map((x) => [shortDate(x.date), x.supplier, x.invoice ?? "", R(x.total), x.paid ? "Yes" : "Not yet"]) }] : []),
@@ -400,7 +403,7 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
     }
 
     if (id === "team") {
-      const people = r.staff.filter((s) => s.orders || s.shifts || s.deliveries || s.wasteEntries || s.active);
+      const people = r.staff.filter((s) => s.orders || s.shifts || s.deliveries || s.wasteEntries || s.meals || s.active);
       const t = r.timing;
       out.push({
         id,
@@ -416,10 +419,13 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
         tables: [
           {
             title: "Staff",
-            head: ["Name", "Role", "Orders taken", "Sales", "Avg bill", "Manual discounts", "Shifts", "Hours", "Cash +/−", "Deliveries", "Ride time"],
-            fmt: ["txt", "txt", "num", "rs", "rs", "txt", "num", "dec", "rs", "num", "min"],
-            rows: people.map((s) => [s.name + (s.active ? "" : " (left)"), ROLE_LABEL[s.role] ?? (s.role === "ONLINE" ? "-" : s.role), N(s.orders), R(s.sales), R(s.avg), s.manualDiscounts ? `${s.manualDiscounts} · ${rs(s.manualDiscountValue)}` : "-", N(s.shifts), D(s.hours), R(s.cashDiff), N(s.deliveries), M(s.deliveryMins)]),
+            head: ["Name", "Role", "Orders taken", "Sales", "Avg bill", "Manual discounts", "Shifts", "Hours", "Cash +/−", "Deliveries", "Ride time", "Staff meals"],
+            fmt: ["txt", "txt", "num", "rs", "rs", "txt", "num", "dec", "rs", "num", "min", "txt"],
+            rows: people.map((s) => [s.name + (s.active ? "" : " (left)"), ROLE_LABEL[s.role] ?? (s.role === "ONLINE" ? "-" : s.role), N(s.orders), R(s.sales), R(s.avg), s.manualDiscounts ? `${s.manualDiscounts} · ${rs(s.manualDiscountValue)}` : "-", N(s.shifts), D(s.hours), R(s.cashDiff), N(s.deliveries), M(s.deliveryMins), s.meals ? `${s.meals} · ${rs(s.mealCost)}` : "-"]),
           },
+          ...(r.staffFood.list.length
+            ? [{ title: "Staff meals", note: `${num(r.staffFood.meals)} meals · ${rs(r.staffFood.cost)} at cost (food ${rs(r.staffFood.food)}, packaging ${rs(r.staffFood.packaging)}) · ${rs(r.staffFood.value)} at menu prices.`, head: ["When", "No.", "Who ate", "What", "Cost", "Menu value", "Recorded by"], fmt: ["txt", "txt", "txt", "txt", "rs", "rs", "txt"] as Fmt[], rows: r.staffFood.list.map((x) => [dateTime(x.date), `#${x.number}`, x.who, x.items, R(x.cost), R(x.value), x.by ?? ""]) }]
+            : []),
           {
             title: "Shifts",
             head: ["Opened", "By", "Hours", "Orders", "Sales", "Cash expected", "Cash counted", "Over / short"],

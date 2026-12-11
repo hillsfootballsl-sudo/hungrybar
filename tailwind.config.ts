@@ -12,8 +12,8 @@ export default {
         mustard: { DEFAULT: "#F5A524", 500: "#F5A524" },
       },
       fontFamily: {
-        display: ["'Bowlby One'", "Impact", "system-ui", "sans-serif"],
-        condensed: ["Anton", "Impact", "sans-serif"],
+        display: ["Anton", "Impact", "'Arial Narrow'", "sans-serif"],
+        condensed: ["Anton", "Impact", "'Arial Narrow'", "sans-serif"],
         sans: ["'DM Sans'", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
       },
       boxShadow: {

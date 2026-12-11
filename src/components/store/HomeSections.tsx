@@ -11,7 +11,7 @@ import { ComboArt, Icon, RewardsMark } from "./ui";
 function SectionTitle({ children, href, more }: { children: React.ReactNode; href?: string; more?: string }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-3">
-      <h2 className="text-2xl font-extrabold md:text-[32px]">{children}</h2>
+      <h2 className="text-2xl h-head md:text-[32px]">{children}</h2>
       {href && (
         <Link href={href} className="flex shrink-0 items-center gap-1 rounded-full border border-char-200 px-4 py-2 text-sm font-bold hover:border-char">
           {more ?? "See all"} <Icon name="arrow" className="h-4 w-4" />
@@ -26,7 +26,7 @@ export function ExploreMenu() {
   const cats = s.catalog.categories.filter((c) => c.showOnHome);
   return (
     <section className="mx-auto max-w-[1400px] px-4 pt-10 md:px-6">
-      <h2 className="mb-5 text-center text-2xl font-extrabold md:text-[32px]">Explore Our Menu</h2>
+      <h2 className="mb-5 text-center text-2xl h-head md:text-[32px]">Explore Our Menu</h2>
       <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-8">
         {cats.map((c) => {
           const first = s.catalog.products.find((p) => p.categoryId === c.id);
@@ -84,7 +84,7 @@ export function Favourites() {
   const pizza = s.catalog.products.find((p) => p.kind === "PIZZA" && p.featured);
   return (
     <section className="mx-auto max-w-[1400px] px-4 pt-12 md:px-6">
-      <h2 className="mb-5 text-center text-2xl font-extrabold md:text-[32px]">Explore Our Favourites</h2>
+      <h2 className="mb-5 text-center text-2xl h-head md:text-[32px]">Explore Our Favourites</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
         <button onClick={() => s.openCustomise({})} className="group relative flex h-56 overflow-hidden rounded-[28px] text-left md:h-72">
           <div className="relative w-[42%] overflow-hidden bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)] sm:w-1/2">
@@ -123,7 +123,7 @@ export function RewardsBand() {
         <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[1.2fr_1fr]">
           <div>
             <RewardsMark light className="text-2xl md:text-3xl" />
-            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Where every bite <span className="text-mustard">pays you back.</span></h2>
+            <h2 className="mt-3 text-3xl h-head md:text-5xl">Where every bite <span className="text-mustard">pays you back.</span></h2>
             <p className="mt-3 max-w-lg text-white/80">Spend Rs. {r.rupeesPerPoint} → earn 1 point. Swap points for free garlic bread, mojitos, subs and pizzas. {r.welcomeBonus} bonus points after your first order.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {s.me ? (
@@ -157,7 +157,7 @@ export function AppBand() {
       <div className="grid grid-cols-1 items-center gap-6 rounded-[28px] bg-cream-100 p-6 md:grid-cols-[auto_1fr_auto] md:p-10">
         <img src="/icons/icon-192.png" alt="" className="h-20 w-20 rounded-3xl bg-white shadow-lg" />
         <div>
-          <h2 className="text-2xl font-extrabold md:text-3xl">Hungry Bar on your home screen</h2>
+          <h2 className="text-2xl h-head md:text-3xl">Hungry Bar on your home screen</h2>
           <p className="mt-1 text-char-500">Install our app in one tap. Faster ordering, your favourites saved, and a ping when your pizza is on the way. Open daily {fmtTime12(s.config.hours.open)} – {fmtTime12(s.config.hours.close)}.</p>
         </div>
         {i.canShow ? (

@@ -123,7 +123,7 @@ export function MenuClient({ initialCat, build, q: initialQ, filter }: { initial
           {sections.map(({ c, items }) =>
             items.length || (showBuild && c.icon === "pizza") ? (
               <section key={c.id} id={`cat-${c.slug}`} className="scroll-mt-[calc(var(--hdr)+60px)] px-4 pt-8 md:px-0">
-                <h2 className="text-2xl font-extrabold">{c.name}</h2>
+                <h2 className="text-2xl h-head">{c.name}</h2>
                 {c.tagline && <p className="mb-4 text-sm font-bold text-char-400">{c.tagline}</p>}
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {showBuild && c.icon === "pizza" && <BuildYourOwnCard />}

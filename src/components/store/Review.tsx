@@ -53,7 +53,7 @@ export function ReviewSheet({ order, open, onClose, onDone }: { order: { id: str
       {done ? (
         <div className="py-4 text-center">
           <p className="text-6xl">{rating >= 4 ? "🙏" : "💛"}</p>
-          <h2 className="mt-3 text-2xl font-extrabold">Thank you!</h2>
+          <h2 className="mt-3 text-2xl h-head">Thank you!</h2>
           <p className="mt-1 text-char-500">{rating >= 4 ? "We're so glad you enjoyed it." : "Sorry it wasn't perfect. The owner reads every review and will look into it."}</p>
           {rating === 5 && s.config.shop.mapUrl && (
             <a href={s.config.shop.mapUrl} target="_blank" rel="noreferrer" className="btn-dark mt-5 w-full">
@@ -67,7 +67,7 @@ export function ReviewSheet({ order, open, onClose, onDone }: { order: { id: str
       ) : (
         <div>
           <p className="text-sm font-bold uppercase tracking-[.2em] text-tomato">Order #{order.code}</p>
-          <h2 className="mt-1 pr-10 text-2xl font-extrabold">How was your food?</h2>
+          <h2 className="mt-1 pr-10 text-2xl h-head">How was your food?</h2>
           {!!order.items?.length && <p className="mt-1 truncate text-sm text-char-400">{order.items.join(" · ")}</p>}
           <div className="mt-5 flex justify-between gap-1" role="radiogroup" aria-label="Rating">
             {[1, 2, 3, 4, 5].map((n) => (

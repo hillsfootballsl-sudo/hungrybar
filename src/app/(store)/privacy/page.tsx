@@ -3,7 +3,7 @@ export const metadata = { title: "Privacy policy" };
 export default function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-5 pb-24 pt-8 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_p]:mt-2 [&_p]:text-char-600">
-      <h1 className="text-3xl font-extrabold">Privacy policy</h1>
+      <h1 className="text-3xl h-head">Privacy policy</h1>
       <p>Hungry Bar collects only what we need to make and deliver your food and run Hungry Rewards.</p>
       <h2>What we collect</h2>
       <p>Your name, mobile number, email (optional), delivery addresses, optional birthday and anniversary, your order history and points, and, if you allow it, your device location for a delivery and a notification token for order updates.</p>

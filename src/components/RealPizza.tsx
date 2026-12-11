@@ -483,3 +483,53 @@ function RealPizzaInner({
 }
 
 export const RealPizza = memo(RealPizzaInner);
+
+/** A finished pizza as one still picture (no animation), for screens that show many pizzas at once (TV menu boards) */
+export function pizzaStillURL(spec: PizzaSpec, px = 512): string {
+  const k = px / 1000;
+  const layer = (paint: (c: Ctx) => void) => {
+    const cv = makeCanvas(px);
+    const c = ctxOf(cv);
+    c.setTransform(k, 0, 0, k, 0, 0);
+    paint(c);
+    return cv;
+  };
+  const out = makeCanvas(px);
+  const c = ctxOf(out);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
+  const S = spec.scale;
+  c.setTransform(k * S, 0, 0, k * S, (px / 2) * (1 - S), (px / 2) * (1 - S));
+  const put = (cv: HTMLCanvasElement) => c.drawImage(cv, 0, 0, 1000, 1000);
+  put(layer((t) => paintBase(t, k, spec.base)));
+  if (spec.sauces.length) put(layer((t) => paintSauce(t, k, spec.base, spec.sauces)));
+  if (spec.cheeses.length) {
+    const cheese = layer((t) => paintCheese(t, k, spec.base, spec.cheeses));
+    const sh = makeCanvas(px);
+    const s = ctxOf(sh);
+    s.shadowColor = "rgba(90,30,0,.42)";
+    s.shadowBlur = 7 * k;
+    s.shadowOffsetY = 2.5 * k;
+    s.drawImage(cheese, 0, 0);
+    put(sh);
+  }
+  // pieces mixed like a served pizza: meat mostly on top of the veg (same order as the live picture)
+  const pieces: Piece[] = [];
+  for (const it of spec.items)
+    scatter(it.id, it.count, spec.base, it.visual).forEach((p, i) => {
+      const key = `${spec.base.shape}:${it.id}:${i}`;
+      pieces.push({ key, ...p, visual: it.visual, name: it.name, born: 0, dying: 0, z: ((hashStr(key) % 10007) / 10007) * 0.6 + (it.top ? 0.4 : 0) });
+    });
+  pieces.sort((a, b) => a.z - b.z);
+  if (pieces.length) {
+    const top = makeCanvas(px);
+    const t = ctxOf(top);
+    t.imageSmoothingEnabled = true;
+    t.imageSmoothingQuality = "high";
+    const u = Math.max(0.4, Math.min(1.6, Math.round(k * 5) / 5));
+    for (const p of pieces) drawPieceAt(t, p, u, k, 0, 1, 1, 0);
+    t.globalAlpha = 1;
+    put(top);
+  }
+  return out.toDataURL("image/png");
+}

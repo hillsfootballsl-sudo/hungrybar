@@ -17,7 +17,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const [ings, suppliers, usage, sizes] = await Promise.all([
     db.ingredient.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }], include: { supplier: true } }),
     db.supplier.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    db.stockMovement.groupBy({ by: ["ingredientId"], where: { reason: { in: ["SALE", "VOID", "WASTAGE"] }, createdAt: { gte: since } }, _sum: { change: true } }),
+    db.stockMovement.groupBy({ by: ["ingredientId"], where: { reason: { in: ["SALE", "VOID", "WASTAGE", "STAFF_MEAL"] }, createdAt: { gte: since } }, _sum: { change: true } }),
     db.pizzaSize.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const use = new Map(usage.map((u) => [u.ingredientId, -(u._sum.change ?? 0) / 14]));
@@ -119,7 +119,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
 }
 
 async function MovementLog({ reason }: { reason?: string }) {
-  const valid = ["SALE", "VOID", "PURCHASE", "WASTAGE", "ADJUSTMENT", "OPENING"];
+  const valid = ["SALE", "VOID", "PURCHASE", "WASTAGE", "STAFF_MEAL", "ADJUSTMENT", "OPENING"];
   const where = reason && valid.includes(reason) ? { reason: reason as never } : {};
   const [rows, wasteAgg] = await Promise.all([
     db.stockMovement.findMany({ where, orderBy: { createdAt: "desc" }, take: 200, include: { ingredient: { select: { name: true, unit: true } } } }),
@@ -130,7 +130,7 @@ async function MovementLog({ reason }: { reason?: string }) {
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {["", ...valid].map((r) => (
-          <a key={r} href={`/admin/inventory?tab=log${r ? `&reason=${r}` : ""}`} className={`rounded-full px-3 py-1 text-xs font-bold ${reason === r || (!reason && !r) ? "bg-char text-cream" : "bg-white"}`}>{r || "All"}</a>
+          <a key={r} href={`/admin/inventory?tab=log${r ? `&reason=${r}` : ""}`} className={`rounded-full px-3 py-1 text-xs font-bold ${reason === r || (!reason && !r) ? "bg-char text-cream" : "bg-white"}`}>{r ? r.replace("_", " ") : "All"}</a>
         ))}
         <span className="ml-auto text-sm">Wastage last 30 days: <b className="text-tomato">{lkr(wasteValue)}</b></span>
       </div>
@@ -142,8 +142,8 @@ async function MovementLog({ reason }: { reason?: string }) {
               <td className="font-bold">{m.ingredient.name}</td>
               <td className={m.change < 0 ? "text-tomato" : "text-basil"}>{m.change > 0 ? "+" : ""}{fmtQty(m.change, m.ingredient.unit)}</td>
               <td>{fmtQty(m.balance, m.ingredient.unit)}</td>
-              <td><Badge tone={m.reason === "WASTAGE" ? "bad" : m.reason === "PURCHASE" ? "good" : m.reason === "SALE" ? "neutral" : "info"}>{m.reason}</Badge></td>
-              <td className="text-char-500">{m.note ?? (m.orderId ? <a className="underline" href={`/admin/orders/${m.orderId}`}>order</a> : "")}</td>
+              <td><Badge tone={m.reason === "WASTAGE" ? "bad" : m.reason === "STAFF_MEAL" ? "warn" : m.reason === "PURCHASE" ? "good" : m.reason === "SALE" ? "neutral" : "info"}>{m.reason.replace("_", " ")}</Badge></td>
+              <td className="text-char-500">{m.mealId ? <a className="underline" href="/admin/staff-meals">{m.note ?? "staff meal"}</a> : m.note ?? (m.orderId ? <a className="underline" href={`/admin/orders/${m.orderId}`}>order</a> : "")}</td>
             </tr>
           ))}
         </Table>

@@ -90,7 +90,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-lg font-extrabold uppercase leading-tight">{p.name}</h3>
+          <h3 className="text-lg h-head leading-tight">{p.name}</h3>
           <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
             {p.kind !== "COMBO" && <VegMark veg={p.isVeg} />}
             {p.kind === "PIZZA" && (
@@ -164,7 +164,7 @@ export function BuildYourOwnCard() {
         <span className="absolute left-3 top-3 rounded-full bg-tomato px-2.5 py-1 text-xs font-extrabold uppercase text-white">Live builder</span>
       </button>
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="text-lg font-extrabold uppercase leading-tight">Build Your Own</h3>
+        <h3 className="text-lg h-head leading-tight">Build Your Own</h3>
         <p className="mt-1 text-sm text-char-500">Choose every scoop of sauce, cheese and topping, and watch your pizza come alive as you go.</p>
         <div className="mt-auto flex items-center justify-between pt-4">
           <p className="text-xl font-extrabold"><span className="text-sm font-bold text-char-400">from </span>{money(from)}</p>

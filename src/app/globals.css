@@ -50,9 +50,11 @@ body { @apply bg-white text-char-700 font-sans antialiased; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-char-200 bg-white px-3 py-1 text-xs font-bold; }
   .input { @apply w-full rounded-xl border border-char-200 bg-white px-4 py-3 text-base outline-none transition focus:border-char focus:ring-4 focus:ring-char/10 placeholder:text-char-300; }
   .label { @apply mb-1.5 block text-xs font-bold uppercase tracking-wider text-char-400; }
-  .h-display { @apply font-display uppercase leading-[.9] tracking-tight; }
+  .h-display { @apply font-display uppercase leading-[.92] tracking-normal; }
   .h-cond { @apply font-condensed uppercase tracking-wide; }
-  .h-title { @apply font-sans text-2xl font-extrabold tracking-tight md:text-3xl; }
+  /* page and section headings: Anton, the brand font */
+  .h-head { @apply font-condensed font-normal uppercase tracking-[.015em]; }
+  .h-title { @apply font-condensed text-[26px] font-normal uppercase leading-tight tracking-[.015em] md:text-3xl; }
 }
 
 .doodles { background-color: #fff; background-image: url("/brand/doodles.svg"); background-size: 260px 260px; }
@@ -91,3 +93,30 @@ body { @apply bg-white text-char-700 font-sans antialiased; }
   60% { transform: scale(0.9) rotate(-10deg); opacity: 1; }
   100% { transform: scale(1) rotate(-12deg); opacity: 1; }
 }
+
+/* Anton comes in one weight: never let the browser fake a bold or italic version (it smudges) */
+.font-display, .font-condensed, .h-display, .h-cond, .h-head, .h-title { font-synthesis: none; }
+
+/* TV menu boards (/tv): entrance animations that replay on every slide */
+@keyframes tvUp { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes tvPop { 0% { opacity: 0; transform: scale(.4) rotate(-12deg); } 70% { opacity: 1; transform: scale(1.06) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tvRoll { from { opacity: 0; transform: translateX(-75%) rotate(-150deg); } to { opacity: 1; transform: none; } }
+@keyframes tvIn { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: none; } }
+@keyframes tvOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tvZoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes tvBar { from { width: 0; } to { width: 100%; } }
+@keyframes tvPulse { 0%, 100% { transform: scale(1) rotate(-8deg); } 50% { transform: scale(1.07) rotate(-3deg); } }
+@keyframes tvSpin { to { transform: rotate(360deg); } }
+@keyframes tvFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes tvMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.tv-up { animation: tvUp .9s cubic-bezier(.2, .9, .3, 1) both; }
+.tv-pop { animation: tvPop .8s cubic-bezier(.2, .9, .3, 1.2) both; }
+.tv-roll { animation: tvRoll 1.4s cubic-bezier(.2, .8, .25, 1) both; }
+.tv-in { animation: tvIn .9s ease-out both; }
+.tv-out { animation: tvOut .9s ease-in both; }
+.tv-zoom { animation: tvZoom 12s ease-out both; }
+.tv-bar { animation: tvBar linear both; }
+.tv-pulse { animation: tvPulse 2.4s ease-in-out infinite; }
+.tv-spin { animation: tvSpin 90s linear infinite; }
+.tv-float { animation: tvFloat 5s ease-in-out infinite; }
+.tv-marquee { animation: tvMarquee linear infinite; will-change: transform; }

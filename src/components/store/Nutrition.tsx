@@ -204,7 +204,7 @@ export function NutritionSheet() {
             <Icon name="close" />
           </button>
           <p className="text-[11px] font-bold uppercase tracking-[.14em] text-char-400">Nutrition</p>
-          <h2 className="mt-1 pr-12 text-2xl font-extrabold uppercase leading-tight">{p.name}</h2>
+          <h2 className="mt-1 pr-12 text-2xl h-head leading-tight">{p.name}</h2>
           {(sizes.length > 1 || (p.kind === "ITEM" && p.variants.length > 1)) && (
             <div role="radiogroup" aria-label="Size" className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto">
               {(p.kind === "PIZZA" ? sizes.map((x) => ({ id: x.id, label: x.name })) : p.variants.map((v) => ({ id: v.id, label: v.name }))).map((o) => (

@@ -242,6 +242,7 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     charitySet,
     orderSet,
     shop,
+    mealsInRange,
   ] = await Promise.all([
     kpis(r, f),
     cr ? kpis(cr, f) : Promise.resolve(null),
@@ -307,6 +308,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       UNION ALL SELECT to_char(${localOf('pu."date"')}, 'YYYY-MM'), 'unpaid', NULL, SUM(pu.total)::float8 FROM "Purchase" pu WHERE ${inRange('pu."date"', r)} AND NOT pu.paid GROUP BY 1
       UNION ALL SELECT to_char(${localOf('m."createdAt"')}, 'YYYY-MM'), 'waste', NULL, SUM(-m.change * COALESCE(m."unitCost", i."costPerUnit"))::float8
         FROM "StockMovement" m JOIN "Ingredient" i ON i.id = m."ingredientId" WHERE m.reason = 'WASTAGE' AND ${inRange('m."createdAt"', r)} GROUP BY 1
+      UNION ALL SELECT to_char(${localOf('sm."createdAt"')}, 'YYYY-MM'), 'meals', NULL, SUM(sm.cost)::float8 FROM "StaffMeal" sm WHERE sm."removedAt" IS NULL AND ${inRange('sm."createdAt"', r)} GROUP BY 1
+      UNION ALL SELECT to_char(${localOf('sm."createdAt"')}, 'YYYY-MM'), 'mealsn', NULL, COUNT(*)::float8 FROM "StaffMeal" sm WHERE sm."removedAt" IS NULL AND ${inRange('sm."createdAt"', r)} GROUP BY 1
       UNION ALL SELECT to_char(${localOf('se."date"')}, 'YYYY-MM'), 'payout', se.sector::text, SUM(se.amount)::float8 FROM "SectorEntry" se WHERE ${inRange('se."date"', r)} GROUP BY 1, 3
       UNION ALL SELECT to_char(${localOf('cm."createdAt"')}, 'YYYY-MM'), CASE WHEN cm.type = 'OUT' THEN 'cashout' ELSE 'cashin' END, NULL, SUM(cm.amount)::float8
         FROM "CashMovement" cm WHERE ${inRange('cm."createdAt"', r)} GROUP BY 1, 2`),
@@ -315,8 +318,10 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     q(Prisma.sql`SELECT i.id, i.name, i.unit, i.category, i."isPackaging" AS pack, i.stock, i."lowStock" AS low, i."costPerUnit" AS cost, s.name AS supplier,
         COALESCE(SUM(m.change), 0)::float8 AS after_start,
         COALESCE(SUM(m.change) FILTER (WHERE m."createdAt" >= ${r.end}), 0)::float8 AS after_end,
-        COALESCE(-SUM(m.change) FILTER (WHERE m.reason IN ('SALE', 'VOID') AND m."createdAt" < ${r.end}), 0)::float8 AS used,
-        COALESCE(-SUM(m.change * COALESCE(m."unitCost", i."costPerUnit")) FILTER (WHERE m.reason IN ('SALE', 'VOID') AND m."createdAt" < ${r.end}), 0)::float8 AS used_value,
+        COALESCE(-SUM(m.change) FILTER (WHERE (m.reason = 'SALE' OR (m.reason = 'VOID' AND m."mealId" IS NULL)) AND m."createdAt" < ${r.end}), 0)::float8 AS used,
+        COALESCE(-SUM(m.change * COALESCE(m."unitCost", i."costPerUnit")) FILTER (WHERE (m.reason = 'SALE' OR (m.reason = 'VOID' AND m."mealId" IS NULL)) AND m."createdAt" < ${r.end}), 0)::float8 AS used_value,
+        COALESCE(-SUM(m.change) FILTER (WHERE (m.reason = 'STAFF_MEAL' OR (m.reason = 'VOID' AND m."mealId" IS NOT NULL)) AND m."createdAt" < ${r.end}), 0)::float8 AS meal_used,
+        COALESCE(-SUM(m.change * COALESCE(m."unitCost", i."costPerUnit")) FILTER (WHERE (m.reason = 'STAFF_MEAL' OR (m.reason = 'VOID' AND m."mealId" IS NOT NULL)) AND m."createdAt" < ${r.end}), 0)::float8 AS meal_value,
         COALESCE(SUM(m.change) FILTER (WHERE m.reason = 'PURCHASE' AND m."createdAt" < ${r.end}), 0)::float8 AS bought,
         COALESCE(-SUM(m.change) FILTER (WHERE m.reason = 'WASTAGE' AND m."createdAt" < ${r.end}), 0)::float8 AS wasted,
         COALESCE(-SUM(m.change * COALESCE(m."unitCost", i."costPerUnit")) FILTER (WHERE m.reason = 'WASTAGE' AND m."createdAt" < ${r.end}), 0)::float8 AS waste_value,
@@ -421,6 +426,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     getSetting("charity"),
     getSetting("orders"),
     getSetting("shop"),
+    // staff meals: an expense like wastage (not sales); removed ones are left out
+    db.staffMeal.findMany({ where: { createdAt: { gte: r.start, lt: r.end }, removedAt: null }, orderBy: { createdAt: "desc" }, take: 2000 }),
   ]);
 
   // ── trend (every day / month present, even with no orders) ──
@@ -538,6 +545,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       purchases: 0,
       unpaidBills: 0,
       waste: 0,
+      staffFood: 0,
+      staffMeals: 0,
       cashOut: 0,
       cashIn: 0,
       payouts: {},
@@ -547,6 +556,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       if (x.k === "purchases") row.purchases += v;
       else if (x.k === "unpaid") row.unpaidBills += v;
       else if (x.k === "waste") row.waste += v;
+      else if (x.k === "meals") row.staffFood += v;
+      else if (x.k === "mealsn") row.staffMeals += v;
       else if (x.k === "cashout") row.cashOut += v;
       else if (x.k === "cashin") row.cashIn += v;
       else if (x.k === "payout") row.payouts[String(x.s)] = (row.payouts[String(x.s)] ?? 0) + v;
@@ -562,7 +573,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     const closing = stockNow - n(i.after_end);
     const opening = stockNow - n(i.after_start);
     const used = n(i.used);
-    const perDay = used / days;
+    // days of cover counts what the team eats too: it empties the shelf just the same
+    const perDay = (used + Math.max(0, n(i.meal_used))) / days;
     const coverDays = perDay > 0 ? Math.max(0, stockNow) / perDay : null;
     return {
       id: String(i.id),
@@ -582,6 +594,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       adjusted: n(i.adjusted),
       usedValue: n(i.used_value),
       wasteValue: n(i.waste_value),
+      staffMeals: n(i.meal_used),
+      staffMealValue: n(i.meal_value),
       valueNow: Math.max(0, stockNow) * n(i.cost),
       perDay,
       coverDays,
@@ -619,6 +633,7 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     const sh = shifts.filter((x) => x.sid === s.id);
     const shR = shiftRows.filter((x) => sh.some((y) => y.id === x.id));
     const w = wasteByStaff.find((x) => x.id === s.id);
+    const ate = mealsInRange.filter((x) => x.staffId === s.id);
     return {
       id: s.id,
       name: s.name,
@@ -636,10 +651,12 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       deliveryMins: nn(rd?.mins),
       wasteEntries: n(w?.n),
       wasteValue: n(w?.v),
+      meals: ate.length,
+      mealCost: ate.reduce((a, x) => a + x.cost, 0),
     };
   });
   const online = takers.find((x) => x.id == null);
-  if (online && n(online.n)) staff.push({ id: "online", name: "Website, QR & app orders", role: "ONLINE", active: true, orders: n(online.n), sales: n(online.net), avg: n(online.total) / n(online.n), manualDiscounts: 0, manualDiscountValue: 0, shifts: 0, hours: 0, cashDiff: 0, deliveries: 0, deliveryMins: null, wasteEntries: 0, wasteValue: 0 });
+  if (online && n(online.n)) staff.push({ id: "online", name: "Website, QR & app orders", role: "ONLINE", active: true, orders: n(online.n), sales: n(online.net), avg: n(online.total) / n(online.n), manualDiscounts: 0, manualDiscountValue: 0, shifts: 0, hours: 0, cashDiff: 0, deliveries: 0, deliveryMins: null, wasteEntries: 0, wasteValue: 0, meals: 0, mealCost: 0 });
 
   const tAll = timingRows.find((t) => t.h == null);
   const timing: Report["timing"] = {
@@ -773,6 +790,22 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     purchases: purchases.map((p) => ({ date: p.date.toISOString(), supplier: p.supplier?.name ?? "No supplier", invoice: p.invoiceNo, total: p.total, paid: p.paid })),
     unpaidBillsAll: unpaidAll._sum.total ?? 0,
     wasteList: wasteList.map((w) => ({ date: (w.at as Date).toISOString(), name: String(w.name), qty: n(w.qty), unit: String(w.unit), value: n(w.v), note: w.note ? String(w.note) : null, staff: w.staff ? String(w.staff) : null })),
+    staffFood: {
+      meals: mealsInRange.length,
+      cost: mealsInRange.reduce((a, x) => a + x.cost, 0),
+      food: mealsInRange.reduce((a, x) => a + x.foodCost, 0),
+      packaging: mealsInRange.reduce((a, x) => a + x.packagingCost, 0),
+      value: mealsInRange.reduce((a, x) => a + x.menuValue, 0),
+      list: mealsInRange.slice(0, 60).map((x) => ({
+        date: x.createdAt.toISOString(),
+        number: x.number,
+        who: x.staffName,
+        items: ((x.items ?? []) as { quantity: number; name: string; sizeName?: string | null }[]).map((i) => `${i.quantity}× ${i.name}${i.sizeName ? ` (${i.sizeName})` : ""}`).join(", "),
+        cost: x.cost,
+        value: x.menuValue,
+        by: x.byName,
+      })),
+    },
     staff,
     shifts: shiftRows,
     cashMoves: cashMoves.map((c) => ({ type: String(c.type), reason: String(c.reason), count: n(c.n), amount: n(c.v) })),

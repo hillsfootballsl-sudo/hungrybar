@@ -18,7 +18,7 @@ export default async function Help() {
   ];
   return (
     <div className="mx-auto max-w-3xl px-5 pb-24 pt-8">
-      <h1 className="text-3xl font-extrabold md:text-4xl">Help & FAQ</h1>
+      <h1 className="text-3xl h-head md:text-4xl">Help & FAQ</h1>
       <div className="mt-6 space-y-3">
         {faqs.map(([id, q, a]) => (
           <details key={id} id={id} className="card group p-5 open:ring-2 open:ring-char/10">
@@ -28,15 +28,15 @@ export default async function Help() {
         ))}
       </div>
       <section id="ingredients" className="card mt-8 scroll-mt-28 p-6">
-        <h2 className="text-xl font-extrabold">Ingredients</h2>
+        <h2 className="text-xl h-head">Ingredients</h2>
         <p className="mt-2 text-char-600">Fresh dough made in-house, our own tomato sauce, real mozzarella, halal meats cooked in our kitchen, and vegetables bought fresh from the market. Juices are blended to order from whole fruit.</p>
       </section>
       <section id="allergens" className="card mt-4 scroll-mt-28 p-6">
-        <h2 className="text-xl font-extrabold">Allergen information</h2>
+        <h2 className="text-xl h-head">Allergen information</h2>
         <p className="mt-2 text-char-600">Our pizzas, subs, sandwiches, garlic bread and lasagna contain <b>wheat (gluten)</b> and <b>milk</b>. Sauces and mayonnaise may contain <b>egg</b> and <b>soy</b>. Everything is prepared in one kitchen, so we can&apos;t guarantee any item is allergen-free. Tell us about allergies when you order.</p>
       </section>
       <section id="contact" className="card mt-4 scroll-mt-28 p-6">
-        <h2 className="text-xl font-extrabold">Contact us</h2>
+        <h2 className="text-xl h-head">Contact us</h2>
         <p className="mt-2">Call <span className="select-all font-bold">{s.shop.phone}</span>, or WhatsApp us.</p>
         <a href={`https://wa.me/${s.shop.whatsapp}`} target="_blank" rel="noreferrer" className="btn mt-3 bg-[#25D366] text-white">WhatsApp us</a>
         <p className="mt-3 text-char-500">{s.shop.address}</p>

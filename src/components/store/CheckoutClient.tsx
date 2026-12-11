@@ -24,7 +24,7 @@ function Step({ n, title, children, action, id }: { n: number; title: string; ch
   return (
     <section id={id} className="card scroll-mt-28 p-5 md:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-lg font-extrabold">
+        <h2 className="flex items-center gap-3 text-lg h-head">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-char text-sm text-white">{n}</span>
           {title}
         </h2>
@@ -138,7 +138,7 @@ export function CheckoutClient() {
   if (!s.lines.length)
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <h1 className="text-3xl font-extrabold">Your cart is empty</h1>
+        <h1 className="text-3xl h-head">Your cart is empty</h1>
         <Link href="/menu" className="btn-primary mt-6">Browse the menu</Link>
       </div>
     );
@@ -238,7 +238,7 @@ export function CheckoutClient() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-48 pt-6 md:px-6 lg:pb-32">
       <Link href="/menu" className="-ml-1 inline-flex items-center gap-1 px-1 py-2 text-sm font-bold text-char-500"><Icon name="left" className="h-4 w-4" /> Back to menu</Link>
-      <h1 className="mt-2 text-3xl font-extrabold md:text-4xl">Checkout</h1>
+      <h1 className="mt-2 text-3xl h-head md:text-4xl">Checkout</h1>
       {!s.config.accepting && <p className="mt-4 rounded-2xl bg-mustard/30 p-4 font-bold">We&apos;re not taking online orders right now. Please call {s.config.shop.phone}.</p>}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-5">
@@ -388,7 +388,7 @@ export function CheckoutClient() {
         <aside className="lg:sticky lg:top-[calc(var(--hdr)+16px)] lg:self-start">
           <div className="card overflow-hidden">
             <div className="p-5">
-              <h2 className="text-lg font-extrabold">Order summary</h2>
+              <h2 className="text-lg h-head">Order summary</h2>
               <ul className="mt-3 divide-y divide-char-100 text-sm">
                 {s.priced.map((p) => (
                   <li key={p.line.key} className="flex justify-between gap-3 py-2.5">

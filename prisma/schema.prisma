@@ -89,6 +89,7 @@ enum StockReason {
   PURCHASE
   WASTAGE
   ADJUSTMENT
+  STAFF_MEAL
 }
 
 enum Sector {
@@ -152,6 +153,7 @@ model StockMovement {
   unitCost     Float?
   orderId      String?
   purchaseId   String?
+  mealId       String? // staff meal this stock went to (or came back from, when the meal was removed)
   note         String?
   staffId      String?
   createdAt    DateTime    @default(now())
@@ -544,6 +546,7 @@ model Staff {
   orders     Order[]        @relation("OrderStaff")
   deliveries Order[]        @relation("OrderRider")
   cashMoves  CashMovement[]
+  meals      StaffMeal[]    @relation("MealEater")
 }
 
 model Shift {
@@ -757,4 +760,31 @@ model Review {
 
   @@index([createdAt])
   @@index([rating])
+}
+
+// Food eaten by the team: stock comes off exactly like a sale (same recipes), no money comes in.
+// Reported as an expense ("Staff food") next to wastage; it is not an order, so sales and customer numbers stay clean.
+model StaffMeal {
+  id            String    @id @default(cuid())
+  number        Int       @default(autoincrement())
+  staffId       String? // who ate
+  staff         Staff?    @relation("MealEater", fields: [staffId], references: [id], onDelete: SetNull)
+  staffName     String
+  byId          String? // who recorded it
+  byName        String?
+  shiftId       String?
+  items         Json // [{ name, sizeName, crustName, quantity, summary, note, line, usage, steps, menuPrice, foodCost, packagingCost }]
+  menuValue     Float     @default(0) // what customers would pay for it
+  foodCost      Float     @default(0)
+  packagingCost Float     @default(0)
+  cost          Float     @default(0) // foodCost + packagingCost: the expense
+  usage         Json      @default("{}") // ingredientId -> qty
+  note          String?
+  removedAt     DateTime? // recorded by mistake: stock put back, left out of the totals
+  removedBy     String?
+  removeReason  String?
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([staffId, createdAt])
 }

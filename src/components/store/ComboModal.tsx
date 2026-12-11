@@ -49,14 +49,14 @@ export function ComboPicker({ catalog: cat, open, productId, initial, onClose, o
           </div>
           <div className="p-5 md:p-7">
             <p className="text-xs font-bold uppercase tracking-widest text-tomato">Hungry Deal</p>
-            <h2 className="text-2xl font-extrabold uppercase md:text-3xl">{combo.name}</h2>
+            <h2 className="text-2xl h-head md:text-3xl">{combo.name}</h2>
             <p className="mt-1 text-char-500">{combo.description}</p>
             <p className="mt-3 text-sm text-char-400">Deal price {money(combo.variants[0]?.price ?? 0)}. Some choices add a small top-up, shown next to them.</p>
           </div>
         </div>
         <div className="flex flex-col lg:min-h-0">
           <div className="flex-1 space-y-5 p-5 pt-6 lg:max-h-[calc(86vh-88px)] lg:overflow-y-auto md:p-7">
-            <h3 className="pr-10 text-2xl font-extrabold">Pick your items</h3>
+            <h3 className="pr-10 text-2xl h-head">Pick your items</h3>
             {combo.slots.map((slot) => (
               <div key={slot.id} className="rounded-2xl border border-char-100 p-4">
                 <p className="font-bold">{slot.label}{slot.quantity > 1 ? ` · choose ${slot.quantity}` : ""}</p>

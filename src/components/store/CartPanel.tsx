@@ -64,7 +64,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className={`flex items-center justify-between px-5 pb-3 pt-5 ${variant === "sheet" ? "pr-16" : ""}`}>
-        <h2 className={`font-extrabold ${variant === "page" ? "text-3xl" : "text-xl"}`}>Your Cart</h2>
+        <h2 className={`h-head ${variant === "page" ? "text-3xl" : "text-xl"}`}>Your Cart</h2>
         {!empty && <span className="text-sm font-bold text-char-400">{s.count} item{s.count === 1 ? "" : "s"}</span>}
       </div>
       {s.mode.type && (

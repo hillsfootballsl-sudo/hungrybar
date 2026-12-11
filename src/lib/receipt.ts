@@ -73,7 +73,7 @@ const ascii = (s: string) =>
 
 const amt = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const TYPE: Record<string, string> = { DELIVERY: "DELIVERY", TAKEAWAY: "TAKEAWAY", DINE_IN: "DINE-IN" };
+const TYPE: Record<string, string> = { DELIVERY: "DELIVERY", TAKEAWAY: "TAKEAWAY", DINE_IN: "DINE-IN", STAFF_MEAL: "STAFF MEAL" };
 const PAY: Record<string, string> = { CASH: "Cash", CARD: "Card", PAYHERE: "Online card", UBER: "Uber Eats", PICKME: "PickMe Food" };
 
 function when(iso: string) {
@@ -167,8 +167,14 @@ export function kotOps(o: PrintOrder, opts: { title?: string; others?: string[];
   const ops: Op[] = [];
   if (opts.banner) ops.push({ t: "text", text: `** ${ascii(opts.banner).toUpperCase()} **`, align: "center", bold: true });
   ops.push({ t: "text", text: ascii(opts.title || "Kitchen").toUpperCase(), align: "center", bold: true, invert: true, size: 2 });
-  ops.push({ t: "text", text: `#${1000 + o.number}`, align: "center", bold: true, size: 2 });
-  ops.push({ t: "text", text: `${TYPE[o.type] ?? o.type}${o.table ? ` - TABLE ${o.table}` : ""}${o.channel === "UBER" ? " - UBER" : o.channel === "PICKME" ? " - PICKME" : ""}`, align: "center", bold: true, size: 2 });
+  if (o.type === "STAFF_MEAL") {
+    // staff meals have their own numbers: never mistaken for a customer's order
+    ops.push({ t: "text", text: `STAFF MEAL #${o.number}`, align: "center", bold: true, size: 2 });
+    ops.push({ t: "text", text: `FOR ${ascii(o.customerName ?? "").toUpperCase()}`, align: "center", bold: true, size: 2 });
+  } else {
+    ops.push({ t: "text", text: `#${1000 + o.number}`, align: "center", bold: true, size: 2 });
+    ops.push({ t: "text", text: `${TYPE[o.type] ?? o.type}${o.table ? ` - TABLE ${o.table}` : ""}${o.channel === "UBER" ? " - UBER" : o.channel === "PICKME" ? " - PICKME" : ""}`, align: "center", bold: true, size: 2 });
+  }
   ops.push({ t: "text", text: when(o.createdAt), align: "center" });
   if (o.scheduledFor) ops.push({ t: "text", text: `FOR ${when(o.scheduledFor)}`, align: "center", bold: true });
   ops.push({ t: "rule", char: "=" });

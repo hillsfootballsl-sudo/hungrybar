@@ -31,6 +31,7 @@ function BuildPic({ catalog, product }: { catalog: Catalog; product: CatProduct 
 import { NewOrderAlert } from "./NewOrderAlert";
 import { OrdersPanel } from "./OrdersPanel";
 import { PayModal } from "./PayModal";
+import { StaffMealModal } from "./StaffMealModal";
 import { QrScan } from "./QrScan";
 import { ShiftModal, type ShiftSummary } from "./ShiftModal";
 
@@ -55,6 +56,7 @@ export function PosClient({
   zones,
   tables,
   riders,
+  team,
   print,
   loyaltyEnabled,
 }: {
@@ -63,6 +65,7 @@ export function PosClient({
   zones: { id: string; name: string; fee: number }[];
   tables: { id: string; label: string }[];
   riders: { id: string; name: string }[];
+  team: { id: string; name: string; role: string }[];
   print: PrintConfig;
   loyaltyEnabled: boolean;
 }) {
@@ -96,6 +99,7 @@ export function PosClient({
   const [builder, setBuilder] = useState<{ initial: BuilderInitial; editKey?: string } | null>(null);
   const [itemBuild, setItemBuild] = useState<{ initial: CartLine | { productId: string; variantId?: string }; editKey?: string } | null>(null);
   const [paying, setPaying] = useState(false);
+  const [mealOpen, setMealOpen] = useState(false);
   const [done, setDone] = useState<Ticket | null>(null);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -356,6 +360,25 @@ export function PosClient({
     return true;
   };
 
+  /** Staff meal: the ticket's items come off stock and are kept as staff food (no money taken) */
+  const recordMeal = async (eaterId: string, mealNote: string) => {
+    const r = await fetch("/api/staff/meals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lines, staffId: eaterId, note: mealNote || null }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      toast(j.error || "Couldn't record the staff meal", true);
+      return false;
+    }
+    setMealOpen(false);
+    reset();
+    toast(`🍽️ Staff meal #${j.number} for ${j.staffName} recorded · cost ${money(j.cost)} · stock updated`);
+    if (print.receipt.autoPrint && print.receipt.printKot) await printer.printKot(j.ticket as Ticket);
+    return true;
+  };
+
   if (shift === undefined) return <div className="grid h-screen place-items-center bg-char text-cream">Loading…</div>;
   if (shift === null)
     return (
@@ -502,7 +525,14 @@ export function PosClient({
             {channel === "POS" ? "Charge" : `Send ${channel === "UBER" ? "Uber" : "PickMe"} order`} · {money(quote?.total ?? 0)}
           </button>
         </div>
-        {lines.length > 0 && <button onClick={reset} className="mt-2 w-full text-xs font-bold text-char-400 underline">Clear ticket</button>}
+        {lines.length > 0 && (
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button disabled={!lines.length || priced.some((p) => !p.valid)} onClick={() => setMealOpen(true)} className="rounded-lg border border-char-200 bg-white px-3 py-1.5 text-xs font-bold text-char-600 hover:border-char disabled:opacity-40" title="Food for the team: stock comes off, no money taken, kept as staff food">
+              🍽️ Staff meal
+            </button>
+            <button onClick={reset} className="text-xs font-bold text-char-400 underline">Clear ticket</button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -743,6 +773,7 @@ export function PosClient({
 
       {/* payment */}
       {paying && quote && <PayModal total={quote.total} onClose={() => setPaying(false)} onPay={submit} />}
+      {mealOpen && <StaffMealModal team={team} me={staff.sid} priced={priced} onClose={() => setMealOpen(false)} onSave={recordMeal} />}
 
       {/* done */}
       <Modal open={!!done} onClose={() => setDone(null)} title="Order saved">

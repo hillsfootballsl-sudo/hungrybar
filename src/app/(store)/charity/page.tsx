@@ -114,7 +114,7 @@ export default async function CharityPage() {
 
       <div className="mx-auto max-w-3xl px-5">
         <section className="mt-10">
-          <h2 className="text-2xl font-extrabold md:text-3xl">How it works</h2>
+          <h2 className="text-2xl h-head md:text-3xl">How it works</h2>
           <ol className="mt-4 grid gap-3 md:grid-cols-3">
             {[
               ["You order", "Anything on the menu, online, by phone or in the shop."],
@@ -158,7 +158,7 @@ export default async function CharityPage() {
         </section>
 
         <section className="mt-10">
-          <h2 className="text-2xl font-extrabold md:text-3xl">Our story</h2>
+          <h2 className="text-2xl h-head md:text-3xl">Our story</h2>
           {paras.length ? (
             <div className="mt-3 space-y-3 text-char-600">
               {paras.map((p, i) => <p key={i}>{p}</p>)}
@@ -177,7 +177,7 @@ export default async function CharityPage() {
 
         {totals.donations.length > 0 && (
           <section className="mt-10">
-            <h2 className="text-2xl font-extrabold md:text-3xl">Recent donations</h2>
+            <h2 className="text-2xl h-head md:text-3xl">Recent donations</h2>
             <ul className="card mt-4 divide-y divide-char-100">
               {totals.donations.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">

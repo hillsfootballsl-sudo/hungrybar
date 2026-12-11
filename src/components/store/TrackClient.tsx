@@ -132,7 +132,7 @@ export function TrackClient({ initial }: { initial: O }) {
         <div className="doodles-dark grid grid-cols-[1fr_auto] items-center gap-4 p-5 md:p-8">
           <div className="min-w-0">
             <p className="text-sm font-bold uppercase tracking-[.25em] text-mustard">Order #{o.code}</p>
-            <h1 className="mt-1 text-3xl font-extrabold md:text-5xl">{cancelled ? "Cancelled" : head?.title}</h1>
+            <h1 className="mt-1 text-3xl h-head md:text-5xl">{cancelled ? "Cancelled" : head?.title}</h1>
             <p className="mt-1 text-white/80">{cancelled ? o.cancelReason || "This order was cancelled. Call us if this is unexpected." : head?.sub}</p>
             {o.scheduledFor && !cancelled && o.status !== "COMPLETED" && <p className="mt-3 inline-block rounded-full bg-mustard px-3 py-1 text-sm font-bold text-char">Scheduled · {fmtDateTime(o.scheduledFor)}</p>}
             {etaLine && <p className="mt-2 text-sm text-white/60">Placed {fmtClock(o.createdAt)} · {etaLine}</p>}
@@ -214,7 +214,7 @@ export function TrackClient({ initial }: { initial: O }) {
           )}
 
           <div className="card p-5">
-            <h2 className="text-lg font-extrabold">Items</h2>
+            <h2 className="text-lg h-head">Items</h2>
             <ul className="mt-2 divide-y divide-char-100 text-sm">
               {o.items.map((i) => (
                 <li key={i.id} className="flex justify-between gap-3 py-2.5">

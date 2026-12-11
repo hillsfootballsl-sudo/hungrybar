@@ -99,6 +99,8 @@ export interface IngredientRow {
   adjusted: number;
   usedValue: number;
   wasteValue: number;
+  staffMeals: number; // eaten by the team (staff meals), in the item's unit
+  staffMealValue: number;
   valueNow: number;
   perDay: number;
   coverDays: number | null;
@@ -122,6 +124,8 @@ export interface StaffRow {
   deliveryMins: number | null;
   wasteEntries: number;
   wasteValue: number;
+  meals: number; // staff meals this person ate
+  mealCost: number;
 }
 
 export interface ShiftRow {
@@ -158,6 +162,8 @@ export interface MonthRow {
   purchases: number;
   unpaidBills: number;
   waste: number;
+  staffFood: number;
+  staffMeals: number;
   cashOut: number;
   cashIn: number;
   payouts: Record<string, number>;
@@ -224,6 +230,8 @@ export interface Report {
   purchases: { date: string; supplier: string; invoice: string | null; total: number; paid: boolean }[];
   unpaidBillsAll: number;
   wasteList: { date: string; name: string; qty: number; unit: string; value: number; note: string | null; staff: string | null }[];
+  /** food eaten by the team: an expense, like wastage (not part of sales) */
+  staffFood: { meals: number; cost: number; food: number; packaging: number; value: number; list: { date: string; number: number; who: string; items: string; cost: number; value: number; by: string | null }[] };
   staff: StaffRow[];
   shifts: ShiftRow[];
   cashMoves: { type: string; reason: string; count: number; amount: number }[];
@@ -355,6 +363,7 @@ export function highlights(r: Report): string[] {
   if (low) out.push(`${low} stock item${low > 1 ? "s are" : " is"} at or below the low-stock level right now.`);
   const waste = r.inventory.reduce((s, i) => s + i.wasteValue, 0);
   if (waste > 0) out.push(`Wastage cost ${rs(waste)} (${pct(share(waste, k.food), 1)} of food cost).`);
+  if (r.staffFood.meals > 0) out.push(`${num(r.staffFood.meals)} staff meal${r.staffFood.meals > 1 ? "s" : ""} cost ${rs(r.staffFood.cost)} at cost price (${rs(r.staffFood.value)} at menu prices).`);
   const diff = r.shifts.reduce((s, x) => s + (x.diff ?? 0), 0);
   if (r.shifts.some((s) => s.diff != null && Math.abs(s.diff) >= 1)) out.push(`Cash drawer ${diff < 0 ? "short" : "over"} by ${rs(Math.abs(diff))} in total across closed shifts.`);
   if (k.cancelled) out.push(`${num(k.cancelled)} order${k.cancelled > 1 ? "s were" : " was"} cancelled (${rs(k.cancelledValue)}).`);

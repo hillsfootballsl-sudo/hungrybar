@@ -26,7 +26,7 @@ export function RewardsClient() {
             <div className="mx-auto grid h-20 w-20 place-items-center rounded-[22px] bg-mustard text-char shadow-xl md:h-24 md:w-24" style={{ clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }}>
               <Icon name="star" className="h-10 w-10" />
             </div>
-            <h1 className="mt-4 px-4 text-3xl font-extrabold md:text-5xl">{s.me ? `${pts.toLocaleString()} points` : "Don't miss a bite"}</h1>
+            <h1 className="mt-4 px-4 text-3xl h-head md:text-5xl">{s.me ? `${pts.toLocaleString()} points` : "Don't miss a bite"}</h1>
             <p className="mt-1 px-4 font-bold text-white/85">{s.me ? (next ? `${(next.points - pts).toLocaleString()} more to unlock “${next.name}”` : "You can claim every reward on the list!") : `Enroll in ${r.programName} today!`}</p>
           </section>
           <div className="relative -mt-9 flex justify-center px-4">
@@ -46,12 +46,12 @@ export function RewardsClient() {
 
       <section id="points" className="mx-auto max-w-4xl scroll-mt-20 px-5 pt-12 text-center">
         <div className="text-3xl md:text-4xl"><RewardsMark /></div>
-        <h2 className="mt-3 text-2xl font-extrabold md:text-4xl">Where <span className="italic text-tomato">every bite</span> pays you back.</h2>
+        <h2 className="mt-3 text-2xl h-head md:text-4xl">Where <span className="italic text-tomato">every bite</span> pays you back.</h2>
       </section>
 
       <section className="mx-auto mt-10 grid grid-cols-1 max-w-5xl gap-10 px-5 md:grid-cols-2">
         <div>
-          <h3 className="text-2xl font-extrabold md:text-3xl">Stack up points like<br /><span className="text-tomato">toppings!</span></h3>
+          <h3 className="text-2xl h-head md:text-3xl">Stack up points like<br /><span className="text-tomato">toppings!</span></h3>
         </div>
         <ul className="list-disc space-y-2 pl-5 font-bold">
           <li>Spend Rs. {r.rupeesPerPoint} → earn 1 {r.pointName.replace(/s$/, "")}.</li>
@@ -60,7 +60,7 @@ export function RewardsClient() {
           <li>Swap them for free food from the rewards menu below.</li>
         </ul>
         <div>
-          <h3 className="text-2xl font-extrabold md:text-3xl">Perks that taste<br /><span className="text-tomato">even better</span></h3>
+          <h3 className="text-2xl h-head md:text-3xl">Perks that taste<br /><span className="text-tomato">even better</span></h3>
         </div>
         <ul className="list-disc space-y-2 pl-5 font-bold">
           {r.welcomeBonus > 0 && <li>First time? {r.welcomeBonus} bonus points after your first order.</li>}
@@ -70,7 +70,7 @@ export function RewardsClient() {
       </section>
 
       <section className="mx-auto mt-14 max-w-5xl px-5">
-        <h3 className="text-center text-2xl font-extrabold md:text-3xl">The rewards menu</h3>
+        <h3 className="text-center text-2xl h-head md:text-3xl">The rewards menu</h3>
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {s.catalog.rewards.map((rw) => {
             const ok = s.me && pts >= rw.points;
