@@ -6,7 +6,8 @@ import type { StampState } from "@/lib/stamps";
 import type { CartLine, Catalog, PricedLine } from "@/lib/types";
 
 export type OrderMode = "DELIVERY" | "TAKEAWAY" | "DINE_IN";
-export interface Zone { id: string; name: string; fee: number; eta: number }
+/** fee: our own rider's price for the area; partner: the cheapest Uber / PickMe Flash estimate there (null = needs a pin) */
+export interface Zone { id: string; name: string; fee: number; eta: number; partner: number | null }
 export interface ModeState { type: OrderMode | null; zoneId: string | null; tableToken: string | null; tableLabel: string | null; when: string } // when: "ASAP" | ISO
 export interface Me {
   id: string; phone: string; name: string | null; email: string | null; birthday: string | null; anniversary: string | null;
@@ -15,6 +16,15 @@ export interface Me {
 export interface StoreConfig {
   shop: ShopSettings; hours: HoursSettings; rewards: RewardsSettings; zones: Zone[]; payhere: boolean; vapidKey: string | null; accepting: boolean; prepMinutes: number;
   charity: { enabled: boolean; name: string };
+  /** false: delivery only by Uber / PickMe Flash, at their fare */
+  ownRiders: boolean;
+}
+
+/** What delivery costs to an area, for the cart and the area list. Uber / PickMe fares are estimates until booked. */
+export function areaDelivery(zone: Zone | null, cfg: Pick<StoreConfig, "ownRiders">): { fee: number; text: string; free: boolean } {
+  if (!zone) return { fee: 0, text: "", free: false };
+  if (cfg.ownRiders) return { fee: zone.fee, text: zone.fee ? `Rs. ${zone.fee.toLocaleString("en-LK")}` : "FREE", free: !zone.fee };
+  return { fee: 0, text: zone.partner ? `≈ Rs. ${zone.partner.toLocaleString("en-LK")}` : "Uber / PickMe fare", free: false };
 }
 type Customise = { productId?: string; sizeId?: string; editKey?: string; line?: CartLine } | null;
 /** juice / mini sub / sandwich builder */

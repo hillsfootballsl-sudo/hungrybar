@@ -28,6 +28,7 @@ export default async function PosPage() {
       team={team}
       print={{ receipt: settings.receipt, shop: settings.shop, pointName: settings.rewards.pointName, kitchen: settings.kitchen, routing }}
       loyaltyEnabled={settings.rewards.enabled}
+      appPricing={{ markup: settings.orders.platformMarkup ?? { UBER: 0, PICKME: 0 }, commission: settings.orders.platformCommission, roundTo: settings.orders.platformRoundTo ?? 10 }}
     />
   );
 }

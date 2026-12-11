@@ -4,7 +4,8 @@ import { staffOrNull, verifyManagerPin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { courierName } from "@/lib/delivery";
 import { markSection } from "@/lib/kitchen";
-import { deleteOrder, orderCode, setOrderStatus, stampPaidVisit } from "@/lib/orders";
+import { deleteOrder, orderCode, setOrderStatus, setPlatformPayout, stampPaidVisit } from "@/lib/orders";
+import { round2 } from "@/lib/pricing";
 import { orderInclude, toTicket } from "@/lib/orderView";
 
 export const GET = handle(async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -24,6 +25,8 @@ const schema = z.object({
   pay: z.object({ method: z.enum(["CASH", "CARD", "PAYHERE", "UBER", "PICKME"]), tendered: z.number().nullish() }).optional(),
   // Uber / PickMe booked by hand: the trip's tracking link and what we actually paid the rider
   courier: z.object({ link: z.string().trim().max(300).nullish(), cost: z.number().min(0).max(100000).nullish() }).optional(),
+  // Uber / PickMe order: what the app really paid us (null = back to the usual commission %)
+  payout: z.number().min(0).max(10_000_000).nullable().optional(),
   // a kitchen section's own part of the order (its own tablet)
   section: z.object({ id: z.string().min(1).max(40), action: z.enum(["start", "ready", "undo"]) }).optional(),
 });
@@ -60,13 +63,21 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
     const link = pasted ? (pasted.match(/https:\/\/[^\s<>"']+/i)?.[0] ?? null) : null;
     if (pasted && !link) return fail("Paste the https:// tracking link from the PickMe / Uber app");
     const cost = body.courier.cost === undefined ? o.courierCost : body.courier.cost;
+    // "Add to my bill": the customer pays exactly the partner's fare, so the bill follows the real price
+    // (unless it was already paid online: then the estimate stays and the difference shows in Delivery & tables)
+    const fare = o.courierPay === "BILL" && o.paymentStatus !== "PAID" ? (cost != null && cost > 0 ? round2(cost) : o.courierFee) : null;
+    const rebill = fare != null && fare !== o.deliveryFee ? { deliveryFee: fare, total: round2(o.total - o.deliveryFee + fare) } : {};
     await db.$transaction(async (tx) => {
-      await tx.order.update({ where: { id }, data: { courierLink: link, courierCost: cost } });
+      await tx.order.update({ where: { id }, data: { courierLink: link, courierCost: cost, ...rebill } });
       // delivery paid with the bill: the rider is paid out of the Delivery money
       await tx.sectorEntry.deleteMany({ where: { orderId: id } });
       if (o.courierPay === "BILL" && cost != null && cost > 0)
         await tx.sectorEntry.create({ data: { sector: "DELIVERY", amount: cost, orderId: id, staffId: s.sid, note: `${courierName(o.courier)} rider for order #${orderCode(o.number)}` } });
     });
+  }
+  if (body.payout !== undefined) {
+    if (!["OWNER", "MANAGER", "CASHIER"].includes(s.role)) return fail("Not allowed", 403);
+    await setPlatformPayout(id, body.payout); // an OrderError becomes a 400 with its message
   }
   if (body.pay) {
     const o = await db.order.findUnique({ where: { id } });

@@ -139,6 +139,8 @@ export function mealTicket(m: StaffMeal): Ticket {
     courierPay: null,
     courierFee: 0,
     courierCost: null,
+    platformFee: 0,
+    platformPayout: null,
     courierLink: null,
     distanceKm: null,
     paymentMethod: "CASH",

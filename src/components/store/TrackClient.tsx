@@ -231,7 +231,7 @@ export function TrackClient({ initial }: { initial: O }) {
               {o.type === "DELIVERY" && (
                 <div className="flex justify-between">
                   <dt>Delivery{rider ? ` by ${rider}` : ""}</dt>
-                  <dd>{o.courierPay === "RIDER" ? "pay the rider" : o.deliveryFee ? money(o.deliveryFee) : "FREE"}</dd>
+                  <dd>{o.courierPay === "RIDER" ? "pay the rider" : o.courier ? (o.courierLink ? `${money(o.deliveryFee)} (${rider}'s fare)` : `≈ ${money(o.deliveryFee)}`) : o.deliveryFee ? money(o.deliveryFee) : "FREE"}</dd>
                 </div>
               )}
               <div className="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd>{money(o.total)}</dd></div>

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Bars, BLUE, Columns, HeatMap, ShadeCell, Split, Tile } from "./ReportCharts";
 import { DownloadSheet } from "./DownloadSheet";
-import { buildSections, fmtCell, pnlLines, SECTION_LIST, SECTOR_COLORS, type SectionId, type XTable } from "@/lib/reportExport";
+import { buildSections, fmtCell, pnlLines, runningOf, SECTION_LIST, SECTOR_COLORS, type SectionId, type XTable } from "@/lib/reportExport";
 import type { Report } from "@/lib/reportTypes";
 import { CHANNEL_LABEL, change, changePts, dayLabel, days, filterSummary, highlights, hourLabel, mins, monthLabel, num, pct, PRESETS, rs, share, shortDate, TYPE_LABEL } from "@/lib/reportTypes";
 
@@ -309,7 +309,9 @@ function Sales({ r, tables }: { r: Report; tables: XTable[] }) {
 function Money({ r, tables }: { r: Report; tables: XTable[] }) {
   const k = r.kpis;
   const waste = r.inventory.reduce((s, i) => s + i.wasteValue, 0);
-  const lines = pnlLines(k, waste, r.staffFood);
+  const run = runningOf(r);
+  const lines = pnlLines(k, waste, r.staffFood, run);
+  const net = run && run.total > 0 ? lines[lines.length - 1].v : null;
   const bought = r.months.reduce((a, m) => a + m.purchases, 0);
   const unpaid = r.months.reduce((a, m) => a + m.unpaidBills, 0);
   const cashOut = r.months.reduce((a, m) => a + m.cashOut, 0);
@@ -318,11 +320,15 @@ function Money({ r, tables }: { r: Report; tables: XTable[] }) {
       <div className={grid4}>
         <Tile label="Sales after discounts" value={rs(k.net)} delta={change(k.net, r.prev?.net)} />
         <Tile label="Profit" value={rs(k.profit)} delta={change(k.profit, r.prev?.profit)} sub={`${pct(share(k.profit, k.net))} margin`} />
-        <Tile label="Stock bought" value={rs(bought)} sub={unpaid ? `${rs(unpaid)} not paid yet` : "all paid"} />
-        <Tile label="Supplier bills unpaid" value={rs(r.unpaidBillsAll)} sub="all time, today" />
+        <Tile label="Running costs" value={rs(r.running.total)} sub={r.running.total ? `rent, bills, salaries… ${run ? "" : "(not in the P&L: filtered)"}` : "none entered: Admin → Expenses"} />
+        {net != null ? (
+          <Tile label="Profit after running costs" value={rs(net)} sub={`${pct(share(net, k.net))} of sales`} />
+        ) : (
+          <Tile label="Stock bought" value={rs(bought)} sub={unpaid ? `${rs(unpaid)} not paid yet` : "all paid"} />
+        )}
       </div>
       <div className="mt-4 grid [&>*]:min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
-        <Box title="Profit & loss" sub="Food cost is what the recipes used, at cost price. Wastage and staff meals are separate costs.">
+        <Box title="Profit & loss" sub={`Food cost is what the recipes used, at cost price. Wastage, staff meals and running costs (Admin → Expenses) are separate costs.${r.running.total && !run ? " Running costs are left out while the report is filtered to one channel or order type." : ""}`}>
           <table className="w-full text-sm">
             <tbody>
               {lines.map((l, i) => (
@@ -342,6 +348,7 @@ function Money({ r, tables }: { r: Report; tables: XTable[] }) {
           <ul className="space-y-2 text-sm">
             <li className="flex justify-between"><span>Supplier bills</span><b className="tabular-nums">{rs(bought)}</b></li>
             <li className="flex justify-between pl-3 text-char-500"><span>of which not paid yet</span><span className="tabular-nums">{rs(unpaid)}</span></li>
+            <li className="flex justify-between pl-3 text-char-500"><span>all supplier bills unpaid today</span><span className="tabular-nums">{rs(r.unpaidBillsAll)}</span></li>
             <li className="flex justify-between"><span>Paid out of the cash drawer</span><b className="tabular-nums">{rs(cashOut)}</b></li>
             {Object.entries(r.payoutsInRange).map(([s, v]) => (
               <li key={s} className="flex justify-between"><span>{s === "ROYALTY" ? "Royalty paid" : s === "CHARITY" ? "Charity donated" : `Paid from ${s.toLowerCase()}`}</span><b className="tabular-nums">{rs(v)}</b></li>

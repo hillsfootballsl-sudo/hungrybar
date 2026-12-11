@@ -23,6 +23,7 @@ const schema = z.object({
   approvalPin: z.string().max(8).nullish(),
   payment: z.object({ method: z.enum(["CASH", "CARD", "UBER", "PICKME"]), tendered: z.number().min(0).nullish() }).nullish(),
   externalRef: z.string().max(40).nullish(),
+  platformPayout: z.number().min(0).max(10_000_000).nullish(),
   note: z.string().max(300).nullish(),
 });
 
@@ -64,6 +65,7 @@ export const POST = handle(async (req: Request) => {
     paid: platform || !!body.payment,
     amountTendered: body.payment?.method === "CASH" ? body.payment.tendered ?? null : null,
     externalRef: body.externalRef ?? null,
+    platformPayout: platform ? body.platformPayout ?? null : null,
     note: body.note ?? null,
     staffId: s.sid,
     shiftId: shift.id,

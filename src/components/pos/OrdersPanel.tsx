@@ -28,6 +28,7 @@ export function OrdersPanel({
   const [done, setDone] = useState<Ticket[]>([]);
   const [del, setDel] = useState<Ticket | null>(null);
   const [courierFor, setCourierFor] = useState<Ticket | null>(null);
+  const [payoutFor, setPayoutFor] = useState<Ticket | null>(null);
   const [now, setNow] = useState(Date.now());
   const [settle, setSettle] = useState<Ticket | null>(null);
   const [cancel, setCancel] = useState<Ticket | null>(null);
@@ -102,7 +103,7 @@ export function OrdersPanel({
                     {o.address && <p className="text-sm text-char-500">📍 {o.address}{o.zone ? ` (${o.zone})` : ""}{o.landmark ? ` — ${o.landmark}` : ""}</p>}
                     {o.courier && (
                       <p className={`mt-1 inline-block rounded-lg px-2 py-1 text-xs font-bold ${o.courier === "PICKME" ? "bg-[#ffd400] text-char" : "bg-char text-white"}`}>
-                        🛵 Book {o.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {o.distanceKm} km · {o.courierPay === "RIDER" ? `customer pays rider ≈${money(o.courierFee)}` : `on the bill ${money(o.courierFee)}, we pay the rider`}
+                        🛵 Book {o.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {o.distanceKm} km · {o.courierPay === "RIDER" ? `customer pays the rider (≈${money(o.courierFee)})` : o.courierCost != null ? `fare ${money(o.courierCost)} on the bill` : `≈${money(o.courierFee)} on the bill: type the real fare`}
                         {o.courierLink ? " · link added ✓" : ""}
                       </p>
                     )}
@@ -122,6 +123,9 @@ export function OrdersPanel({
                   </div>
                   <div className="text-right">
                     <p className="font-bold">{money(o.total)}</p>
+                    {(o.channel === "UBER" || o.channel === "PICKME") && (
+                      <p className="text-xs text-char-500">{o.platformPayout != null ? `we got ${money(o.platformPayout)}` : `we get ≈${money(o.total - o.platformFee)}`}</p>
+                    )}
                     <p className={`text-xs font-bold ${o.paymentStatus === "PAID" ? "text-basil" : "text-tomato"}`}>{o.paymentMethod} · {o.paymentStatus}</p>
                   </div>
                 </div>
@@ -159,6 +163,9 @@ export function OrdersPanel({
                     <button className="btn-dark" onClick={() => act(o, { status: "COMPLETED" })}>Complete</button>
                   )}
                   {o.paymentStatus === "UNPAID" && o.status !== "PENDING" && o.status !== "CANCELLED" && !["UBER", "PICKME"].includes(o.channel) && <button className="btn-primary" onClick={() => setSettle(o)}>💵 Settle {money(o.total)}</button>}
+                  {(o.channel === "UBER" || o.channel === "PICKME") && o.status !== "CANCELLED" && (
+                    <button className="btn-ghost" onClick={() => setPayoutFor(o)} title={`What ${o.channel === "UBER" ? "Uber" : "PickMe"} paid us for this order`}>💰 {o.platformPayout != null ? "Payout ✓" : "Payout"}</button>
+                  )}
                   <button className="btn-ghost" onClick={() => printer.printReceipt(o)}>🧾</button>
                   <button className="btn-ghost" onClick={() => printer.printKot(o)}>KOT</button>
                   {o.status !== "PENDING" && o.status !== "CANCELLED" && o.status !== "COMPLETED" && <button className="btn-ghost text-tomato" onClick={() => setCancel(o)}>Void</button>}
@@ -187,6 +194,13 @@ export function OrdersPanel({
           order={courierFor}
           onClose={() => setCourierFor(null)}
           onSave={(c) => act(courierFor, { courier: c }, () => { setCourierFor(null); toast("Saved — the customer can follow the rider"); })}
+        />
+      )}
+      {payoutFor && (
+        <PayoutModal
+          order={payoutFor}
+          onClose={() => setPayoutFor(null)}
+          onSave={(payout) => act(payoutFor, { payout }, () => { setPayoutFor(null); toast(payout == null ? "Back to the usual commission" : `Saved: we got ${money(payout)}`); })}
         />
       )}
       {cancel && <CancelModal order={cancel} isManager={isManager} onClose={() => setCancel(null)} onConfirm={(reason, pin) => act(cancel, { status: "CANCELLED", reason, approvalPin: pin }, () => { setCancel(null); toast("Order cancelled — stock returned"); })} />}
@@ -253,29 +267,75 @@ function DeleteModal({ order, isManager, onClose, onConfirm }: { order: Ticket; 
   );
 }
 
+/** Uber's own link: opens the Uber app (or m.uber.com) with the drop-off filled in; pick the parcel / Connect option there */
+function uberLink(o: Ticket) {
+  const q = new URLSearchParams({ action: "setPickup", pickup: "my_location" });
+  if (o.lat != null && o.lng != null) {
+    q.set("dropoff[latitude]", String(o.lat));
+    q.set("dropoff[longitude]", String(o.lng));
+  }
+  q.set("dropoff[nickname]", `${o.customerName ?? "Customer"} #${1000 + o.number}`);
+  if (o.address) q.set("dropoff[formatted_address]", o.address);
+  return `https://m.uber.com/ul/?${q.toString()}`;
+}
+
 function CourierModal({ order, onClose, onSave }: { order: Ticket; onClose: () => void; onSave: (c: { link: string | null; cost?: number | null }) => void }) {
   const [link, setLink] = useState(order.courierLink ?? "");
   const [cost, setCost] = useState(order.courierCost != null ? String(order.courierCost) : "");
   const name = order.courier === "PICKME" ? "PickMe Flash" : "Uber";
-  const details = [`Hungry Bar order #${1000 + order.number}`, order.customerName, order.customerPhone ? `0${order.customerPhone.slice(2)}` : null, order.address, order.landmark, order.lat && order.lng ? `https://maps.google.com/?q=${order.lat},${order.lng}` : null].filter(Boolean).join("\n");
+  const bill = order.courierPay === "BILL";
+  const paid = order.paymentStatus === "PAID";
+  const details = [`Hungry Bar order #${1000 + order.number}`, order.customerName, order.customerPhone ? `0${order.customerPhone.slice(2)}` : null, order.address, order.landmark, order.lat && order.lng ? `https://maps.google.com/?q=${order.lat},${order.lng}` : null, bill ? null : "Delivery fare: paid by the customer to the rider"].filter(Boolean).join("\n");
   return (
     <Modal open onClose={onClose} title={`${name} rider · #${1000 + order.number}`}>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
-        <li>Book a {name} delivery in the app to the address below{order.courierPay === "RIDER" ? " with the customer paying the rider" : ""}.</li>
+        <li>Book a {name} {order.courier === "UBER" ? "parcel (Uber Connect)" : "delivery"} to the address below{bill ? "" : ", with the customer paying the rider"}.</li>
         <li>Paste the trip&apos;s share/tracking link here so the customer can follow the rider.</li>
+        {bill && <li>Type the fare the app charged: {paid ? "the customer already paid online, so their bill stays as it is" : "the customer's bill changes to exactly that"}.</li>}
         <li>When the rider leaves with the food, tap <b>Rider picked up</b>.</li>
       </ol>
       <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-char-50 p-3 text-sm">{details}</pre>
-      <button className="btn-ghost btn-sm mt-2" onClick={() => navigator.clipboard?.writeText(details)}>📋 Copy details</button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button className="btn-ghost btn-sm" onClick={() => navigator.clipboard?.writeText(details)}>📋 Copy details</button>
+        {order.courier === "UBER" && (
+          <a className="btn-dark btn-sm" href={uberLink(order)} target="_blank" rel="noreferrer">Open Uber with this drop-off</a>
+        )}
+        {order.lat != null && order.lng != null && (
+          <a className="btn-ghost btn-sm" href={`https://maps.google.com/?q=${order.lat},${order.lng}`} target="_blank" rel="noreferrer">📍 Map pin</a>
+        )}
+      </div>
       <label className="label mt-3">Tracking link or trip ID</label>
       <input className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" inputMode="url" />
-      {order.courierPay === "BILL" && (
+      {bill && (
         <>
-          <label className="label mt-3">What the ride actually cost (Rs) — charged {money(order.courierFee)}</label>
+          <label className="label mt-3">Fare the {name} app charged (Rs) · estimate was {money(order.courierFee)}</label>
           <input className="input" value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder={String(order.courierFee)} />
+          {!paid && cost && Number(cost) !== order.deliveryFee && <p className="mt-1 text-xs font-bold text-char-500">The customer&apos;s total becomes {money(order.total - order.deliveryFee + Number(cost))}.</p>}
         </>
       )}
-      <button onClick={() => onSave({ link: link.trim() || null, ...(order.courierPay === "BILL" ? { cost: cost ? Number(cost) : null } : {}) })} className="btn-primary mt-4 w-full">Save</button>
+      <button onClick={() => onSave({ link: link.trim() || null, ...(bill ? { cost: cost ? Number(cost) : null } : {}) })} className="btn-primary mt-4 w-full">Save</button>
+    </Modal>
+  );
+}
+
+/** Uber / PickMe order taken on their tablet: what the app says we get, after its cut and any promotion we pay for */
+function PayoutModal({ order, onClose, onSave }: { order: Ticket; onClose: () => void; onSave: (payout: number | null) => void }) {
+  const app = order.channel === "UBER" ? "Uber" : "PickMe";
+  const [v, setV] = useState(order.platformPayout != null ? String(order.platformPayout) : "");
+  const n = v.trim() ? Number(v) : null;
+  const kept = n != null ? order.total - n : order.platformFee;
+  return (
+    <Modal open onClose={onClose} title={`${app} payout · #${1000 + order.number}${order.externalRef ? ` (${order.externalRef})` : ""}`}>
+      <p className="text-sm">Order total on {app}: <b>{money(order.total)}</b>. Type what {app} pays us for it (the payout or &ldquo;your earnings&rdquo; on their tablet or statement, after their cut and any promotion or marketing they charged).</p>
+      <label className="label mt-3">We get (Rs)</label>
+      <input className="input text-lg" autoFocus inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.]/g, ""))} placeholder={String(Math.round(order.total - order.platformFee))} />
+      <p className={`mt-2 text-sm font-bold ${n != null && n > order.total ? "text-tomato" : "text-char-500"}`}>
+        {n != null && n > order.total ? "That's more than the order total" : `${app} keeps ${money(kept)} (${order.total ? Math.round((kept / order.total) * 100) : 0}%)`}
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {order.platformPayout != null ? <button className="btn-ghost" onClick={() => onSave(null)}>Clear</button> : <span />}
+        <button className="btn-primary" disabled={n == null || n > order.total} onClick={() => onSave(n)}>Save</button>
+      </div>
     </Modal>
   );
 }

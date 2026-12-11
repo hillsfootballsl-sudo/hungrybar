@@ -46,8 +46,9 @@ export function CourierSettingsForm({ initial, shop }: { initial: DeliverySettin
     <div className="space-y-4 text-sm">
       <label className="flex items-center gap-2 font-bold">
         <input type="checkbox" className="h-4 w-4 accent-tomato" checked={v.ownRiders} onChange={(e) => up({ ownRiders: e.target.checked })} />
-        Our own riders deliver too (fee per delivery area)
+        Our own riders also deliver website orders (fee per delivery area)
       </label>
+      {!v.ownRiders && <p className="-mt-2 text-xs text-char-500">Off: website delivery goes only by Uber / PickMe Flash, and the customer pays their fare. Our riders can still take phone orders from the POS.</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {v.couriers.map((c, i) => (
           <div key={c.id} className={`rounded-xl border p-3 ${c.enabled ? "border-char-100" : "border-dashed border-char-100 opacity-60"}`}>
@@ -81,8 +82,9 @@ export function CourierSettingsForm({ initial, shop }: { initial: DeliverySettin
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <label>
-          <span className="label">Safety margin (%)</span>
+          <span className="label">Margin on the estimate (%)</span>
           <input className="input" type="number" min={0} max={100} value={v.buffer} onChange={(e) => up({ buffer: num(e.target.value) })} />
+          <span className="mt-1 block text-xs text-char-400">0 = the customer pays exactly the partner&apos;s fare</span>
         </label>
         <label>
           <span className="label">Round up to (Rs)</span>

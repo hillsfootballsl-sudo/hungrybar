@@ -21,7 +21,7 @@ export default async function Delivery() {
   const site = siteUrl();
   const zoneFields = [
     { name: "name", label: "Area", type: "text" as const },
-    { name: "fee", label: "Delivery fee (Rs)", type: "number" as const, half: true, hint: "0 = free" },
+    { name: "fee", label: "Our rider's fee (Rs)", type: "number" as const, half: true, hint: delivery.ownRiders ? "0 = free" : "Only for our own riders (off for the website)" },
     { name: "etaMinutes", label: "Typical time (min)", type: "number" as const, half: true },
     { name: "km", label: "Road distance from the shop (km)", type: "number" as const, half: true, step: "0.1", hint: "Prices Uber/PickMe when the customer doesn't pin their location" },
     { name: "sortOrder", label: "Order", type: "number" as const, half: true },
@@ -38,8 +38,14 @@ export default async function Delivery() {
       <Card title="Uber / PickMe Flash delivery (we book the rider)" className="mb-4">
         {courierStats._count > 0 && (
           <p className="mb-3 rounded-xl bg-cream-100 p-3 text-sm">
-            Last 30 days, delivery added to the bill: charged <b>{lkr(courierStats._sum.courierFee ?? 0)}</b>, paid riders <b>{lkr(courierStats._sum.courierCost ?? 0)}</b> on {courierStats._count} orders
-            {(courierStats._sum.courierCost ?? 0) > (courierStats._sum.courierFee ?? 0) ? " — raise the rates or the safety margin" : " ✓"}
+            Last 30 days, {courierStats._count} deliveries on the bill: we estimated <b>{lkr(courierStats._sum.courierFee ?? 0)}</b>, the real fares were <b>{lkr(courierStats._sum.courierCost ?? 0)}</b>.{" "}
+            {(() => {
+              const est = courierStats._sum.courierFee ?? 0;
+              const real = courierStats._sum.courierCost ?? 0;
+              const off = est ? Math.round(((real - est) / est) * 100) : 0;
+              return Math.abs(off) < 5 ? "The estimates are close ✓" : `The estimates are ${Math.abs(off)}% too ${off > 0 ? "low: raise" : "high: lower"} the base fare or per-km price below so customers see a closer price.`;
+            })()}
+            {" "}Unpaid bills are changed to the real fare when staff type it, so customers pay exactly the partner&apos;s price.
           </p>
         )}
         <CourierSettingsForm initial={delivery} shop={shop} />

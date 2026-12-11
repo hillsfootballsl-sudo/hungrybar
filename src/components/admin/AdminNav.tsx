@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
   { href: "/admin/reports", label: "Reports", icon: "📈", owner: true },
   { href: "/admin/sectors", label: "Sectors & money", icon: "💰" },
+  { href: "/admin/expenses", label: "Expenses & bills", icon: "🧮", owner: true },
   { href: "/admin/inventory", label: "Stock", icon: "📦" },
   { href: "/admin/purchases", label: "Purchases & suppliers", icon: "🚚" },
   { href: "/admin/menu", label: "Menu", icon: "🍕" },

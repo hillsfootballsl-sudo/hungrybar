@@ -7,7 +7,7 @@ import { addUsage, costLine, loadCostCtx, type Usage } from "./costing";
 import { background } from "./background";
 import { type CourierId, type CourierPay, type DeliveryOption, deliveryOptions, roadKm } from "./delivery";
 import { balance, credit, debit, PointsError } from "./points";
-import { isFreeLine, pointsFor, priceLine, round2 } from "./pricing";
+import { atAppPrice, isFreeLine, pointsFor, priceLine, round2 } from "./pricing";
 import { getSetting, getStampSettings } from "./settings";
 import { sendSms } from "./sms";
 import { awardStamp, comebackOffer, type ComebackOffer, reverseStamp, type StampEvent } from "./stamps";
@@ -50,6 +50,8 @@ export interface Quote {
   /** the stamp card's comeback offer for this customer, and why it isn't on this order if it isn't */
   comeback: (ComebackOffer & { applied: boolean; why: "min" | "promo" | "later" | "channel" | null; needed: number }) | null;
   stampEarnable: boolean;
+  /** Uber / PickMe tickets: the app's prices and what the app should pay us (before its promotions) */
+  app: { markup: number; commission: number; payout: number } | null;
   delivery: {
     options: DeliveryOption[];
     courier: { id: CourierId; name: string; fee: number; km: number; pay: CourierPay } | null;
@@ -83,7 +85,14 @@ export async function quoteOrder(input: QuoteInput): Promise<Quote> {
   const catalog = await loadCatalog();
   if (!input.lines?.length) throw new OrderError("Your order is empty");
   const lines = await resolveVouchers(input, catalog);
-  const priced = lines.map((l) => priceLine(catalog, l));
+  // Uber / PickMe tickets are at the app's prices: the menu price plus the markup set in Settings
+  const appChannel = input.channel === "UBER" || input.channel === "PICKME" ? input.channel : null;
+  const appCfg = appChannel ? await getSetting("orders") : null;
+  const markup = appChannel && appCfg ? appCfg.platformMarkup?.[appChannel] ?? 0 : 0;
+  const priced = lines.map((l) => {
+    const p = priceLine(catalog, l);
+    return markup ? atAppPrice(p, markup, appCfg?.platformRoundTo ?? 10) : p;
+  });
   const invalid = priced.find((p) => !p.valid);
   if (invalid) throw new OrderError(invalid.error || "An item is unavailable");
   const subtotal = round2(priced.reduce((s, p) => s + p.lineTotal, 0));
@@ -209,6 +218,7 @@ export async function quoteOrder(input: QuoteInput): Promise<Quote> {
     comebackDiscount,
     comeback,
     stampEarnable: stampable(total - deliveryFee + comebackDiscount),
+    app: appChannel && appCfg ? { markup, commission: appCfg.platformCommission[appChannel] ?? 0, payout: round2(total * (1 - (appCfg.platformCommission[appChannel] ?? 0) / 100)) } : null,
     delivery,
   };
 }
@@ -229,6 +239,7 @@ export interface CreateOrderInput extends QuoteInput {
   staffId?: string | null;
   shiftId?: string | null;
   externalRef?: string | null;
+  platformPayout?: number | null; // Uber / PickMe: what the app says we get for this order
   confirm?: boolean; // POS orders are confirmed (and stock deducted) immediately
 }
 
@@ -285,7 +296,9 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   const platformPct = input.channel === "UBER" ? orderSettings.platformCommission.UBER : input.channel === "PICKME" ? orderSettings.platformCommission.PICKME : 0;
-  const platformFee = round2((quote.total * platformPct) / 100);
+  // what the app keeps: the real figure when staff typed the payout, else the usual commission %
+  const payout = quote.app && input.platformPayout != null && input.platformPayout >= 0 ? round2(Math.min(input.platformPayout, quote.total)) : null;
+  const platformFee = payout != null ? round2(quote.total - payout) : round2((quote.total * platformPct) / 100);
   const profit = round2(quote.total - quote.deliveryFee - food - pack - royalty - charity - platformFee);
   const paid = !!input.paid;
   const confirm = !!input.confirm;
@@ -330,6 +343,7 @@ export async function createOrder(input: CreateOrderInput) {
         royalty: round2(royalty),
         charity: round2(charity),
         platformFee,
+        platformPayout: payout,
         profit,
         usage: usage as Prisma.InputJsonValue,
         note: input.note || null,
@@ -373,6 +387,25 @@ export async function createOrder(input: CreateOrderInput) {
   }
   await checkLowStock();
   return order;
+}
+
+/** Uber / PickMe: type (or clear) what the app really paid for an order. The app's cut and the profit follow it. */
+export async function setPlatformPayout(orderId: string, payout: number | null) {
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o) throw new OrderError("Order not found");
+  if (o.channel !== "UBER" && o.channel !== "PICKME") throw new OrderError("Only Uber / PickMe orders have a payout");
+  let fee: number;
+  let paid: number | null = null;
+  if (payout == null) {
+    const cfg = await getSetting("orders");
+    fee = round2((o.total * (cfg.platformCommission[o.channel] ?? 0)) / 100);
+  } else {
+    if (!(payout >= 0)) throw new OrderError("Type the amount the app paid");
+    if (payout > o.total) throw new OrderError(`The payout can't be more than the order total (Rs. ${o.total})`);
+    paid = round2(payout);
+    fee = round2(o.total - paid);
+  }
+  return db.order.update({ where: { id: orderId }, data: { platformPayout: paid, platformFee: fee, profit: round2(o.profit + o.platformFee - fee) } });
 }
 
 type Tx = Prisma.TransactionClient;

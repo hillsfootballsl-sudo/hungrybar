@@ -43,6 +43,8 @@ export function toTicket(o: OrderFull) {
     courierCost: o.courierCost,
     courierLink: o.courierLink,
     distanceKm: o.distanceKm,
+    platformFee: o.platformFee,
+    platformPayout: o.platformPayout,
     paymentMethod: o.paymentMethod,
     paymentStatus: o.paymentStatus,
     amountTendered: o.amountTendered,

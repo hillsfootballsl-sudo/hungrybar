@@ -17,6 +17,7 @@ import { db } from "@/lib/db";
 import { vapidKeys } from "@/lib/env";
 import { payhereConfigured } from "@/lib/payhere";
 import { memo } from "@/lib/memo";
+import { courierPrice } from "@/lib/delivery";
 import { getAllSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const [catalog, s, zones] = await memo("store-layout", 20_000, () =>
     Promise.all([loadCatalog(), getAllSettings(), db.deliveryZone.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } })]),
   );
+  // the cheapest Uber / PickMe Flash estimate for an area, from its distance (the exact one needs the customer's pin)
+  const partnerFrom = (km: number | null) => {
+    const on = s.delivery.couriers.filter((c) => c.enabled);
+    if (km == null || km <= 0 || km > s.delivery.maxKm || !on.length) return null;
+    return Math.min(...on.map((c) => courierPrice(c, km, s.delivery)));
+  };
   return (
     <StoreProvider
       catalog={catalog}
@@ -33,12 +40,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         shop: s.shop,
         hours: s.hours,
         rewards: s.rewards,
-        zones: zones.map((z) => ({ id: z.id, name: z.name, fee: z.fee, eta: z.etaMinutes })),
+        zones: zones.map((z) => ({ id: z.id, name: z.name, fee: z.fee, eta: z.etaMinutes, partner: partnerFrom(z.km) })),
         payhere: payhereConfigured(),
         vapidKey: vapidKeys()?.publicKey ?? null,
         accepting: s.orders.acceptingOnline,
         prepMinutes: s.orders.prepMinutes,
         charity: { enabled: s.charity.enabled, name: s.charity.name },
+        ownRiders: s.delivery.ownRiders,
       }}
     >
       <Suspense>

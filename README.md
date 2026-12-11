@@ -155,15 +155,30 @@ Both schemes run together: every order earns points **and** (once a day) a stamp
 - **Stamp alerts.** Customers with notifications on also get "Stamp 5 of 8 ✅" and "Card complete! 🎁" alerts.
 - **iPhone.** Notifications only work once Hungry Bar is **added to the Home Screen** (iOS 16.4+) and opened from there. The switch explains this.
 
-### Uber & PickMe Flash delivery
-For website/app delivery orders the customer chooses **who delivers**: our own rider (the delivery-area fee), **PickMe Flash** or **Uber**. The restaurant books the PickMe/Uber ride by hand and sends the food.
-- **Price shown to the customer.** Measured from the shop's map pin to the customer's pinned location (or the delivery area's distance): straight-line km × 1.3 for roads → base fare + per km → +10% safety margin → rounded up to Rs. 10. The customer sees "≈ Rs. 480".
+### Uber & PickMe Flash delivery (website orders)
+Website/app delivery goes **only by PickMe Flash or Uber**, and the customer pays **exactly their fare**: we add nothing on top and there is no free delivery. Our own riders are switched off for website orders. They can still take phone orders from the POS, and Admin → Delivery & tables → *Our own riders also deliver website orders* switches them back on.
+- **Booking is by hand, for now.** Neither company offers a booking connection for Sri Lanka: Uber's business page says Uber Direct is "not available in your country", and PickMe has no public Flash API (business deliveries go through their corporate hotline). The code keeps the booking step in one place (POS → Orders → **Add rider link**), so a direct booking can be added there if either one opens an API.
+- **Price shown to the customer.** It is measured from the shop's map pin to the customer's pinned location, or from the delivery area's distance: straight-line km × 1.3 for roads, then base fare + per km, rounded up to Rs. 10, with **no margin**. The customer sees "≈ Rs. 280". The area list shows each area's estimate.
 - **Who pays the rider.** The customer picks:
-  - **Add to my bill:** the delivery is in the total; we pay the rider. Staff type what the rider really cost, and the difference shows in Admin → Delivery & tables.
-  - **Pay the rider:** the bill is food only; the customer pays the rider in cash.
+  - **Add to my bill:** the bill shows the estimate. When staff type the real fare, an **unpaid bill changes to exactly that fare**, and the customer's tracking page shows "Rs. 290 (PickMe Flash's fare)". A bill already paid online keeps the estimate. Admin → Orders → the order then shows the difference to give back or that we covered.
+  - **Pay the rider:** the bill is food only, and the customer pays the fare in the app to the rider in cash.
   - Cash on delivery for the food can be switched off for courier orders.
-- **At the shop.** POS → Orders shows a 🏍️ PickMe/Uber badge, **"Add rider link"** (copies the address and phone for the PickMe/Uber app, and saves the rider's tracking link and real cost) and **"Rider picked up"**, which tells the customer "On the way".
-- **Admin → Delivery & tables → Uber / PickMe Flash** has the rates, margin, furthest distance, payment choices and the shop's map pin.
+- **At the shop.** POS → Orders shows a 🏍️ PickMe/Uber badge and **"Add rider link"**. It has the address and phone to copy, an **"Open Uber with this drop-off"** button (Uber's own link: choose the parcel / Connect option in the app) and the map pin. Paste the trip's tracking link, type the fare the app charged, then **"Rider picked up"** tells the customer "On the way".
+- **Admin → Delivery & tables → Uber / PickMe Flash** has the rates, furthest distance, payment choices and the shop's map pin. It also compares the last 30 days' estimates with the real fares ("the estimates are 8% too low: raise the base fare…") so you can tune the rates until customers see close prices.
+
+### Uber Eats & PickMe Food orders (their tablets)
+Orders that come in on the Uber Eats / PickMe Food tablets are typed into the POS with the **Uber** or **PickMe** button.
+- **Prices on the apps = menu + 25%**, rounded up to Rs. 10 (Rs. 990 → Rs. 1,240). In Uber/PickMe mode the POS shows the app prices on every button and the ticket, so the total matches the app's order. Change the % and rounding in Admin → Settings → Ordering.
+- **The apps keep 33%.** Until you say otherwise, "what we get" is worked out as the total minus 33%.
+- **What we really got.** Each order's payout depends on the app's promotions and marketing charges, so type it: the **"We get"** box next to the order ID on the POS, or later with **💰 Payout** in POS → Orders (also on Admin → Orders → the order), from the tablet or the weekly statement. The app's cut and the order's profit then use the real figure.
+- **Reports → Money** has an **Uber / PickMe orders** table: orders, sales on the app, what the app kept (and %), what we got, how many payouts were typed, food & packaging cost, and profit.
+
+### Expenses & bills (owner only)
+**Admin → 🧮 Expenses & bills** is for everything the shop spends that isn't stock: **rent, electricity, water, gas, staff salaries, marketing & ads, website/apps/software, phone & internet, repairs, cleaning, bank & card fees, licences & taxes, transport** and other.
+- **Add expense:** pick the type, amount, date and how it was paid (bank, card, cash, or **cash from the till**). Till payments are also taken out of the open shift's cash, so the drawer count stays right. Salaries can name the person. Tick **Comes every month** to put it on the monthly list.
+- **Monthly bills:** rent, CEB, water, each salary, subscriptions… each with its usual amount (0 if it changes) and due day. Every month the list shows **paid ✓** or **Mark paid** (one tap, amount ready to check), and late ones turn red. The owner's dashboard shows bills due in the next 3 days.
+- **Each month:** total spent compared with last month, bills paid, salaries, the biggest cost, a "where the money went" breakdown and every payment, with **Delete** for mistakes.
+- **Reports → Money:** the running costs come off the profit, type by type, ending in **"Profit after running costs"**. There is a **Running costs** column and a **Net profit** column in the month table, plus *Running costs by type* and *Running costs paid* tables. They're in the PDF and Excel downloads too. Running costs belong to the whole shop, so they're left out while a report is filtered to one channel or order type.
 
 ### Fixing mistakes: delete an order
 POS → Orders (or Admin → Orders → the order) → **🗑 Delete**, with a reason. Owners and managers can delete straight away; a cashier needs a manager PIN. Deleting puts back the stock (recorded as "VOID" movements with the reason), returns points/stamps/free items/promo uses, removes the order from sales and sector balances, and leaves a note in the admin notifications saying who deleted what. **POS → Orders → 📋 Done today** lists the last 18 hours' finished and cancelled orders so a mistaken one can still be found.
@@ -282,8 +297,9 @@ The menu and prices come from **Menu Board 3**. These are **placeholders** — e
 | Detroit royalty | Sizes | Rs 100 (charity Rs 35 by the 3.8% rule) |
 | Food photos | Admin → Menu → each item → Upload photo | The site shows drawn art until you add photos |
 | Delivery areas outside Dehiwala | Delivery & tables | Rs 200–400 |
-| Uber / PickMe commission | Settings | 30% / 25% |
-| **Uber / PickMe Flash delivery rates** | Delivery & tables → Uber / PickMe Flash | **Guesses:** PickMe Rs 250 for 2 km + Rs 65/km, Uber Rs 280 for 2 km + Rs 70/km. Check a few addresses in the PickMe and Uber apps and adjust |
+| Uber / PickMe commission & app prices | Settings → Ordering | Both keep 33%; app prices = menu + 25%, rounded up to Rs 10 |
+| Monthly bills (rent, CEB, water, salaries…) | Expenses & bills | None yet: add them once and mark them paid each month |
+| **Uber / PickMe Flash delivery rates** | Delivery & tables → Uber / PickMe Flash | **Guesses:** PickMe Rs 250 for 2 km + Rs 65/km, Uber Rs 280 for 2 km + Rs 70/km. Customers pay the real fare anyway, but check a few addresses in the apps so the estimate they see is close |
 | Shop map pin & area distances | Delivery & tables | The pin is a guess near Dehiwala: set it from the shop; set each area's km so customers who don't pin still see a price |
 | Comeback discount & profit floor | Customers & rewards → Stamp card | 15% within 7 days, up to Rs 500; 25% profit floor |
 | Staff PINs | Staff | **Owner 1234, Cashier 1111, Kitchen 2222, Rider 3333 — change them!** |
@@ -415,6 +431,8 @@ src/app/staff.webmanifest, src/app/manifest.webmanifest  the staff app's and the
 src/app/admin/tablets/page.tsx         Admin → Staff app & tablets (setup QR codes)
 src/lib/staffMeals.ts                  staff meals: record (stock off, cost kept), remove (stock back), monthly totals; API at app/api/staff/meals
 src/components/pos/StaffMealModal.tsx  "who is eating" on the POS; admin page at app/admin/staff-meals
+src/lib/expenses.ts, lib/expenseCats.ts   running costs: types, monthly bills, till pay-outs; page app/admin/expenses, actions lib/actions/expenses.ts
+src/lib/delivery.ts                    Uber / PickMe Flash fare estimates (website delivery); booking by hand in components/pos/OrdersPanel.tsx
 src/app/tv, components/tv/*            TV menu boards (PizzaBoard, PromoBoard, MenuBoard; kit.tsx = 1920×1080 stage + pictures); lib/tv.ts = data
 tailwind.config.ts, app/globals.css    brand colours and fonts: Anton for every heading, price and title (.h-display / .h-head / .h-title), DM Sans for text
 src/app/(site)/…          customer website

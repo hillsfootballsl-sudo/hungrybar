@@ -104,8 +104,11 @@ export function SettingsForm({ shop, hours, orders, rewards, charity, itemCatego
       <Section title="Ordering" onSave={o.save} dirty={o.dirty} pending={o.pending} msg={o.msg}>
         <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" className="accent-tomato" checked={o.v.acceptingOnline} onChange={(e) => o.set({ acceptingOnline: e.target.checked })} /> Accepting online orders</label>
         <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" className="accent-tomato" checked={o.v.autoAcceptWeb} onChange={(e) => o.set({ autoAcceptWeb: e.target.checked })} /> Auto-accept online orders</label>
-        <T label="Uber Eats commission %" type="number" value={o.v.platformCommission.UBER} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, UBER: Number(v) } })} />
-        <T label="PickMe Food commission %" type="number" value={o.v.platformCommission.PICKME} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, PICKME: Number(v) } })} />
+        <T label="Uber Eats keeps (commission %)" type="number" value={o.v.platformCommission.UBER} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, UBER: Number(v) } })} hint="Used until you type what Uber really paid for an order" />
+        <T label="PickMe Food keeps (commission %)" type="number" value={o.v.platformCommission.PICKME} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, PICKME: Number(v) } })} hint="Used until you type what PickMe really paid for an order" />
+        <T label="Uber Eats prices: menu + %" type="number" value={o.v.platformMarkup?.UBER ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, UBER: Math.max(0, Number(v)) } })} hint="Our prices on the Uber app. 25 = Rs 1,000 on the menu is Rs 1,250 on Uber" />
+        <T label="PickMe Food prices: menu + %" type="number" value={o.v.platformMarkup?.PICKME ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, PICKME: Math.max(0, Number(v)) } })} hint="The POS uses these prices on Uber / PickMe tickets" />
+        <T label="Round app prices up to Rs" type="number" value={o.v.platformRoundTo ?? 10} onChange={(v) => o.set({ platformRoundTo: Math.max(1, Number(v)) })} hint="10 = Rs 1,237.50 becomes Rs 1,240" />
         <label>
           <span className="label">Carry bag stock item</span>
           <select className="input" value={o.v.bagIngredientId ?? ""} onChange={(e) => o.set({ bagIngredientId: e.target.value || null })}>

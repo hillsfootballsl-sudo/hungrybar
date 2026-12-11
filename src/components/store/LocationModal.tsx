@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { colomboDateKey, colomboParts, fmtTime12, isOpenAt } from "@/lib/time";
-import { type OrderMode, useStore } from "./StoreProvider";
+import { areaDelivery, type OrderMode, useStore } from "./StoreProvider";
 import { Icon, Sheet } from "./ui";
 
 export function useSlots(days = 2) {
@@ -74,11 +74,14 @@ export function LocationModal() {
                   <span className="block font-bold">{z.name}</span>
                   <span className={`text-xs ${zoneId === z.id ? "text-white/70" : "text-char-400"}`}>~{z.eta} min</span>
                 </span>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${z.fee === 0 ? "bg-basil text-white" : zoneId === z.id ? "bg-white/15" : "bg-char-50"}`}>{z.fee === 0 ? "FREE delivery" : `Rs. ${z.fee}`}</span>
+                {(() => {
+                  const d = areaDelivery(z, s.config);
+                  return <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${d.free ? "bg-basil text-white" : zoneId === z.id ? "bg-white/15" : "bg-char-50"}`}>{d.free ? "FREE delivery" : d.text}</span>;
+                })()}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-char-400">Your exact address is asked at checkout.</p>
+          <p className="mt-2 text-xs text-char-400">{s.config.ownRiders ? "Your exact address is asked at checkout." : "Delivered by Uber or PickMe Flash: you pay exactly their fare. Your exact address and pin are asked at checkout."}</p>
         </div>
       )}
       {type === "TAKEAWAY" && (

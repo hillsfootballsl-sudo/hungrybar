@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { BarChart, StackedBars } from "@/components/admin/Charts";
 import { Badge, Card, lkr, PageHeader, Stat, Table } from "@/components/admin/ui";
+import { getStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { billsDueSoon } from "@/lib/expenses";
 import { SECTORS, sectorsByDay } from "@/lib/sectors";
 import { addDays, colomboDateKey, fmtClock, startOfColomboDay } from "@/lib/time";
 
@@ -10,13 +12,15 @@ export const metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const today = colomboDateKey();
   const from = addDays(today, -13);
-  const [days, low, live, top, openShift, unread] = await Promise.all([
+  const me = await getStaff();
+  const [days, low, live, top, openShift, unread, bills] = await Promise.all([
     sectorsByDay(from, today),
     db.$queryRaw<{ id: string; name: string; stock: number; lowStock: number; unit: string }[]>`SELECT id, name, stock, "lowStock", unit FROM "Ingredient" WHERE active AND "lowStock" > 0 AND stock <= "lowStock" * 1.2 ORDER BY stock / NULLIF("lowStock",0) ASC LIMIT 8`,
     db.order.groupBy({ by: ["status"], where: { status: { in: ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] } }, _count: true }),
     db.orderItem.groupBy({ by: ["name", "sizeName"], where: { order: { status: { not: "CANCELLED" }, createdAt: { gte: startOfColomboDay(addDays(today, -6)) } } }, _sum: { quantity: true, lineTotal: true }, orderBy: { _sum: { quantity: "desc" } }, take: 8 }),
     db.shift.findFirst({ where: { closedAt: null }, include: { staff: { select: { name: true } } } }),
     db.order.findMany({ where: { paymentStatus: "UNPAID", status: { notIn: ["CANCELLED", "PENDING"] }, channel: { notIn: ["UBER", "PICKME"] } }, select: { id: true, number: true, total: true, createdAt: true }, take: 5 }),
+    me?.role === "OWNER" ? billsDueSoon() : Promise.resolve([]),
   ]);
   const t = days[days.length - 1];
   const y = days[days.length - 2];
@@ -37,6 +41,14 @@ export default async function Dashboard() {
       {pending > 0 && (
         <Link href="/pos" className="mb-4 flex items-center justify-between rounded-xl bg-tomato p-4 font-bold text-white">
           🔔 {pending} online order{pending > 1 ? "s" : ""} waiting to be accepted <span>Go to POS →</span>
+        </Link>
+      )}
+      {bills.length > 0 && (
+        <Link href="/admin/expenses" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mustard/30 p-4 text-sm font-bold">
+          <span>
+            🧮 {bills.length} monthly bill{bills.length > 1 ? "s" : ""} to pay: {bills.slice(0, 4).map((b) => `${b.name}${b.late ? " (late)" : ""}`).join(", ")}{bills.length > 4 ? "…" : ""}
+          </span>
+          <span>Expenses →</span>
         </Link>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

@@ -28,7 +28,9 @@ export interface OrderSettings {
   autoAcceptWeb: boolean;
   bagIngredientId: string | null;
   bagsPerOrder: number;
-  platformCommission: { UBER: number; PICKME: number }; // percent
+  platformCommission: { UBER: number; PICKME: number }; // percent the app keeps
+  platformMarkup: { UBER: number; PICKME: number }; // percent our prices on the app are above the menu
+  platformRoundTo: number; // app prices are rounded up to this many rupees
   ownerAlertPhone: string;
   prepMinutes: number;
   freeDeliveryNote: string;
@@ -157,10 +159,12 @@ export const DEFAULTS = {
     autoAcceptWeb: false,
     bagIngredientId: null,
     bagsPerOrder: 1,
-    platformCommission: { UBER: 30, PICKME: 25 },
+    platformCommission: { UBER: 33, PICKME: 33 },
+    platformMarkup: { UBER: 25, PICKME: 25 },
+    platformRoundTo: 10,
     ownerAlertPhone: "",
     prepMinutes: 20,
-    freeDeliveryNote: "Free delivery around Dehiwala",
+    freeDeliveryNote: "",
   } as OrderSettings,
   rewards: {
     enabled: true,
@@ -212,13 +216,13 @@ export const DEFAULTS = {
     profitFloor: 25,
   } as StampSettings,
   delivery: {
-    ownRiders: true,
+    ownRiders: false, // website delivery goes by Uber / PickMe Flash only
     couriers: [
       { id: "PICKME", name: "PickMe Flash", enabled: true, base: 250, baseKm: 2, perKm: 65 },
       { id: "UBER", name: "Uber", enabled: true, base: 280, baseKm: 2, perKm: 70 },
     ],
     roadFactor: 1.3,
-    buffer: 10,
+    buffer: 0, // the customer pays the partner's fare: no margin
     roundTo: 10,
     maxKm: 15,
     payRider: true,

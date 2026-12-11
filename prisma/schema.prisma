@@ -547,6 +547,8 @@ model Staff {
   deliveries Order[]        @relation("OrderRider")
   cashMoves  CashMovement[]
   meals      StaffMeal[]    @relation("MealEater")
+  salaries   Expense[]      @relation("SalaryFor")
+  bills      MonthlyBill[]  @relation("BillFor")
 }
 
 model Shift {
@@ -670,6 +672,10 @@ model Order {
   platformFee   Float @default(0)
   profit        Float @default(0)
 
+  // Uber / PickMe orders taken on their tablet: what the app actually pays us for the order (after its cut,
+  // promotions and marketing). Null = not entered yet, so the usual commission % is used.
+  platformPayout Float?
+
   stockDeducted Boolean @default(false)
   usage         Json    @default("{}") // ingredientId -> qty for the whole order (items + bags)
   kitchen       Json    @default("{}") // per kitchen section: { [sectionId]: { start?: ISO time, ready?: ISO time } }
@@ -787,4 +793,46 @@ model StaffMeal {
 
   @@index([createdAt])
   @@index([staffId, createdAt])
+}
+
+// ───────────────────────── Running costs (accounts) ─────────────────────────
+
+// Money spent running the shop that isn't stock: rent, electricity, water, salaries, marketing, the website…
+// Shown in Admin → Expenses and taken off the profit in Reports ("Profit after running costs").
+model Expense {
+  id         String       @id @default(cuid())
+  category   String // RENT | ELECTRICITY | WATER | GAS | INTERNET | SALARY | MARKETING | WEBSITE | … (see src/lib/expenses.ts)
+  amount     Float
+  date       DateTime // the day it counts on in the accounts
+  month      String? // "2026-12": the month a monthly bill or salary is for
+  note       String?
+  paidFrom   String       @default("BANK") // BANK | CARD | CASH | DRAWER (taken from the till: a pay-out in the open shift)
+  payeeId    String? // salaries: who was paid
+  payee      Staff?       @relation("SalaryFor", fields: [payeeId], references: [id], onDelete: SetNull)
+  payeeName  String?
+  billId     String? // the monthly bill this pays
+  bill       MonthlyBill? @relation(fields: [billId], references: [id], onDelete: SetNull)
+  cashMoveId String? // the till pay-out it made, when paid from the drawer
+  byId       String?
+  byName     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([date])
+  @@index([billId, month])
+}
+
+// Bills that come every month (rent, electricity, salaries…): Admin → Expenses lists which are paid this month
+model MonthlyBill {
+  id        String    @id @default(cuid())
+  name      String // "Shop rent", "CEB electricity", "Salary · Kasun"
+  category  String
+  amount    Float     @default(0) // the usual amount (0 = changes every month)
+  dueDay    Int       @default(1)
+  paidFrom  String    @default("BANK")
+  payeeId   String? // salaries
+  payee     Staff?    @relation("BillFor", fields: [payeeId], references: [id], onDelete: SetNull)
+  active    Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  expenses  Expense[]
 }

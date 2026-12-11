@@ -13,6 +13,8 @@ export function OrderActions({ ticket, print }: { ticket: Ticket; print: PrintCo
   const [delReason, setDelReason] = useState("");
   const [link, setLink] = useState(ticket.courierLink ?? "");
   const [cost, setCost] = useState(ticket.courierCost != null ? String(ticket.courierCost) : "");
+  const [payout, setPayout] = useState(ticket.platformPayout != null ? String(ticket.platformPayout) : "");
+  const app = ticket.channel === "UBER" ? "Uber" : ticket.channel === "PICKME" ? "PickMe" : null;
   const act = async (body: Record<string, unknown>) => {
     const r = await fetch(`/api/staff/orders/${ticket.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
@@ -47,20 +49,33 @@ export function OrderActions({ ticket, print }: { ticket: Ticket; print: PrintCo
       {ticket.courier && (
         <div className="space-y-2 border-t border-char-100 pt-3">
           <p className="text-sm font-bold">
-            🛵 {ticket.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {ticket.distanceKm} km · {ticket.courierPay === "RIDER" ? `customer pays the rider ≈ Rs. ${ticket.courierFee}` : `Rs. ${ticket.courierFee} on the bill, we pay the rider`}
+            🛵 {ticket.courier === "PICKME" ? "PickMe Flash" : "Uber"} · {ticket.distanceKm} km · {ticket.courierPay === "RIDER" ? `customer pays the rider ≈ Rs. ${ticket.courierFee}` : `on the bill (estimate Rs. ${ticket.courierFee}), we pay the rider`}
           </p>
           <input className="input" placeholder="Tracking link or trip ID from the app" value={link} onChange={(e) => setLink(e.target.value)} />
           {ticket.courierPay === "BILL" && (
-            <input className="input" inputMode="decimal" placeholder={`What the ride actually cost (charged Rs. ${ticket.courierFee})`} value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} />
+            <input className="input" inputMode="decimal" placeholder={`The fare the app charged (estimate Rs. ${ticket.courierFee})`} value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} />
           )}
           <button className="btn-ghost btn-sm" onClick={() => act({ courier: { link: link.trim() || null, ...(ticket.courierPay === "BILL" ? { cost: cost ? Number(cost) : null } : {}) } })}>
             Save rider details
           </button>
-          {ticket.courierPay === "BILL" && ticket.courierCost != null && (
-            <p className={`text-xs font-bold ${ticket.courierCost > ticket.courierFee ? "text-tomato" : "text-basil"}`}>
-              Charged Rs. {ticket.courierFee} · paid Rs. {ticket.courierCost} · {ticket.courierCost > ticket.courierFee ? `short by Rs. ${Math.round(ticket.courierCost - ticket.courierFee)}` : `Rs. ${Math.round(ticket.courierFee - ticket.courierCost)} left over`}
+          {ticket.courierPay === "BILL" && (
+            <p className="text-xs text-char-500">{ticket.paymentStatus === "PAID" ? "Already paid, so the customer's bill stays as it is." : "The customer's bill changes to exactly the fare you type."}</p>
+          )}
+          {ticket.courierPay === "BILL" && ticket.courierCost != null && Math.round(ticket.courierCost) !== Math.round(ticket.deliveryFee) && (
+            <p className={`text-xs font-bold ${ticket.courierCost > ticket.deliveryFee ? "text-tomato" : "text-basil"}`}>
+              Customer paid Rs. {ticket.deliveryFee} for delivery · the fare was Rs. {ticket.courierCost} · {ticket.courierCost > ticket.deliveryFee ? `we covered Rs. ${Math.round(ticket.courierCost - ticket.deliveryFee)}` : `Rs. ${Math.round(ticket.deliveryFee - ticket.courierCost)} to give back`}
             </p>
           )}
+        </div>
+      )}
+      {app && ticket.status !== "CANCELLED" && (
+        <div className="space-y-2 border-t border-char-100 pt-3">
+          <p className="text-sm font-bold">💰 What {app} paid us · total on {app} Rs. {ticket.total}</p>
+          <div className="flex gap-2">
+            <input className="input" inputMode="decimal" placeholder={`≈ Rs. ${Math.round(ticket.total - ticket.platformFee)} (usual commission)`} value={payout} onChange={(e) => setPayout(e.target.value.replace(/[^\d.]/g, ""))} />
+            <button className="btn-ghost btn-sm" onClick={() => act({ payout: payout.trim() ? Number(payout) : null })}>Save</button>
+          </div>
+          <p className="text-xs text-char-500">{app} keeps Rs. {Math.round(ticket.platformFee)} ({ticket.total ? Math.round((ticket.platformFee / ticket.total) * 100) : 0}%){ticket.platformPayout != null ? " · real payout ✓" : " · usual commission until you type the payout"}</p>
         </div>
       )}
       {ticket.status !== "CANCELLED" && (

@@ -267,7 +267,7 @@ export function CheckoutClient() {
           <Step n={2} title={m.type === "DELIVERY" ? "Delivery address" : m.type === "DINE_IN" ? "Dine-in" : "Pickup"} action={<button onClick={() => s.openLocation()} className="-my-2 px-1 py-2.5 text-sm font-bold text-tomato underline">Change</button>}>
             {m.type === "DELIVERY" ? (
               <div className="space-y-3">
-                <p className="flex items-center gap-2 rounded-xl bg-char-50 px-3 py-2 text-sm font-bold"><Icon name="bike" className="h-4 w-4 text-tomato" /> {s.zone?.name} · {chosen ? `${chosen.name} · ${chosen.km} km` : `${s.zone?.fee ? money(s.zone.fee) : "FREE delivery"} · ~${s.zone?.eta} min`}</p>
+                <p className="flex items-center gap-2 rounded-xl bg-char-50 px-3 py-2 text-sm font-bold"><Icon name="bike" className="h-4 w-4 text-tomato" /> {s.zone?.name} · {chosen ? `${chosen.name} · ${chosen.km} km` : s.config.ownRiders ? `${s.zone?.fee ? money(s.zone.fee) : "FREE delivery"} · ~${s.zone?.eta} min` : "by Uber or PickMe Flash"}</p>
                 {(s.me?.addresses.length ?? 0) > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {s.me!.addresses.map((a, i) => (
@@ -289,7 +289,8 @@ export function CheckoutClient() {
 
                 {quote?.delivery && (quote.delivery.couriersOn || quote.delivery.needsChoice) ? (
                   <div className="border-t border-char-100 pt-4">
-                    <p id="who-delivers" tabIndex={-1} className="label scroll-mt-28 outline-none">Who delivers?</p>
+                    <p id="who-delivers" tabIndex={-1} className="label scroll-mt-28 outline-none">{s.config.ownRiders ? "Who delivers?" : "Choose Uber or PickMe Flash"}</p>
+                    {!s.config.ownRiders && <p className="-mt-1 mb-2 text-xs text-char-400">You pay exactly the fare their app charges. We add nothing on top.</p>}
                     <div className="grid grid-cols-1 gap-2">
                       {opts.map((o) => {
                         const active = o.id === "OWN" ? !courier : courier === o.id;
@@ -305,7 +306,7 @@ export function CheckoutClient() {
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block font-bold">{o.name}</span>
-                              <span className="block text-xs text-char-400">{o.id === "OWN" ? `~${o.eta} min` : `${o.km} km · we book the rider for you`}</span>
+                              <span className="block text-xs text-char-400">{o.id === "OWN" ? `~${o.eta} min` : `${o.km} km · we book it for you · their fare`}</span>
                             </span>
                             <span className="whitespace-nowrap font-extrabold">{o.id === "OWN" ? (o.fee ? money(o.fee) : "FREE") : `≈ ${money(o.fee)}`}</span>
                           </button>
@@ -328,8 +329,8 @@ export function CheckoutClient() {
                         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {(
                             [
-                              ["BILL", "Add it to my bill", `${money(chosen.fee)} now, we pay the rider`, quote?.delivery?.addToBill],
-                              ["RIDER", "Pay the rider in cash", `About ${money(chosen.fee)}, when it arrives`, quote?.delivery?.payRider],
+                              ["BILL", "Add it to my bill", `≈ ${money(chosen.fee)}. Set to the exact fare when we book`, quote?.delivery?.addToBill],
+                              ["RIDER", "Pay the rider in cash", `The fare in their app, about ${money(chosen.fee)}`, quote?.delivery?.payRider],
                             ] as const
                           )
                             .filter((x) => x[3])
@@ -340,7 +341,7 @@ export function CheckoutClient() {
                               </button>
                             ))}
                         </div>
-                        <p className="mt-2 text-xs text-char-400">We book a {chosen.name} rider from our app as soon as your food is ready, and you can follow them here. Prices are worked out from the distance ({chosen.km} km).</p>
+                        <p className="mt-2 text-xs text-char-400">We book a {chosen.name} rider as soon as your food is ready, and you can follow them here. {money(chosen.fee)} is an estimate from the distance ({chosen.km} km): you pay exactly what {chosen.name} charges{chosen.pay === "BILL" && pay === "PAYHERE" ? " (paying online now charges the estimate)" : ""}.</p>
                       </div>
                     )}
                   </div>
@@ -412,7 +413,7 @@ export function CheckoutClient() {
                 {m.type === "DELIVERY" && (
                   <div className="flex justify-between">
                     <dt>Delivery{chosen ? ` · ${chosen.name}` : ""}</dt>
-                    <dd className="font-bold">{chosen?.pay === "RIDER" ? <span className="font-normal text-char-500">≈ {money(chosen.fee)} to rider</span> : quote?.deliveryFee ? money(quote.deliveryFee) : "FREE"}</dd>
+                    <dd className="font-bold">{chosen?.pay === "RIDER" ? <span className="font-normal text-char-500">≈ {money(chosen.fee)} to rider</span> : chosen ? `≈ ${money(quote?.deliveryFee ?? chosen.fee)}` : quote?.deliveryFee ? money(quote.deliveryFee) : s.config.ownRiders ? "FREE" : <span className="font-normal text-char-500">choose Uber or PickMe</span>}</dd>
                   </div>
                 )}
                 {!!quote?.pointsNeeded && <div className="flex justify-between text-basil"><dt>Points used</dt><dd className="font-bold">{quote.pointsNeeded.toLocaleString()} pts</dd></div>}
@@ -421,6 +422,7 @@ export function CheckoutClient() {
                 <span className="font-extrabold">Total</span>
                 <span className="text-3xl font-extrabold text-tomato">{money(quote?.total ?? s.subtotal)}</span>
               </div>
+              {chosen?.pay === "BILL" && pay !== "PAYHERE" && <p className="mt-1 text-right text-xs text-char-400">The delivery part becomes the exact {chosen.name} fare when we book the rider.</p>}
               {quote && (s.config.rewards.enabled || quote.stampEarnable) && (
                 <p className="mt-2 flex items-center gap-2 rounded-xl bg-mustard/20 px-3 py-2 text-sm font-bold">
                   <Icon name="star" className="h-4 w-4" /> You&apos;ll earn {[s.config.rewards.enabled ? `${quote.pointsEarnable} points` : null, quote.stampEarnable && !s.stamps?.stampedToday ? "1 stamp" : null].filter(Boolean).join(" + ")}

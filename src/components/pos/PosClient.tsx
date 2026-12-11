@@ -16,7 +16,7 @@ import { getMode, printerState } from "@/lib/printer";
 import type { StaffSession } from "@/lib/jwt";
 import type { Ticket } from "@/lib/orderView";
 import type { StampState } from "@/lib/stamps";
-import { isFreeLine, lineKey, money, priceLine } from "@/lib/pricing";
+import { appPrice, atAppPrice, isFreeLine, lineKey, money, priceLine } from "@/lib/pricing";
 import type { CartLine, Catalog, CatProduct } from "@/lib/types";
 
 /** Drawn picture of a juice / sub / sandwich for the till buttons */
@@ -39,7 +39,10 @@ type Mode = "TAKEAWAY" | "DINE_IN" | "DELIVERY" | "UBER" | "PICKME";
 type Quote = {
   subtotal: number; promoDiscount: number; promoError?: string; manualDiscount: number; discount: number; deliveryFee: number; total: number; pointsNeeded: number; pointsBalance: number | null; pointsEarnable: number; error?: string;
   comebackDiscount?: number; comeback?: { percent: number; until: string; availableNow: boolean; applied: boolean; why: string | null; needed: number } | null; stampEarnable?: boolean;
+  app?: { markup: number; commission: number; payout: number } | null;
 };
+/** Uber / PickMe: our prices on the apps are the menu price + a markup; the app keeps a commission */
+export type AppPricing = { markup: { UBER: number; PICKME: number }; commission: { UBER: number; PICKME: number }; roundTo: number };
 type Cust = { id: string; name: string | null; phone: string; points: number; totalOrders: number; birthday?: string | null; stamps?: StampState } | null;
 
 const MODES: { id: Mode; label: string; icon: string }[] = [
@@ -59,6 +62,7 @@ export function PosClient({
   team,
   print,
   loyaltyEnabled,
+  appPricing,
 }: {
   catalog: Catalog;
   staff: StaffSession;
@@ -68,6 +72,7 @@ export function PosClient({
   team: { id: string; name: string; role: string }[];
   print: PrintConfig;
   loyaltyEnabled: boolean;
+  appPricing: AppPricing;
 }) {
   const { toast, view: toasts } = useToasts();
   const printer = usePrinter(print, toast);
@@ -85,6 +90,7 @@ export function PosClient({
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const [address, setAddress] = useState("");
   const [extRef, setExtRef] = useState("");
+  const [payout, setPayout] = useState(""); // Uber / PickMe: what the app says we get
   const [phone, setPhone] = useState("");
   const [cust, setCust] = useState<Cust>(null);
   const [custName, setCustName] = useState("");
@@ -265,6 +271,12 @@ export function PosClient({
   // ── pricing ──
   const priced = useMemo(() => lines.map((l) => priceLine(catalog, l)), [lines, catalog]);
   const channel = mode === "UBER" || mode === "PICKME" ? mode : "POS";
+  const appName = mode === "UBER" ? "Uber" : mode === "PICKME" ? "PickMe" : null;
+  const markup = mode === "UBER" || mode === "PICKME" ? appPricing.markup[mode] ?? 0 : 0;
+  /** a menu price as it is on this ticket's app (unchanged for our own tickets) */
+  const px = useCallback((n: number) => (markup ? appPrice(n, markup, appPricing.roundTo) : n), [markup, appPricing.roundTo]);
+  // what the ticket shows: the app's prices on Uber / PickMe tickets (staff meals stay at menu prices)
+  const shown = useMemo(() => (markup ? priced.map((p) => atAppPrice(p, markup, appPricing.roundTo)) : priced), [priced, markup, appPricing.roundTo]);
   const type = mode === "UBER" || mode === "PICKME" ? "DELIVERY" : mode;
 
   useEffect(() => {
@@ -316,6 +328,7 @@ export function PosClient({
     setDiscount(null);
     setNote("");
     setExtRef("");
+    setPayout("");
     setAddress("");
     setTableId("");
     setQuote(null);
@@ -339,6 +352,7 @@ export function PosClient({
         approvalPin: discount?.pin ?? null,
         payment: channel === "POS" ? payment : null,
         externalRef: extRef || null,
+        platformPayout: channel !== "POS" && payout.trim() ? Number(payout) : null,
         note: note || null,
       }),
     });
@@ -414,7 +428,25 @@ export function PosClient({
             ))}
           </div>
         )}
-        {(mode === "UBER" || mode === "PICKME") && <input className="input" placeholder={`${mode === "UBER" ? "Uber" : "PickMe"} order ID`} value={extRef} onChange={(e) => setExtRef(e.target.value)} />}
+        {appName && (
+          <>
+            <p className={`rounded-lg px-3 py-1.5 text-xs font-bold ${mode === "UBER" ? "bg-char text-cream" : "bg-[#ffd400] text-char"}`}>
+              {appName} prices: menu + {markup}%{markup ? ` (rounded up to Rs ${appPricing.roundTo})` : ""} · {appName} keeps {appPricing.commission[mode as "UBER" | "PICKME"]}%
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <input className="input" placeholder={`${appName} order ID`} value={extRef} onChange={(e) => setExtRef(e.target.value)} aria-label={`${appName} order ID`} />
+              <input
+                className="input"
+                inputMode="decimal"
+                placeholder={quote?.app ? `We get ≈ ${Math.round(quote.app.payout)}` : "We get (Rs)"}
+                value={payout}
+                onChange={(e) => setPayout(e.target.value.replace(/[^\d.]/g, ""))}
+                aria-label={`What ${appName} pays us for this order`}
+                title={`Type the payout ${appName} shows for this order (after their cut and any promotion). Leave empty to use ${appPricing.commission[mode as "UBER" | "PICKME"]}%; you can add it later in Orders.`}
+              />
+            </div>
+          </>
+        )}
         <div className="flex gap-2">
           <input className="input" inputMode="tel" placeholder="Customer phone (stamps)" value={phone} onChange={(e) => { setPhone(e.target.value); void lookup(e.target.value); }} />
           <button onClick={() => setScanOpen(true)} className="shrink-0 rounded-lg bg-char-50 px-3 text-lg" title="Scan the customer's stamp card QR" aria-label="Scan customer QR">📷</button>
@@ -466,8 +498,8 @@ export function PosClient({
 
       {/* lines */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {priced.length === 0 && <p className="p-8 text-center text-char-300">Tap items to start an order</p>}
-        {priced.map((p) => (
+        {shown.length === 0 && <p className="p-8 text-center text-char-300">Tap items to start an order</p>}
+        {shown.map((p) => (
           <div key={p.line.key} className="flex items-start gap-2 border-b border-char-50 px-3 py-2">
             <button
               className="min-w-0 flex-1 text-left"
@@ -508,12 +540,22 @@ export function PosClient({
         {quote?.promoError && promo && <p className="mb-1 text-xs font-bold text-tomato">{quote.promoError}</p>}
         {quote?.error && <p className="mb-1 text-xs font-bold text-tomato">{quote.error}</p>}
         <div className="space-y-0.5">
-          <div className="flex justify-between"><span>Subtotal</span><span>{money(quote?.subtotal ?? priced.reduce((s, p) => s + p.lineTotal, 0))}</span></div>
+          <div className="flex justify-between"><span>Subtotal</span><span>{money(quote?.subtotal ?? shown.reduce((s, p) => s + p.lineTotal, 0))}</span></div>
           {!!quote?.comebackDiscount && <div className="flex justify-between text-basil"><span>🎟️ Comeback {quote.comeback?.percent}% (stamp card)</span><span>−{money(quote.comebackDiscount)}</span></div>}
           {!!quote && quote.discount - (quote.comebackDiscount ?? 0) > 0 && <div className="flex justify-between text-basil"><span>Discounts</span><span>−{money(quote.discount - (quote.comebackDiscount ?? 0))}</span></div>}
           {quote?.comeback && !quote.comeback.applied && quote.comeback.why === "min" && quote.comeback.availableNow && <p className="text-xs font-bold text-basil">🎟️ {money(quote.comeback.needed)} more for {quote.comeback.percent}% comeback off + a stamp</p>}
           {!!quote?.deliveryFee && <div className="flex justify-between"><span>Delivery</span><span>{money(quote.deliveryFee)}</span></div>}
           {!!quote?.pointsNeeded && <div className="flex justify-between text-basil"><span>Points used</span><span>{quote.pointsNeeded.toLocaleString()} pts</span></div>}
+          {quote?.app && appName && (() => {
+            const got = payout.trim() ? Math.min(Number(payout) || 0, quote.total) : quote.app.payout;
+            const kept = quote.total - got;
+            return (
+              <div className="flex justify-between text-char-500">
+                <span>{appName} keeps {payout.trim() ? `${quote.total ? Math.round((kept / quote.total) * 100) : 0}%` : `${quote.app.commission}%`} · we get</span>
+                <span className="font-bold text-char">{payout.trim() ? "" : "≈ "}{money(got)}</span>
+              </div>
+            );
+          })()}
         </div>
         <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
           {channel === "POS" && (
@@ -611,7 +653,7 @@ export function PosClient({
                 <button key={s.id} onClick={() => setBuilder({ initial: { sizeId: s.id, crustId: catalog.crusts[0]?.id } })} className="card flex flex-col items-center p-4 hover:border-tomato">
                   <PizzaArt catalog={catalog} sizeId={s.id} toppings={{}} board={false} animate={false} className="h-24 w-24" />
                   <p className="mt-2 font-bold">Build · {s.name}</p>
-                  <p className="text-sm text-char-400">base {money(s.basePrice)}</p>
+                  <p className="text-sm text-char-400">base {money(px(s.basePrice))}</p>
                 </button>
               ))}
             </div>
@@ -623,7 +665,7 @@ export function PosClient({
                     <div className="h-24 overflow-hidden bg-tomato">{p.image ? <img src={p.image} alt="" className="h-full w-full object-cover" /> : <ItemArt art="deal" className="mx-auto h-24 w-24" />}</div>
                     <div className="p-2">
                       <p className="text-sm font-bold leading-tight">{p.name}</p>
-                      <p className="text-xs text-char-400">{money(p.variants[0]?.price ?? 0)} · tap to choose</p>
+                      <p className="text-xs text-char-400">{money(px(p.variants[0]?.price ?? 0))} · tap to choose</p>
                     </div>
                   </button>
                 ) : p.kind === "PIZZA" ? (
@@ -641,7 +683,7 @@ export function PosClient({
                           className="rounded-lg bg-tomato py-2 text-xs font-bold leading-tight text-white active:scale-95"
                         >
                           {catalog.sizes.find((s) => s.id === v.sizeId)?.short ?? v.name}
-                          <span className="block text-[11px] font-normal opacity-90">{v.price}</span>
+                          <span className="block text-[11px] font-normal opacity-90">{px(v.price)}</span>
                         </button>
                       ))}
                     </div>
@@ -654,7 +696,7 @@ export function PosClient({
                     >
                       {p.image ? <img src={p.image} alt="" className="h-16 w-16 rounded-lg object-cover" /> : <BuildPic catalog={catalog} product={p} />}
                       <p className="mt-1 text-center text-sm font-bold leading-tight">{p.name}</p>
-                      <p className="text-xs text-char-400">{p.build.own ? "tap to build" : money(p.variants[0].price)}</p>
+                      <p className="text-xs text-char-400">{p.build.own ? "tap to build" : money(px(p.variants[0].price))}</p>
                     </button>
                     {!p.build.own && (
                       <button onClick={() => setItemBuild({ initial: { productId: p.id } })} className="mx-2 mb-2 rounded-lg bg-char py-1.5 text-xs font-bold text-cream">
@@ -667,13 +709,13 @@ export function PosClient({
                     <button onClick={() => addLine({ kind: "ITEM", productId: p.id, variantId: p.variants[0].id, quantity: 1 })} className="flex flex-1 flex-col items-center p-2 active:scale-95">
                       <ItemArt art={p.art} className="h-16 w-16" />
                       <p className="mt-1 text-center text-sm font-bold leading-tight">{p.name}</p>
-                      {p.variants.length === 1 && <p className="text-xs text-char-400">{money(p.variants[0].price)}</p>}
+                      {p.variants.length === 1 && <p className="text-xs text-char-400">{money(px(p.variants[0].price))}</p>}
                     </button>
                     {p.variants.length > 1 && (
                       <div className="grid grid-cols-2 gap-1 p-2 pt-0">
                         {p.variants.map((v) => (
                           <button key={v.id} onClick={() => addLine({ kind: "ITEM", productId: p.id, variantId: v.id, quantity: 1 })} className="rounded-lg bg-char py-1.5 text-xs font-bold text-cream">
-                            {v.name} <span className="opacity-70">{v.price}</span>
+                            {v.name} <span className="opacity-70">{px(v.price)}</span>
                           </button>
                         ))}
                       </div>

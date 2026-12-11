@@ -72,7 +72,10 @@ const D = (v: number | null): Cell => ({ v, f: "dec" });
 const M = (v: number | null): Cell => ({ v, f: "min" });
 
 /** The profit & loss lines for a set of totals */
-export function pnlLines(k: Kpis, waste = 0, staff: { cost: number; meals: number } = { cost: 0, meals: 0 }) {
+/** Running costs belong to the whole shop: left out of the P&L when it's filtered to one channel or order type */
+export const runningOf = (r: Report) => (r.filters.channel || r.filters.type ? null : r.running);
+
+export function pnlLines(k: Kpis, waste = 0, staff: { cost: number; meals: number } = { cost: 0, meals: 0 }, running: Report["running"] | null = null) {
   const lines: { label: string; v: number; kind: "line" | "less" | "sub" | "total"; note?: string }[] = [
     { label: "Sales at menu prices", v: k.gross, kind: "line" },
     { label: "Discounts given", v: -k.discount, kind: "less", note: k.comeback > 0 ? `includes ${rs(k.comeback)} of stamp-card comeback discounts` : undefined },
@@ -84,14 +87,19 @@ export function pnlLines(k: Kpis, waste = 0, staff: { cost: number; meals: numbe
     { label: "Packaging", v: -k.pack, kind: "less" },
     { label: "Royalty", v: -k.royalty, kind: "less" },
     { label: "Charity", v: -k.charity, kind: "less" },
-    { label: "Uber / PickMe commission", v: -k.platform, kind: "less" },
+    { label: "Uber / PickMe commission & promotions", v: -k.platform, kind: "less" },
     { label: "Profit", v: k.profit, kind: "total" },
   ];
   if (k.refunds > 0) lines.push({ label: "Refunded to customers", v: -k.refunds, kind: "less" });
   if (waste > 0) lines.push({ label: "Stock thrown away (wastage)", v: -waste, kind: "less" });
   if (staff.cost > 0) lines.push({ label: `Staff meals (${staff.meals}), at cost`, v: -staff.cost, kind: "less" });
   const after = [k.refunds > 0 && "refunds", waste > 0 && "wastage", staff.cost > 0 && "staff meals"].filter(Boolean) as string[];
-  if (after.length) lines.push({ label: `Profit after ${after.length > 1 ? `${after.slice(0, -1).join(", ")} & ${after[after.length - 1]}` : after[0]}`, v: k.profit - k.refunds - waste - staff.cost, kind: "total" });
+  const kept = k.profit - k.refunds - waste - staff.cost;
+  if (after.length) lines.push({ label: `Profit after ${after.length > 1 ? `${after.slice(0, -1).join(", ")} & ${after[after.length - 1]}` : after[0]}`, v: kept, kind: "total" });
+  if (running && running.total > 0) {
+    for (const c of [...running.cats].sort((a, b) => b.amount - a.amount)) lines.push({ label: c.label, v: -c.amount, kind: "less" });
+    lines.push({ label: "Profit after running costs", v: kept - running.total, kind: "total", note: "rent, bills, salaries, marketing… from Admin → Expenses" });
+  }
   return lines;
 }
 
@@ -209,7 +217,9 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
     }
 
     if (id === "money") {
-      const lines = pnlLines(k, waste, r.staffFood);
+      const run = runningOf(r);
+      const lines = pnlLines(k, waste, r.staffFood, run);
+      const netAfter = (m: Report["months"][number]) => m.profit - m.refunds - m.waste - m.staffFood - m.running;
       const sum = (f: (m: Report["months"][number]) => number) => r.months.reduce((a, m) => a + f(m), 0);
       const purchases = sum((m) => m.purchases);
       out.push({
@@ -222,17 +232,37 @@ export function buildSections(r: Report, ids: readonly SectionId[]): XSection[] 
           { label: "Stock bought", value: rs(purchases), sub: `${rs(sum((m) => m.unpaidBills))} not paid yet` },
           { label: "Cash drawer expenses", value: rs(sum((m) => m.cashOut)) },
           { label: "Staff meals", value: rs(r.staffFood.cost), sub: `${num(r.staffFood.meals)} meals at cost · ${rs(r.staffFood.value)} on the menu` },
+          { label: "Running costs", value: rs(r.running.total), sub: r.running.cats.length ? `${[...r.running.cats].sort((a, b) => b.amount - a.amount).slice(0, 2).map((c) => c.label.toLowerCase()).join(", ")}…` : "rent, bills, salaries: none entered" },
+          ...(run ? [{ label: "Profit after running costs", value: rs(lines[lines.length - 1].v), sub: `${pct(share(lines[lines.length - 1].v, k.net))} of sales` }] : []),
         ],
         charts: [],
         tables: [
-          { title: "Profit & loss", note: "Food cost is what the recipes used, at cost price. Wastage and staff meals are separate costs.", head: ["", "Amount", "% of sales"], fmt: ["txt", "rs", "pct"], rows: lines.map((l) => [l.label + (l.note ? ` (${l.note})` : ""), R(l.v), P(share(l.v, k.net))]) },
+          { title: "Profit & loss", note: `Food cost is what the recipes used, at cost price. Wastage, staff meals and running costs are separate costs.${r.running.total && !run ? " Running costs are left out because the report is filtered to one channel or order type." : ""}`, head: ["", "Amount", "% of sales"], fmt: ["txt", "rs", "pct"], rows: lines.map((l) => [l.label + (l.note ? ` (${l.note})` : ""), R(l.v), P(share(l.v, k.net))]) },
           {
             title: "Month by month",
-            head: ["Month", "Orders", "Sales after discounts", "Discounts", "Food", "Packaging", "Royalty", "Charity", "App fees", "Profit", "Margin", "Stock bought", "Wastage", "Staff meals"],
-            fmt: ["txt", "num", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "pct", "rs", "rs", "rs"],
-            rows: r.months.map((m) => [monthLabel(m.month), N(m.orders), R(m.net), R(m.discount), R(m.food), R(m.pack), R(m.royalty), R(m.charity), R(m.platform), R(m.profit), P(share(m.profit, m.net)), R(m.purchases), R(m.waste), R(m.staffFood)]),
-            total: ["Total", N(sum((m) => m.orders)), R(sum((m) => m.net)), R(sum((m) => m.discount)), R(sum((m) => m.food)), R(sum((m) => m.pack)), R(sum((m) => m.royalty)), R(sum((m) => m.charity)), R(sum((m) => m.platform)), R(sum((m) => m.profit)), P(share(sum((m) => m.profit), sum((m) => m.net))), R(purchases), R(sum((m) => m.waste)), R(sum((m) => m.staffFood))],
+            note: run ? "Net profit = profit − refunds − wastage − staff meals − running costs." : undefined,
+            head: ["Month", "Orders", "Sales after discounts", "Discounts", "Food", "Packaging", "Royalty", "Charity", "App fees", "Profit", "Margin", "Stock bought", "Wastage", "Staff meals", "Running costs", ...(run ? ["Net profit"] : [])],
+            fmt: ["txt", "num", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "rs", "pct", "rs", "rs", "rs", "rs", ...(run ? (["rs"] as Fmt[]) : [])],
+            rows: r.months.map((m) => [monthLabel(m.month), N(m.orders), R(m.net), R(m.discount), R(m.food), R(m.pack), R(m.royalty), R(m.charity), R(m.platform), R(m.profit), P(share(m.profit, m.net)), R(m.purchases), R(m.waste), R(m.staffFood), R(m.running), ...(run ? [R(netAfter(m))] : [])]),
+            total: ["Total", N(sum((m) => m.orders)), R(sum((m) => m.net)), R(sum((m) => m.discount)), R(sum((m) => m.food)), R(sum((m) => m.pack)), R(sum((m) => m.royalty)), R(sum((m) => m.charity)), R(sum((m) => m.platform)), R(sum((m) => m.profit)), P(share(sum((m) => m.profit), sum((m) => m.net))), R(purchases), R(sum((m) => m.waste)), R(sum((m) => m.staffFood)), R(sum((m) => m.running)), ...(run ? [R(sum(netAfter))] : [])],
           },
+          ...(r.running.cats.length
+            ? [
+                { title: "Running costs by type", note: "From Admin → Expenses. Shop-wide: they don't follow the channel or order-type filters.", head: ["Type", "Payments", "Amount", "Share"], fmt: ["txt", "num", "rs", "pct"] as Fmt[], rows: [...r.running.cats].sort((a, b) => b.amount - a.amount).map((c) => [c.label, N(c.count), R(c.amount), P(share(c.amount, r.running.total))]), total: ["Total", N(r.running.cats.reduce((a, c) => a + c.count, 0)), R(r.running.total), P(1)] },
+                { title: "Running costs paid", head: ["Date", "Type", "What", "Paid from", "Amount", "Note"], fmt: ["txt", "txt", "txt", "txt", "rs", "txt"] as Fmt[], rows: r.running.list.map((e) => [shortDate(e.date), e.category, e.what, e.paidFrom, R(e.amount), e.note ?? ""]) },
+              ]
+            : []),
+          ...(r.apps.length
+            ? [
+                {
+                  title: "Uber / PickMe orders",
+                  note: "Sales at the app prices. “The app kept” is the real figure where staff typed the payout, else the usual commission %.",
+                  head: ["App", "Orders", "Sales on the app", "The app kept", "Kept %", "We got", "Payouts typed", "Food & packaging", "Profit"],
+                  fmt: ["txt", "num", "rs", "rs", "pct", "rs", "txt", "rs", "rs"] as Fmt[],
+                  rows: r.apps.map((a) => [a.channel === "UBER" ? "Uber Eats" : "PickMe Food", N(a.orders), R(a.sales), R(a.kept), P(share(a.kept, a.sales)), R(a.got), `${a.typed} of ${a.orders}`, R(a.cost), R(a.profit)]),
+                },
+              ]
+            : []),
           {
             title: "Money set aside (all time)",
             note: "What each sector has collected since the start, what's been paid out of it, and what's still held.",

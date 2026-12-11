@@ -5,6 +5,7 @@
 // they were placed (Colombo time). Channel / order-type filters apply to order-based numbers only;
 // stock, purchases, shifts and the customer-base segments always cover the whole business.
 import { Prisma } from "@prisma/client";
+import { catOf, EXPENSE_CATS, paidLabel } from "./expenseCats";
 import { db } from "./db";
 import type { Channel, Compare, IngredientRow, Kpis, MonthRow, OType, ProductRow, Report, ReportFilters, Segment, ShiftRow, StaffRow, TopCustomer } from "./reportTypes";
 import { CHANNEL_LABEL, maskPhone, monthLabel, PAY_LABEL, rangeLabel, TYPE_LABEL } from "./reportTypes";
@@ -243,6 +244,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     orderSet,
     shop,
     mealsInRange,
+    expenseList,
+    appRows,
   ] = await Promise.all([
     kpis(r, f),
     cr ? kpis(cr, f) : Promise.resolve(null),
@@ -311,6 +314,7 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       UNION ALL SELECT to_char(${localOf('sm."createdAt"')}, 'YYYY-MM'), 'meals', NULL, SUM(sm.cost)::float8 FROM "StaffMeal" sm WHERE sm."removedAt" IS NULL AND ${inRange('sm."createdAt"', r)} GROUP BY 1
       UNION ALL SELECT to_char(${localOf('sm."createdAt"')}, 'YYYY-MM'), 'mealsn', NULL, COUNT(*)::float8 FROM "StaffMeal" sm WHERE sm."removedAt" IS NULL AND ${inRange('sm."createdAt"', r)} GROUP BY 1
       UNION ALL SELECT to_char(${localOf('se."date"')}, 'YYYY-MM'), 'payout', se.sector::text, SUM(se.amount)::float8 FROM "SectorEntry" se WHERE ${inRange('se."date"', r)} GROUP BY 1, 3
+      UNION ALL SELECT to_char(${localOf('ex."date"')}, 'YYYY-MM'), 'expense', ex.category, SUM(ex.amount)::float8 FROM "Expense" ex WHERE ${inRange('ex."date"', r)} GROUP BY 1, 3
       UNION ALL SELECT to_char(${localOf('cm."createdAt"')}, 'YYYY-MM'), CASE WHEN cm.type = 'OUT' THEN 'cashout' ELSE 'cashin' END, NULL, SUM(cm.amount)::float8
         FROM "CashMovement" cm WHERE ${inRange('cm."createdAt"', r)} GROUP BY 1, 2`),
     db.sectorEntry.findMany({ where: { date: { gte: r.start, lt: r.end } }, orderBy: { date: "desc" }, take: 60 }),
@@ -428,6 +432,13 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
     getSetting("shop"),
     // staff meals: an expense like wastage (not sales); removed ones are left out
     db.staffMeal.findMany({ where: { createdAt: { gte: r.start, lt: r.end }, removedAt: null }, orderBy: { createdAt: "desc" }, take: 2000 }),
+    // running costs (Admin → Expenses): shop-wide, so they don't follow the channel / order-type filters
+    db.expense.findMany({ where: { date: { gte: r.start, lt: r.end } }, orderBy: { date: "desc" }, take: 2000, include: { bill: { select: { name: true } } } }),
+    // Uber / PickMe: what the apps kept and paid, and how many payouts staff typed in
+    q(Prisma.sql`SELECT o.channel::text AS ch, COUNT(*)::int AS n, SUM(o.total)::float8 AS sales, SUM(o."platformFee")::float8 AS kept,
+        COUNT(o."platformPayout")::int AS typed, SUM(o.total - o."platformFee")::float8 AS got,
+        SUM(o."foodCost" + o."packagingCost")::float8 AS cost, SUM(o.profit)::float8 AS profit
+      FROM "Order" o WHERE ${W} AND o.channel IN ('UBER','PICKME') GROUP BY 1 ORDER BY 1`),
   ]);
 
   // ── trend (every day / month present, even with no orders) ──
@@ -550,6 +561,8 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       cashOut: 0,
       cashIn: 0,
       payouts: {},
+      running: 0,
+      runningCats: {},
     };
     for (const x of otherMonth.filter((x) => x.m === m)) {
       const v = n(x.v);
@@ -561,6 +574,10 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
       else if (x.k === "cashout") row.cashOut += v;
       else if (x.k === "cashin") row.cashIn += v;
       else if (x.k === "payout") row.payouts[String(x.s)] = (row.payouts[String(x.s)] ?? 0) + v;
+      else if (x.k === "expense") {
+        row.running += v;
+        row.runningCats[String(x.s)] = (row.runningCats[String(x.s)] ?? 0) + v;
+      }
     }
     months.push(row);
   }
@@ -806,6 +823,22 @@ export async function buildReport(f: ReportFilters): Promise<Report> {
         by: x.byName,
       })),
     },
+    running: {
+      total: expenseList.reduce((a, e) => a + e.amount, 0),
+      cats: EXPENSE_CATS.map((c) => {
+        const xs = expenseList.filter((e) => e.category === c.key);
+        return { key: c.key, label: c.label, icon: c.icon, amount: xs.reduce((a, e) => a + e.amount, 0), count: xs.length };
+      }).filter((c) => c.count > 0),
+      list: expenseList.slice(0, 200).map((e) => ({
+        date: e.date.toISOString(),
+        category: catOf(e.category).label,
+        what: [e.bill?.name, e.payeeName && !e.bill?.name?.includes(e.payeeName) ? e.payeeName : null].filter(Boolean).join(" · ") || "-",
+        note: e.note,
+        paidFrom: paidLabel(e.paidFrom),
+        amount: e.amount,
+      })),
+    },
+    apps: appRows.map((a) => ({ channel: String(a.ch), orders: n(a.n), sales: n(a.sales), kept: n(a.kept), got: n(a.got), typed: n(a.typed), cost: n(a.cost), profit: n(a.profit) })),
     staff,
     shifts: shiftRows,
     cashMoves: cashMoves.map((c) => ({ type: String(c.type), reason: String(c.reason), count: n(c.n), amount: n(c.v) })),

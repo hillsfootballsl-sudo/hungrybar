@@ -229,6 +229,21 @@ export function priceLine(cat: Catalog, line: CartLine): PricedLine {
 }
 
 /** Lowest price shown on menu cards ("from Rs …") */
+/** Uber / PickMe menu price: our menu price plus the app markup, rounded up (Rs 1,000 + 25% → Rs 1,250) */
+export function appPrice(price: number, markupPct: number, roundTo = 10) {
+  if (!markupPct || price <= 0) return price;
+  const step = Math.max(1, roundTo);
+  return Math.ceil(round2(price * (1 + markupPct / 100)) / step) * step;
+}
+
+/** A priced ticket line at the app's prices (free lines stay free) */
+export function atAppPrice(p: PricedLine, markupPct: number, roundTo = 10): PricedLine {
+  if (!markupPct || p.lineTotal <= 0 || !p.valid) return p;
+  const qty = Math.max(1, Math.floor(p.line.quantity));
+  const unit = appPrice(p.unitPrice, markupPct, roundTo);
+  return { ...p, unitPrice: unit, basePrice: appPrice(p.basePrice, markupPct, roundTo), lineTotal: round2(unit * qty) };
+}
+
 export function fromPrice(p: CatProduct) {
   return Math.min(...p.variants.map((v) => v.price));
 }

@@ -8,7 +8,7 @@ import { lineCharity } from "@/lib/giving";
 import { addNut, g, kcal, lineNutrition, proteinBoosts, ZERO } from "@/lib/nutrition";
 import { isFreeLine, money, pointsFor } from "@/lib/pricing";
 import { NutIcon, topProteinItems } from "./Nutrition";
-import { useStore } from "./StoreProvider";
+import { areaDelivery, useStore } from "./StoreProvider";
 import { Icon, RewardsMark, Sheet } from "./ui";
 import { startNav } from "./NavProgress";
 
@@ -50,7 +50,8 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
   const [promoInput, setPromoInput] = useState("");
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const empty = s.priced.length === 0;
-  const fee = s.mode.type === "DELIVERY" ? s.zone?.fee ?? 0 : 0;
+  const del = s.mode.type === "DELIVERY" ? areaDelivery(s.zone, s.config) : null;
+  const fee = del?.fee ?? 0;
   const pointsLeft = (s.me?.points ?? 0) - s.pointsInCart;
   const earn = pointsFor(s.subtotal, s.config.rewards);
 
@@ -171,7 +172,8 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
         {!empty && (
           <div className="space-y-1 text-sm">
             <div className="flex justify-between"><span>Subtotal</span><span className="font-bold">{money(s.subtotal)}</span></div>
-            {s.mode.type === "DELIVERY" && <div className="flex justify-between"><span>Delivery</span><span className="font-bold">{fee ? money(fee) : "FREE"}</span></div>}
+            {del && <div className="flex justify-between gap-2"><span>Delivery{s.config.ownRiders ? "" : " · Uber / PickMe"}</span><span className="font-bold">{del.text || "—"}</span></div>}
+            {del && !s.config.ownRiders && <p className="text-xs text-char-400">You pay exactly their fare. Pin your location at checkout for the price.</p>}
             {s.pointsInCart > 0 && <div className="flex justify-between text-basil"><span>Points used</span><span className="font-bold">{s.pointsInCart.toLocaleString()} pts</span></div>}
           </div>
         )}

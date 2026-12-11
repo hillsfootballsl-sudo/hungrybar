@@ -167,6 +167,9 @@ export interface MonthRow {
   cashOut: number;
   cashIn: number;
   payouts: Record<string, number>;
+  /** running costs from Admin → Expenses (rent, bills, salaries…) */
+  running: number;
+  runningCats: Record<string, number>;
 }
 
 export interface Segment {
@@ -232,6 +235,10 @@ export interface Report {
   wasteList: { date: string; name: string; qty: number; unit: string; value: number; note: string | null; staff: string | null }[];
   /** food eaten by the team: an expense, like wastage (not part of sales) */
   staffFood: { meals: number; cost: number; food: number; packaging: number; value: number; list: { date: string; number: number; who: string; items: string; cost: number; value: number; by: string | null }[] };
+  /** running costs (Admin → Expenses): rent, bills, salaries, marketing… shop-wide, not filtered by channel or order type */
+  running: { total: number; cats: { key: string; label: string; icon: string; amount: number; count: number }[]; list: { date: string; category: string; what: string; note: string | null; paidFrom: string; amount: number }[] };
+  /** Uber / PickMe orders: sales on the app, what the app kept, and how many real payouts were typed in */
+  apps: { channel: string; orders: number; sales: number; kept: number; got: number; typed: number; cost: number; profit: number }[];
   staff: StaffRow[];
   shifts: ShiftRow[];
   cashMoves: { type: string; reason: string; count: number; amount: number }[];
@@ -364,6 +371,9 @@ export function highlights(r: Report): string[] {
   const waste = r.inventory.reduce((s, i) => s + i.wasteValue, 0);
   if (waste > 0) out.push(`Wastage cost ${rs(waste)} (${pct(share(waste, k.food), 1)} of food cost).`);
   if (r.staffFood.meals > 0) out.push(`${num(r.staffFood.meals)} staff meal${r.staffFood.meals > 1 ? "s" : ""} cost ${rs(r.staffFood.cost)} at cost price (${rs(r.staffFood.value)} at menu prices).`);
+  if (r.running.total > 0) out.push(`Running costs (rent, bills, salaries…) were ${rs(r.running.total)}: ${pct(share(r.running.total, k.net))} of sales.`);
+  const untyped = r.apps.reduce((a, x) => a + x.orders - x.typed, 0);
+  if (untyped > 0) out.push(`${num(untyped)} Uber / PickMe order${untyped > 1 ? "s have" : " has"} no payout typed in yet, so the usual commission % is used for ${untyped > 1 ? "them" : "it"}.`);
   const diff = r.shifts.reduce((s, x) => s + (x.diff ?? 0), 0);
   if (r.shifts.some((s) => s.diff != null && Math.abs(s.diff) >= 1)) out.push(`Cash drawer ${diff < 0 ? "short" : "over"} by ${rs(Math.abs(diff))} in total across closed shifts.`);
   if (k.cancelled) out.push(`${num(k.cancelled)} order${k.cancelled > 1 ? "s were" : " was"} cancelled (${rs(k.cancelledValue)}).`);
