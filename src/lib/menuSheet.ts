@@ -77,7 +77,36 @@ const FILL_WORD: Record<string, string> = { MEAT: "meat", CHEESE: "cheese", VEG:
 const times = (n: number) => (n > 1 ? ` ×${n}` : "");
 const upTo = (n: number) => (n > 1 ? `up to ${n} each` : "1 each");
 
-export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: number; roundTo: number }): MenuDoc {
+/** The pizza builder's slug in the Menu PDF's "leave out" list (it isn't a menu item of its own) */
+export const CUSTOM_PIZZA_SLUG = "build-your-own-pizza";
+
+/** What the Menu PDF can leave out: sections, then their items (by slug), in menu order */
+export function menuChoices(cat: Catalog): { slug: string; name: string; items: { slug: string; name: string }[] }[] {
+  let customDone = false;
+  return cat.categories.flatMap((c) => {
+    const ps = cat.products.filter((p) => p.categoryId === c.id);
+    if (!ps.length) return [];
+    const items = ps.map((p) => ({ slug: p.slug, name: p.name }));
+    const round = ps.some((p) => p.kind === "PIZZA" && p.variants.some((v) => cat.sizes.find((z) => z.id === v.sizeId)?.shape === "ROUND"));
+    if (round && !customDone && cat.sizes.some((z) => z.inBuilder)) {
+      items.push({ slug: CUSTOM_PIZZA_SLUG, name: "Build Your Own Pizza" });
+      customDone = true;
+    }
+    return [{ slug: c.slug, name: c.name, items }];
+  });
+}
+
+export function buildMenuDoc(
+  full: Catalog,
+  opts: { list: PriceList; markup: number; roundTo: number; hide?: { sections: string[]; items: string[] } },
+): MenuDoc {
+  // sections and items left out of this menu (Menu PDF → "What's on this menu"); a deal that can't be
+  // filled without them goes too
+  const hideS = new Set(opts.hide?.sections ?? []);
+  const hideI = new Set(opts.hide?.items ?? []);
+  const shownCats = full.categories.filter((c) => !hideS.has(c.slug));
+  const shownIds = new Set(shownCats.map((c) => c.id));
+  const cat: Catalog = { ...full, categories: shownCats, products: full.products.filter((p) => shownIds.has(p.categoryId) && !hideI.has(p.slug)) };
   const pr = (n: number) => (opts.list === "WEB" ? n : appPrice(n, opts.markup, opts.roundTo));
   const sizeOf = (id: string | null | undefined) => cat.sizes.find((s) => s.id === id);
   const round = cat.sizes.filter((s) => s.shape === "ROUND");
@@ -240,7 +269,7 @@ export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: numb
     uses: addons ? [addons.title] : [],
     pic: picOf(p),
   });
-  const comboItem = (p: CatProduct): MsItem => {
+  const comboItem = (p: CatProduct): MsItem | null => {
     const groups: MsGroup[] = [];
     const fixed: string[] = [];
     const parts: MsPic[] = [];
@@ -257,6 +286,7 @@ export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: numb
           return { name: `${op.name}${size ? ` (${size.name})` : v ? ` (${v.name})` : ""}`, price: pr(o.upcharge) };
         })
         .filter(Boolean) as MsOption[];
+      if (!opts.length) return null; // every choice for this part is off the menu
       if (opts.length === 1 && opts[0].price === 0) {
         fixed.push(`${s.quantity > 1 ? `${s.quantity} × ` : ""}${opts[0].name}`);
         continue;
@@ -281,7 +311,10 @@ export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: numb
     };
   };
   const customPizza = (): MsItem | null => {
-    const sizes = cat.sizes.filter((s) => s.inBuilder);
+    if (hideI.has(CUSTOM_PIZZA_SLUG)) return null;
+    // only the kinds of pizza on this menu: no Detroit Box when the Detroit Squares are left out
+    const shapes = new Set(cat.products.filter((p) => p.kind === "PIZZA").flatMap((p) => p.variants.map((v) => sizeOf(v.sizeId)?.shape)));
+    const sizes = cat.sizes.filter((s) => s.inBuilder && shapes.has(s.shape));
     if (!sizes.length) return null;
     const sample: Record<string, number> = {};
     for (const g of ["SAUCE", "CHEESE", "MEAT"]) {
@@ -295,7 +328,7 @@ export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: numb
       description: "Fresh dough in the size the customer picks, topped only with what they choose.",
       tags: [],
       prices: sizes.map((s) => ({ label: s.name, price: pr(s.basePrice) })),
-      comes: `Pizza base (fresh dough${cat.crusts.length > 1 ? ", crust of their choice" : ""}). Detroit Box is baked in the Detroit pan.`,
+      comes: `Pizza base (fresh dough${cat.crusts.length > 1 ? ", crust of their choice" : ""}).${sizes.some((s) => s.shape === "RECT") ? " Detroit Box is baked in the Detroit pan." : ""}`,
       groups: [
         {
           title: "Toppings",
@@ -330,13 +363,15 @@ export function buildMenuDoc(cat: Catalog, opts: { list: PriceList; markup: numb
     const addons: MsGroup | null = catAddons.length ? { title: "Add-ons", rule: "Optional", required: false, options: catAddons.map((a) => ({ name: a.name, price: pr(a.price) })) } : null;
     if (addons) shared.push(addons);
 
-    const items = ps.map((p) => (p.kind === "COMBO" ? comboItem(p) : p.kind === "PIZZA" ? pizzaItem(p) : p.build ? builderItem(p) : plainItem(p, addons)));
+    const items = ps
+      .map((p) => (p.kind === "COMBO" ? comboItem(p) : p.kind === "PIZZA" ? pizzaItem(p) : p.build ? builderItem(p) : plainItem(p, addons)))
+      .filter((x): x is MsItem => !!x);
     if (roundPizzas.length && !customDone) {
       const cp = customPizza();
       if (cp) items.push(cp);
       customDone = true;
     }
-    sections.push({ id: c.id, name: c.name, tagline: c.tagline, shared, items });
+    if (items.length) sections.push({ id: c.id, name: c.name, tagline: c.tagline, shared, items });
   }
   return { list: opts.list, markup: opts.markup, roundTo: opts.roundTo, sections, itemCount: sections.reduce((n, s) => n + s.items.length, 0) };
 }

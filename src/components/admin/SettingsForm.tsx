@@ -19,6 +19,16 @@ function Section({ title, children, onSave, dirty, pending, msg }: { title: stri
   );
 }
 
+/** What Rs 1,000 on the menu becomes on a delivery app, and what the shop keeps after the app's cut
+ *  (the app's % is taken from the app price, not the menu price) */
+function appHint(app: string, markup: number, commission: number) {
+  const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
+  const onApp = 1000 * (1 + (Number(markup) || 0) / 100);
+  const kept = onApp * (1 - (Number(commission) || 0) / 100);
+  const diff = Math.round((kept - 1000) / 10);
+  return `Rs 1,000 on the menu = ${rs(onApp)} on ${app}. ${app} keeps ${commission}%, so you get ${rs(kept)} (${diff >= 0 ? "+" : "−"}${Math.abs(diff)}% vs the menu)`;
+}
+
 function useSection<T>(key: "shop" | "hours" | "orders" | "rewards" | "charity", init: T) {
   const [v, setV] = useState(init);
   const [dirty, setDirty] = useState(false);
@@ -106,8 +116,8 @@ export function SettingsForm({ shop, hours, orders, rewards, charity, itemCatego
         <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" className="accent-tomato" checked={o.v.autoAcceptWeb} onChange={(e) => o.set({ autoAcceptWeb: e.target.checked })} /> Auto-accept online orders</label>
         <T label="Uber Eats keeps (commission %)" type="number" value={o.v.platformCommission.UBER} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, UBER: Number(v) } })} hint="Used until you type what Uber really paid for an order" />
         <T label="PickMe Food keeps (commission %)" type="number" value={o.v.platformCommission.PICKME} onChange={(v) => o.set({ platformCommission: { ...o.v.platformCommission, PICKME: Number(v) } })} hint="Used until you type what PickMe really paid for an order" />
-        <T label="Uber Eats prices: menu + %" type="number" value={o.v.platformMarkup?.UBER ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, UBER: Math.max(0, Number(v)) } })} hint="Our prices on the Uber app. 25 = Rs 1,000 on the menu is Rs 1,250 on Uber" />
-        <T label="PickMe Food prices: menu + %" type="number" value={o.v.platformMarkup?.PICKME ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, PICKME: Math.max(0, Number(v)) } })} hint="The POS uses these prices on Uber / PickMe tickets" />
+        <T label="Uber Eats prices: menu + %" type="number" value={o.v.platformMarkup?.UBER ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, UBER: Math.max(0, Number(v)) } })} hint={appHint("Uber", o.v.platformMarkup?.UBER ?? 0, o.v.platformCommission.UBER)} />
+        <T label="PickMe Food prices: menu + %" type="number" value={o.v.platformMarkup?.PICKME ?? 0} onChange={(v) => o.set({ platformMarkup: { ...o.v.platformMarkup, PICKME: Math.max(0, Number(v)) } })} hint={`${appHint("PickMe", o.v.platformMarkup?.PICKME ?? 0, o.v.platformCommission.PICKME)}. The POS uses these prices on app tickets`} />
         <T label="Round app prices up to Rs" type="number" value={o.v.platformRoundTo ?? 10} onChange={(v) => o.set({ platformRoundTo: Math.max(1, Number(v)) })} hint="10 = Rs 1,237.50 becomes Rs 1,240" />
         <label>
           <span className="label">Carry bag stock item</span>

@@ -531,10 +531,14 @@ export async function saveSettings(key: SettingKey, value: unknown) {
     if (key === "stamps") value = stampsSchema.parse(value);
     if (key === "delivery") value = deliverySchema.parse(value);
     if (key === "charity") value = charitySchema.parse(value);
+    if (key === "menuPdf") value = menuPdfSchema.parse(value);
     const merged = { ...DEFAULTS[key], ...(value as object) };
     await setSetting(key, merged as never);
-  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout", "/account"]);
+  }, ["/admin/settings", "/admin/receipt", "/", "/menu", "/pos", "/admin/orders", "/rewards", "/admin/customers", "/admin/delivery", "/checkout", "/account", "/admin/menu-pdf"]);
 }
+
+const slugList = z.array(z.string().trim().min(1).max(80)).max(300).transform((a) => [...new Set(a)]);
+const menuPdfSchema = z.object({ hideSections: slugList, hideItems: slugList, address: z.string().trim().max(160), hours: z.string().trim().max(200) });
 
 /** SMS provider keys, typed into Admin → Settings. A blank key keeps the saved one (it's never shown again). */
 export async function saveSmsSettings(input: unknown) {

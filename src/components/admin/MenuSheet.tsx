@@ -162,16 +162,20 @@ function Item({ it, catalog }: { it: MsItem; catalog: Catalog }) {
   );
 }
 
-/** Three pictures for the cover: the fullest round pizza, the fullest Detroit box and a fruit juice */
+/** Three pictures for the cover: the fullest round pizza, the fullest Detroit box (else a sub or
+ *  sandwich, else another pizza) and a fruit juice: only from what's on this menu */
 function coverPics(doc: MenuDoc, catalog: Catalog) {
   const items = doc.sections.flatMap((s) => s.items).filter((i) => i.id !== "custom-pizza");
   const shape = (i: MsItem) => (i.pic.kind === "pizza" ? catalog.sizes.find((z) => z.id === (i.pic as { sizeId: string }).sizeId)?.shape : null);
   const full = (i: MsItem) => (i.pic.kind === "pizza" ? Object.values(i.pic.toppings).reduce((a, b) => a + b, 0) : 0);
   const best = (list: MsItem[]) => [...list].sort((a, b) => full(b) - full(a))[0];
-  const juice = items.find((i) => i.pic.kind === "build" && catalog.products.find((p) => p.id === i.id)?.build?.type === "JUICE" && !catalog.products.find((p) => p.id === i.id)?.build?.own);
+  const build = (i: MsItem) => catalog.products.find((p) => p.id === i.id)?.build;
+  const juice = items.find((i) => i.pic.kind === "build" && build(i)?.type === "JUICE" && !build(i)?.own);
+  const sub = items.find((i) => i.pic.kind === "build" && build(i) && build(i)!.type !== "JUICE" && !build(i)!.own);
+  const rounds = [...items.filter((i) => shape(i) === "ROUND")].sort((a, b) => full(b) - full(a));
   const rects = items.filter((i) => shape(i) === "RECT");
   const pep = rects.find((i) => /pepperoni/i.test(i.name));
-  return [best(items.filter((i) => shape(i) === "ROUND")), pep ?? best(rects), juice].filter(Boolean) as MsItem[];
+  return [rounds[0], pep ?? best(rects) ?? sub ?? rounds[1], juice].filter(Boolean) as MsItem[];
 }
 
 export function MenuSheet({ catalog, doc, shop, hours, dated }: { catalog: Catalog; doc: MenuDoc; shop: Shop; hours: string; dated: string }) {
@@ -256,7 +260,7 @@ export function MenuSheet({ catalog, doc, shop, hours, dated }: { catalog: Catal
             </div>
             <div className="rounded-xl bg-[#FBF6EC] p-3">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-char-400">Hours</p>
-              <p className="font-bold">{hours}</p>
+              <p className="whitespace-pre-line font-bold">{hours}</p>
             </div>
           </div>
 

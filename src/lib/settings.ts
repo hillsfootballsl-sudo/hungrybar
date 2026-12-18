@@ -75,6 +75,16 @@ export interface StampSettings {
   profitFloor: number;
 }
 
+/** The Menu PDF for the delivery apps (Admin → Menu → Menu PDF). It leaves out whole sections (category
+ *  slugs) and items (product slugs; "build-your-own-pizza" is the pizza builder); new menu items show up
+ *  on their own. Address and hours are what the cover shows; blank = the shop's own (Settings). */
+export interface MenuPdfSettings {
+  hideSections: string[];
+  hideItems: string[];
+  address: string;
+  hours: string;
+}
+
 /** Uber / PickMe price: base fare covers the first `baseKm`, then `perKm` */
 export interface CourierRate {
   id: "PICKME" | "UBER";
@@ -162,7 +172,7 @@ export const DEFAULTS = {
     bagIngredientId: null,
     bagsPerOrder: 1,
     platformCommission: { UBER: 33, PICKME: 33 },
-    platformMarkup: { UBER: 25, PICKME: 25 },
+    platformMarkup: { UBER: 23, PICKME: 25 },
     platformRoundTo: 10,
     ownerAlertPhone: "",
     prepMinutes: 20,
@@ -237,6 +247,13 @@ export const DEFAULTS = {
   kitchen: { splitKot: true, mainName: "Counter", stations: [] } as KitchenSettings,
   // Kitchen recipe sheets: oven, times, stretch sizes and slices (Admin → Kitchen recipes)
   sop: SOP_DEFAULTS as SopSettings,
+  // On the delivery apps for now: pizzas, subs & sandwiches, fries, fresh juices and mojitos
+  menuPdf: {
+    hideSections: ["deals", "detroit", "drinks"],
+    hideItems: ["garlic-bread", "chicken-lasagna"],
+    address: "47A, Anagarika Dharmapala Mawatha, Dehiwala",
+    hours: "Every day\nBreakfast 5:30am – 10:30am\nEvening 4pm – 12 midnight",
+  } as MenuPdfSettings,
 };
 
 export type SettingKey = keyof typeof DEFAULTS;
