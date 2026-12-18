@@ -162,7 +162,7 @@ export function SopPicture({
       {src ? (
         <img src={src} alt="" className="h-full w-full object-contain" />
       ) : (
-        <div className="h-full w-full animate-pulse rounded-full bg-black/5" />
+        <div className="h-full w-full animate-pulse rounded-full bg-black/5" data-pic-pending />
       )}
       {pic.kind === "pizza" && pic.sliced && src && (
         <CutLines slices={slices || 6} rect={rect} />
@@ -639,6 +639,7 @@ export function SopSheetView({
   onOpenPart,
   showControls = true,
   compact = false,
+  printable = true,
 }: {
   sheet: SopSheet;
   catalog: Catalog;
@@ -648,6 +649,8 @@ export function SopSheetView({
   showControls?: boolean;
   /** one column, for a narrow pane such as the admin preview */
   compact?: boolean;
+  /** the print button (not in the kitchen pop-up) */
+  printable?: boolean;
 }) {
   const [focus, setFocus] = useState(false);
   const ready = sheet.stats.handsOn + (sheet.stats.cookMins ?? 0);
@@ -676,13 +679,13 @@ export function SopSheetView({
             >
               ▶ Step by step
             </button>
-            <button
+            {printable && <button
               onClick={() => window.print()}
               className="h-12 rounded-xl bg-white px-4 font-bold ring-1 ring-char-200"
               aria-label="Print this sheet"
             >
               🖨
-            </button>
+            </button>}
           </div>
         )}
       </div>

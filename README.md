@@ -239,6 +239,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
   - **Photo upload** for each item and category tile. Photos are resized and compressed automatically, and the drawing is used until a photo is added.
   - Serving hours and the veg flag.
   - **Customers can change it (live builder):** turn a juice, sub or sandwich into a customisable item.
+  - **📄 Menu PDF (Uber / PickMe)** (`/admin/menu-pdf`): the whole menu on A4 pages to send to Uber Eats or PickMe Food, or to print. A cover (logo, address, phone, hours, contents), then every item with its picture, price per size, description and what it comes with, plus every choice laid out the way the apps build a menu: choice groups marked **Required · pick 1** or **Optional · up to N**, with the extra price of each choice. Shared choices are listed once at the top of their section (crust and extra toppings by pizza size, bread and extra fillings for subs and sandwiches, sweetness, ice and extras for juices); each item adds its own (remove toppings free, deal picks with top-ups, build-your-own fillings and fruits). Pick **Uber Eats prices**, **PickMe Food prices** (menu + the app markup in Settings → Orders, rounded up: the same prices the POS uses for app tickets) or **Website prices**, then **Download PDF** → *Save as PDF*, A4. It always uses the menu as it is now, so download it again after price changes.
 - **Other pages.**
   - **Builders & recipes:** pizza builder grams and prices per size, plus the juice, mini sub and sandwich choices (fruits, sweetness, ice, extras, bread, sauces, meats, cheese, veggies): stock item and amount, extra price, most portions, default, veg, on/off
   - Purchases with weighted-average costing
@@ -429,6 +430,7 @@ src/lib/kitchen.ts, lib/kot.ts         kitchen sections: which items go where, p
 src/lib/sop.ts                         recipe sheets (SOP): steps, grams, timers, checks per item, from an order line or the book; sopData.ts loads them
 src/components/sop/*                   SopSheetView (the sheet, timers, step by step), SopBookClient (/kitchen/sop), SopPopup (kitchen screen), SopIcons (drawn step icons)
 src/components/admin/SopAdmin.tsx      Admin → Kitchen recipes (SOP): kitchen numbers + per-item sheet editor; actions in lib/actions/sop.ts
+src/lib/menuSheet.ts, components/admin/MenuSheet.tsx   the menu PDF for Uber Eats / PickMe (items, prices, choice groups; page app/admin/menu-pdf)
 src/app/staff/page.tsx, components/staff/StaffHome.tsx   the staff app home (/staff); lib/staffApp.ts = screens + device start
 src/app/staff.webmanifest, src/app/manifest.webmanifest  the staff app's and the customer app's manifests
 src/app/admin/tablets/page.tsx         Admin → Staff app & tablets (setup QR codes)

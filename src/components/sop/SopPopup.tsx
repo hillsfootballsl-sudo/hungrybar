@@ -59,7 +59,7 @@ export function SopPopup({ item, catalog, book, onClose }: { item: SopPopupItem;
           {item.note && <p className="mb-3 rounded-2xl bg-tomato px-4 py-3 text-lg font-bold text-white">⚠ Customer note: {item.note}</p>}
           {cur?.sheet.changed && <p className="mb-3 rounded-2xl bg-mustard px-4 py-3 text-lg font-bold">The customer changed this one: look for the coloured steps.</p>}
           {cur ? (
-            <SopSheetView sheet={cur.sheet} catalog={catalog} />
+            <SopSheetView sheet={cur.sheet} catalog={catalog} printable={false} />
           ) : (
             <p className="py-10 text-center text-lg text-char-500">
               No recipe sheet for this item. <a href="/kitchen/sop" className="font-bold text-tomato underline">Open the recipe book</a>

@@ -75,7 +75,7 @@ export function SopBookClient({ catalog, book }: { catalog: Catalog; book: SopBo
   const deals = tab === DEALS && !term ? index.deals : [];
 
   return (
-    <div className="min-h-[100dvh] bg-char-800 text-cream">
+    <div className="print-page min-h-[100dvh] bg-char-800 text-cream print:bg-white">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-char-800/95 px-4 py-2 backdrop-blur print:hidden">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <a href="/staff" className="flex shrink-0 items-center gap-1.5 rounded-lg py-1 pr-2 hover:bg-white/10" aria-label="Staff app home">

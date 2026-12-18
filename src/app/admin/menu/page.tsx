@@ -32,6 +32,7 @@ export default async function MenuAdmin() {
         actions={
           <>
             <FormDialog trigger="+ Category" triggerClass="btn-ghost" title="New category" action={saveCategory} initial={{ availableFrom: "11:00", availableTo: "24:00", sortOrder: 10, active: true, icon: "pizza" }} fields={catFields} />
+            <Link href="/admin/menu-pdf" className="btn-ghost">📄 Menu PDF (Uber / PickMe)</Link>
             <Link href="/admin/menu/new" className="btn-primary">+ Product</Link>
           </>
         }

@@ -81,6 +81,8 @@ body { @apply bg-white text-char-700 font-sans antialiased; }
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; left: 0; top: 0; }
+  /* a whole page that prints as it flows (recipe sheets, the menu PDF): hide its screen-only parts with print:hidden */
+  .print-page, .print-page * { visibility: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {

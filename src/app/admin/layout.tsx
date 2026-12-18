@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="staff flex min-h-screen">
       <AdminNav name={s.name} role={s.role} />
-      <main className="min-w-0 flex-1 px-4 pb-16 pt-20 lg:px-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pb-16 pt-20 lg:px-8 print:!p-0">{children}</main>
     </div>
   );
 }

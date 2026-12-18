@@ -69,14 +69,14 @@ export function AdminNav({ name, role }: { name: string; role?: string }) {
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 flex-col bg-char p-3 text-cream lg:flex">
+      <aside className="hidden w-60 shrink-0 flex-col bg-char p-3 text-cream lg:flex print:!hidden">
         <Link href="/admin" className="mb-4 flex items-center gap-2 px-2">
           <Image src="/brand/logo.png" alt="" width={44} height={44} />
           <span className="font-display uppercase leading-none">Hungry Bar<span className="block text-xs tracking-[.3em] text-cream/50">Admin</span></span>
         </Link>
         <div className="no-scrollbar flex-1 overflow-y-auto">{links}</div>
       </aside>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-char-100 bg-white px-4 lg:left-60">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-char-100 bg-white px-4 lg:left-60 print:!hidden">
         <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu">☰</button>
         <span className="font-bold lg:hidden">Hungry Bar Admin</span>
         <div className="ml-auto flex items-center gap-3">
