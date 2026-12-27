@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { SmsSetup } from "@/components/admin/SmsSetup";
 import { PageHeader } from "@/components/admin/ui";
@@ -54,6 +55,13 @@ export default async function Settings() {
           testMode,
         }}
       />
+      <section className="card mt-4 flex flex-wrap items-center gap-3 p-4 ring-1 ring-tomato/30">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Start fresh</h2>
+          <p className="text-sm text-char-500">Owner only. Clear sales, stock, shifts, staff meals, expenses or customer points to start again from zero. Menu, recipes, staff and settings stay.</p>
+        </div>
+        <Link href="/admin/start-fresh" className="btn-ghost">Start fresh…</Link>
+      </section>
     </div>
   );
 }

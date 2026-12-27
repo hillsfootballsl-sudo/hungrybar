@@ -255,6 +255,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
   - **Receipt designer**
   - **Reviews** (average stars, tags, every comment, low ratings flagged)
   - Settings (hours, ordering, points rules, **SMS login**)
+  - **Start fresh** (owner only, Settings → Start fresh, `/admin/start-fresh`): clears the day-to-day records to start again from zero. Tick what to clear (each shows how many records it holds): **sales and orders** (with reviews, sector money and alerts; order numbers restart at #1, promo uses and customers' order counts go to 0), **shifts and cash drawer**, **stock** (every item to 0, all stock history and purchases), **staff meals**, **expenses**, **customer points and stamps**, and, off unless ticked, **customer accounts**. **Download backup** first gives one JSON file with all of it. Type START FRESH to clear; it's all or nothing, and the alerts list notes who did it. Never cleared: menu and prices, recipes and recipe sheets, stock items and suppliers, staff and PINs, settings, delivery zones, tables, promo codes, banners and the monthly bill list.
 
 ### Reports (owner only)
 Admin → **📈 Reports**. Only the **owner** account sees the link and can open the page. Managers get an "Owner only" message, and the check is made on the server.
