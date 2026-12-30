@@ -44,15 +44,19 @@ export const SOP_DEFAULTS: SopSettings = {
 };
 
 /** The default stretch size, bake time and slices for a pizza size (owner's numbers win) */
-export function sizeRule(size: Pick<CatSize, "id" | "shape" | "persons">, s: SopSettings): SopSizeRule {
+export function sizeRule(size: Pick<CatSize, "id" | "shape" | "persons"> & { name?: string }, s: SopSettings): SopSizeRule {
+  // a size named in inches ("7 inch", "12\"") is stretched to that size
+  const inch = Number(/(\d+(?:\.\d+)?)\s*(?:inch|in\b|"|”)/i.exec(size.name ?? "")?.[1]) || 0;
   const d: SopSizeRule =
     size.shape === "RECT"
       ? { stretch: "Fill the pan", bakeMins: 13, slices: 4 }
-      : size.persons <= 1
-        ? { stretch: "8 inch", bakeMins: 7, slices: 4 }
-        : size.persons <= 2
-          ? { stretch: "10 inch", bakeMins: 8, slices: 6 }
-          : { stretch: "12 inch", bakeMins: 9, slices: 8 };
+      : inch
+        ? { stretch: `${inch} inch`, bakeMins: inch <= 8 ? 7 : inch <= 10 ? 8 : 9, slices: inch <= 8 ? 4 : inch <= 10 ? 6 : 8 }
+        : size.persons <= 1
+          ? { stretch: "8 inch", bakeMins: 7, slices: 4 }
+          : size.persons <= 2
+            ? { stretch: "10 inch", bakeMins: 8, slices: 6 }
+            : { stretch: "12 inch", bakeMins: 9, slices: 8 };
   const o = s.sizes?.[size.id] ?? {};
   return {
     stretch: o.stretch?.trim() || d.stretch,

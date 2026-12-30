@@ -1,6 +1,6 @@
 // The starting choices for the juice, mini sub and sandwich builders, and the three
-// "Build your own" items. Used by the seed (new databases) and copied into the migration
-// 20261213000000_item_builders (the live database). The owner edits them in Admin → Builders.
+// "Build your own" items. Used by the seed (new databases) and copied into the migrations
+// 20261213000000_item_builders and 20261230120000_menu_sheet (the live database). The owner edits them in Admin → Builders.
 import type { BuilderType } from "./types";
 
 export interface DefaultOption {
@@ -8,6 +8,7 @@ export interface DefaultOption {
   group: string;
   name: string;
   visual: string;
+  key?: string; // id part when two choices share a drawing (default: visual)
   ingredient: string | null; // stock item name
   quantity: number; // per portion (fruits: a full glass)
   price: number; // per portion (fruits: difference for a full glass over the base price)
@@ -22,9 +23,11 @@ const sub = (builder: "SUB" | "SANDWICH", g: { sauce: [number, number]; meat: [n
   { builder, group: "SAUCE", name: "Mayonnaise", visual: "mayo", ingredient: "Mayonnaise", quantity: g.sauce[0], price: 0, max: 2 },
   { builder, group: "SAUCE", name: "Tomato Sauce", visual: "tomato_sauce", ingredient: "Tomato Sauce (home-made)", quantity: g.sauce[1], price: 0, max: 2 },
   { builder, group: "MEAT", name: "Tandoori Chicken", visual: "chicken", ingredient: "Tandoori Chicken", quantity: g.meat[0][0], price: g.meat[0][1], max: 2, veg: false },
+  { builder, group: "MEAT", name: "Spicy Chicken", visual: "chicken", key: "spicy_chicken", ingredient: "Spicy Chicken", quantity: g.meat[0][0], price: g.meat[0][1], max: 2, veg: false },
   { builder, group: "MEAT", name: "Beef", visual: "beef", ingredient: "Beef", quantity: g.meat[1][0], price: g.meat[1][1], max: 2, veg: false },
-  { builder, group: "MEAT", name: "Pepperoni", visual: "pepperoni", ingredient: "Pepperoni (beef)", quantity: g.meat[2][0], price: g.meat[2][1], max: 2, veg: false },
+  { builder, group: "MEAT", name: "Beef Pepperoni", visual: "pepperoni", ingredient: "Pepperoni (beef)", quantity: g.meat[2][0], price: g.meat[2][1], max: 2, veg: false },
   { builder, group: "CHEESE", name: "Mozzarella", visual: "cheese", ingredient: "Mozzarella Cheese", quantity: g.cheese[0], price: g.cheese[1], max: 2 },
+  { builder, group: "CHEESE", name: "Cheddar Slice", visual: "cheese", key: "cheddar", ingredient: "Cheddar Cheese Slice", quantity: 1, price: g.cheese[1], max: 2 },
   { builder, group: "VEG", name: "Onion", visual: "onion", ingredient: "Onion", quantity: g.veg, price: 0, max: 2 },
   { builder, group: "VEG", name: "Green Bell Pepper", visual: "pepper_green", ingredient: "Green Bell Pepper", quantity: g.veg, price: 30, max: 2 },
   { builder, group: "VEG", name: "Red Bell Pepper", visual: "pepper_red", ingredient: "Red Bell Pepper", quantity: g.veg, price: 30, max: 2 },
@@ -50,9 +53,9 @@ export const DEFAULT_BUILD_OPTIONS: DefaultOption[] = [
   { builder: "JUICE", group: "EXTRA", name: "Mint Leaves", visual: "mint", ingredient: "Mint Leaves", quantity: 5, price: 30, max: 2 },
   { builder: "JUICE", group: "EXTRA", name: "Lime Squeeze", visual: "lime", ingredient: "Lime", quantity: 15, price: 30, max: 2 },
   { builder: "JUICE", group: "EXTRA", name: "Soda Top-up", visual: "soda", ingredient: "Soda Water", quantity: 100, price: 60, max: 1 },
-  // 8 inch mini sub: Rs 250 roll + fillings (chicken sub = Rs 500, beef sub = Rs 600, like the menu)
+  // 8 inch mini sub: Rs 310 roll + fillings (chicken sub = Rs 560, like the menu)
   ...sub("SUB", { sauce: [20, 15], meat: [[70, 250], [70, 350], [30, 250]], cheese: [30, 150], veg: 10 }),
-  // Sandwich: Rs 230 bread + fillings (chicken = Rs 480, beef = Rs 550)
+  // Sandwich: Rs 290 bread + fillings (chicken = Rs 540, like the menu)
   ...sub("SANDWICH", { sauce: [15, 10], meat: [[60, 250], [60, 320], [25, 220]], cheese: [25, 120], veg: 8 }),
 ];
 
@@ -67,6 +70,7 @@ export interface DefaultBuildItem {
   veg: boolean;
   variant: string;
   price: number;
+  royalty?: number;
   charity: number;
   recipe: [string, number][]; // the base only: the builder adds the rest
 }
@@ -79,12 +83,12 @@ export const DEFAULT_BUILD_ITEMS: DefaultBuildItem[] = [
   },
   {
     builder: "SUB", id: "byo-sub", slug: "build-your-own-mini-sub", name: "Build Your Own Mini Sub", category: "subs-sandwiches", art: "sub", veg: false,
-    description: "An 8 inch roll with your meats, cheese, veggies and sauces. Toasted or soft.", variant: "8 inch", price: 250, charity: 20,
+    description: "An 8 inch roll with your meats, cheese, veggies and sauces. Toasted or soft.", variant: "8 inch", price: 310, royalty: 20, charity: 10,
     recipe: [["Sub Roll 8 inch", 1], ["Sandwich Wrap Paper", 1]],
   },
   {
     builder: "SANDWICH", id: "byo-sandwich", slug: "build-your-own-sandwich", name: "Build Your Own Sandwich", category: "subs-sandwiches", art: "sandwich", veg: false,
-    description: "Fresh sandwich bread with your meats, cheese, veggies and sauces.", variant: "Regular", price: 230, charity: 20,
+    description: "Fresh sandwich bread with your meats, cheese, veggies and sauces.", variant: "Regular", price: 290, royalty: 20, charity: 10,
     recipe: [["Sandwich Bread Slice", 2], ["Sandwich Wrap Paper", 1]],
   },
 ];
@@ -96,4 +100,4 @@ export const PRESET_BUILDERS: { builder: BuilderType; category: string; ingredie
   { builder: "SANDWICH", category: "subs-sandwiches", ingredients: ["Sandwich Bread Slice"] },
 ];
 
-export const optionId = (o: DefaultOption) => `bo-${o.builder.toLowerCase()}-${o.group.toLowerCase()}-${o.visual}`;
+export const optionId = (o: DefaultOption) => `bo-${o.builder.toLowerCase()}-${o.group.toLowerCase()}-${o.key ?? o.visual}`;

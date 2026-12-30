@@ -54,7 +54,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Hungry Rewards page:** stamp card on top, then a points strip, how points work, perks and the rewards menu, with progress bars once signed in.
 - **Fast on phones.** Every tap shows at once (the button dims and a thin orange bar runs along the top), and pages show a loading outline instead of freezing. The app runs next to the database in Sydney, and the menu is kept in memory for 20 seconds, so menu or price changes can take up to 20 seconds to show.
 - **Pizza builder (phone-first, realistic).** Full-screen on phones, a two-column window on computers. Used for "Build your own" and for "Customise" on any of our pizzas.
-  - **Top:** back, the pizza's name, size buttons (1P · 2P · 4P, or DT for Detroit boxes) and **Start over**.
+  - **Top:** back, the pizza's name, size buttons (7" · 9" · 12", or DT for Detroit boxes) and **Start over**.
   - **Middle:** a realistic, live picture of the pizza. Sauce is ladled on in a spiral, mozzarella melts with golden spots, and each topping drops onto the pie with a shadow. One portion is drawn the way it's served: it covers about 3/4 of the pizza (meats about 72%, mozzarella about 80%, vegetables about 45%, as thin strips and rings look full sooner and shouldn't hide the meat), and meat sits mostly on top. Extra/Triple adds 75% more pieces each, a bigger size shows a bigger pie, thin crust has a thinner rim, and Detroit boxes get crispy cheese edges with two stripes of sauce on top. Pizzas with a photo have a **Live / Photo** switch.
   - **Bottom:** steps (Crust · Sauce · Cheese · Meats · Veggies · Extras · Finish) with a count of what's chosen. Each topping is a round picture with its price.
     - Tap once to add it (Regular).
@@ -65,7 +65,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - Calories and protein per person sit on top of the pizza and change as you add toppings. Tapping a topping shows how much protein a portion adds; the Meats step names the one with the most.
   - **Add to order** stays pinned at the bottom with the live price and quantity. The cart shows the same realistic picture.
   - Admin → Pizza builder: each topping has a picture type (pepperoni, chicken, beef, sausage, prawn, peppers, capsicum, onion, tomato, paneer, olive, mushroom, jalapeño, chilli, corn, pineapple, basil). Sauces and cheeses take their colour from the name: BBQ, pesto, garlic/white, peri-peri and curry sauces; cheddar, parmesan, feta/paneer cheeses.
-- **Nutrition & protein.** Every pizza, sub, sandwich, side and drink shows calories, protein, carbs, fat, fibre, sugars and sodium, worked out from the recipe grams × standard food values per ingredient (`src/lib/nutrition.ts`). Pizzas are shown per person (a 2 Person pizza ÷ 2) or whole.
+- **Nutrition & protein.** Every pizza, sub, sandwich, side and drink shows calories, protein, carbs, fat, fibre, sugars and sodium, worked out from the recipe grams × standard food values per ingredient (`src/lib/nutrition.ts`). Pizzas are shown per person (a 9 inch pizza, which serves two, ÷ 2) or whole.
   - Menu cards: kcal and protein, a **High protein** badge (20%+ of the energy from protein and 15 g+ a serving) and a **Nutrition** pop-up with "what's good in it" lines per ingredient.
   - Menu filter **High protein** (`/menu?f=protein`) and a full guide at `/nutrition`, sortable by most protein, protein per kcal or lightest.
   - **Protein boosts**: the pop-up, the builder and the cart suggest the topping that adds the most protein (with grams and price, one tap to add), or a high-protein item.
@@ -74,11 +74,11 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 
   | What | Rs per item |
   |---|---|
-  | 1 Person pizza | 50 |
-  | 2 Person pizza | 75 |
-  | 4 Person pizza | 100 |
+  | 7 inch pizza | 50 |
+  | 9 inch pizza | 70 |
+  | 12 inch pizza | 100 |
   | Fresh juices | 20 |
-  | Subs & sandwiches | 20 |
+  | Subs & sandwiches | 10 |
   | Everything else | 3.8% of the price, to the nearest Rs 5, at least Rs 5 |
   | Deals & combos | the amounts of the items inside, added up |
 
@@ -100,9 +100,10 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   | Garlic bread | 150 |
   | Mint mojito | 600 |
   | Mini sub | 700 |
-  | Detroit margherita | 850 |
-  | 1-person margherita | 1,000 |
-  | 2-person margherita | 1,650 |
+  | 7 inch margherita | 1,000 |
+  | 9 inch margherita | 1,650 |
+
+  (The Detroit margherita reward, 850 points, is switched off while Detroit squares are off the menu.)
 
 - **Works at the counter too.** The POS looks the customer up by phone, shows their points and claims rewards.
 - **Cancelling** gives back the points that were spent and takes back the points that were earned.
@@ -118,7 +119,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   |---|---|
   | 1 | Garlic Bread |
   | 2 | Classic Mint Mojito |
-  | 3 | 1-Person Margherita |
+  | 3 | 7 inch Margherita |
 
   After level 3 the card starts again at level 1 (or keeps giving level 3's item; you choose). Free items are valid for **60 days**.
 - **On the phone.** Rewards shows the card: 8 circles that stamp in with the date, the level, "3 more visits for a FREE …", the free items ready to use, and a **QR code** to show at the counter. A mini card is on the home page and Account.
@@ -194,7 +195,7 @@ When the team eats from the menu, record it so stock stays right and the cost is
 
 ### TV menu boards (3 × 32" TVs above the counter)
 Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's browser (or a TV stick), open one link and press OK / click for full screen:
-- **`/tv/1` – left TV, pizzas:** round pizzas with 1/2/4-person prices, toppings, veg marks and bestseller stickers; Detroit squares; build-your-own base prices; crust choices.
+- **`/tv/1` – left TV, pizzas:** round pizzas with 7/9/12 inch prices, toppings, veg marks and bestseller stickers; Detroit squares; build-your-own base prices; crust choices.
 - **`/tv/2` – middle TV, animated promos:** every Hungry Deal (pizza rolls in, items pop in, "Save Rs." burst), the live pizza builder (sauce, cheese, meat and veg drop onto the pizza), fresh juices, Hungry Rewards with a **QR code to order**, and any **homepage banner that has a picture** (so the owner can add their own promo artwork). A ticker with every deal runs along the bottom. `?slide=N&hold=1` keeps one slide on screen.
 - **`/tv/3` – right TV:** subs & sandwiches, sides, fresh juices, mojitos and drinks, balanced over three columns.
 - Built for **1920 × 1080** and scaled to fit any screen. Prices and items come from the menu: edits show on the TVs within about 2 minutes, and new items fit in by themselves (rows and names shrink to fit). The screens keep themselves awake where the browser allows and reload twice a day.
@@ -226,7 +227,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
   - **▶ Step by step** shows one big step at a time with Back / Next (arrow keys work), for wet hands.
   - Grams come straight from the recipes (Menu and Builders & recipes), so the sheet always matches what stock is charged for.
 - **"How to make" from an order.** On the kitchen screen, tap any item on an order: a pop-up shows that item's sheet **as the customer ordered it**: their size and crust, "Make 2 of these. The grams below are for one.", the customer's note, and every change in colour (**EXTRA**, **LESS**, **NO**, **CHANGED**, with "CUSTOMER CHANGED THIS" on the step). A deal opens with a tab for each item inside.
-- **Admin → Kitchen recipes (SOP)** (`/admin/sop`): the kitchen numbers used on every sheet: what staff call the oven, pizza / Detroit / sides oven temperatures, the edge left without sauce, sandwich press and blender seconds, per pizza size the stretch size, bake minutes and slices, and the "Before you start" lines. These start from sensible defaults (1 Person 8 inch, 7 min, 4 slices; 2 Person 10 inch, 8 min, 6; 4 Person 12 inch, 9 min, 8; Detroit 13 min at 260 °C, 4 squares; pizza oven 250 °C): check them against your oven. **Edit sheet** per item: a note on top, its own minutes and °C, new wording for any step, hide a step, add your own steps anywhere (with an optional timer), and extra checks, with a live preview. **Back to standard** removes the item's changes.
+- **Admin → Kitchen recipes (SOP)** (`/admin/sop`): the kitchen numbers used on every sheet: what staff call the oven, pizza / Detroit / sides oven temperatures, the edge left without sauce, sandwich press and blender seconds, per pizza size the stretch size, bake minutes and slices, and the "Before you start" lines. These start from sensible defaults (a size named in inches is stretched to that size: 7 inch, 7 min, 4 slices; 9 inch, 8 min, 6; 12 inch, 9 min, 8; Detroit 13 min at 260 °C, 4 squares; pizza oven 250 °C): check them against your oven. **Edit sheet** per item: a note on top, its own minutes and °C, new wording for any step, hide a step, add your own steps anywhere (with an optional timer), and extra checks, with a live preview. **Back to standard** removes the item's changes.
 - **Rider app:** maps link, call button, collect cash, mark delivered.
 
 ### Fruit check (staff phones, at the market)
@@ -289,19 +290,34 @@ Admin → **📈 Reports**. Only the **owner** account sees the link and can ope
 
 ## ⚠️ Numbers you must check (sample data)
 
-The menu and prices come from **Menu Board 3**. These are **placeholders** — edit them in admin:
+Pizza, sub and sandwich prices, pizza royalty and charity, and the sub/sandwich royalty (Rs 20) and charity (Rs 10) come from the owner's **costing sheet (Dec 2026)**, applied to the live menu by the migration `20261230120000_menu_sheet`:
+
+| Pizza | 7" | 9" | 12" | On it (all have sauce and mozzarella) |
+|---|---|---|---|---|
+| Margherita | 1,100 | 1,650 | 2,300 | |
+| Double Cheese | 1,350 | 1,950 | 2,950 | cheddar |
+| Veg Loaded | 1,250 | 1,900 | 2,800 | bell pepper, olives, capsicum, onion |
+| Spicy Chicken | 1,550 | 2,550 | 3,250 | spicy chicken + the Veg Loaded veg |
+| Tandoori Chicken | 1,650 | 2,650 | 3,350 | tandoori chicken + the veg |
+| Beef | 1,850 | 2,850 | 3,650 | beef + the veg |
+| Chicken Pepperoni | 1,650 | 2,650 | 3,350 | chicken pepperoni + the veg |
+| Beef Pepperoni | 1,850 | 2,850 | 3,650 | beef pepperoni + the veg |
+
+Mini subs: Cheese 510, Tandoori Chicken 560, Spicy Chicken 560, Beef 740. Sandwiches: Grilled Cheese 490, Tandoori Chicken 540, Spicy Chicken 540, Beef 720. The sizes are now 7, 9 and 12 inch (the old 1, 2 and 4 Person rows, renamed). Detroit squares, the Hungry Deals and Mix Meat Special are hidden, not deleted: switch them back on in Admin → Menu.
+
+The rest are **placeholders** — edit them in admin:
 
 | What | Where to fix | Placeholder |
 |---|---|---|
-| Grams per topping for 2P / 4P | Admin → Pizza builder & recipes | 1P uses your numbers (chicken/cheese 45g). 2P ≈ ×1.5, 4P ≈ ×1.9 |
-| Sauce | same | 40g scoop, Rs 60 on 1P; 60g/Rs 90 on 2P; 75g/Rs 110 on 4P |
+| Grams per topping for 9" / 12" | Admin → Pizza builder & recipes | 7" uses your numbers (chicken/cheese 45g). 9" ≈ ×1.5, 12" ≈ ×1.9 |
+| Sauce | same | 40g scoop, Rs 60 on 7"; 60g/Rs 90 on 9"; 75g/Rs 110 on 12" |
 | Dough | Sizes | 180 / 270 / 320 g (yours). Detroit 200 g (guess) |
 | Ingredient costs & opening stock | Admin → Stock | All guesses — **do a full stock count first** |
 | Fresh juice & mojito names/prices | Admin → Menu | Guesses (e.g. Watermelon 450, Mojito 590) |
 | Mini sub & sandwich recipes | Admin → Menu → each item | 70g meat, 15g sauce, 20g mayo per 8" sub; sub roll Rs 70 |
 | Combo deals & top-ups | Admin → Menu → Hungry Deals | Suggested: Solo Hungry 1,490 · Couple's 2,750 · Family Feast 4,790 · Sub Squad 1,690 · Detroit Duo 2,590 |
 | Rewards menu & bonuses | Admin → Customers & rewards / Settings | 150–1,650 pts; welcome 100; birthday 200 |
-| Veg topping extra prices | Pizza builder | Rs 80 (peppers/capsicum), Rs 60 (onion) on 1P |
+| Extra topping prices | Pizza builder | Rs 80 (peppers, capsicum, olives), Rs 60 (onion) on 7". New add-ons copy the closest one: Cheddar = Mozzarella, Spicy Chicken = Tandoori Chicken, Chicken Pepperoni = Beef Pepperoni |
 | Custom-pizza base price | Sizes | Set so base + 1 sauce + 1 cheese = your Margherita price |
 | Detroit royalty | Sizes | Rs 100 (charity Rs 35 by the 3.8% rule) |
 | Food photos | Admin → Menu → each item → Upload photo | The site shows drawn art until you add photos |

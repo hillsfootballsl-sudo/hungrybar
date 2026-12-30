@@ -87,10 +87,11 @@ export function Header() {
 function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useStore();
   const install = useInstall();
+  const deals = s.catalog.categories.some((c) => c.slug === "deals");
   const items: [string, string, string][] = [
     ["/", "Home", "home"],
     ["/menu", "Menu", "menu"],
-    ["/menu?c=deals", "Hungry Deals", "tag"],
+    ...(deals ? [["/menu?c=deals", "Hungry Deals", "tag"] as [string, string, string]] : []),
     ["/rewards", "Hungry Rewards", "star"],
     ["/account?tab=orders", "Track my order", "bike"],
     ["/account", "My account", "user"],
@@ -154,10 +155,12 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 export function MobileNav() {
   const s = useStore();
   const path = usePathname();
+  // while Hungry Deals is switched off, the tab tracks orders instead
+  const deals = s.catalog.categories.some((c) => c.slug === "deals");
   const tabs: [string, string, string][] = [
     ["/", "Home", "home"],
     ["/menu", "Menu", "menu"],
-    ["/menu?c=deals", "Deals", "tag"],
+    deals ? ["/menu?c=deals", "Deals", "tag"] : ["/account?tab=orders", "Orders", "bike"],
     ["/rewards", "Rewards", "star"],
   ];
   return (

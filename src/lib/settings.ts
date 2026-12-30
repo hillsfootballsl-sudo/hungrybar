@@ -304,14 +304,14 @@ export async function getKitchenSettings(): Promise<KitchenSettings> {
   return { ...DEFAULTS.kitchen, stations };
 }
 
-/** Stamp card rules. Until the owner saves their own, the levels are: garlic bread → mojito → 1-person pizza. */
+/** Stamp card rules. Until the owner saves their own, the levels are: garlic bread → mojito → 7 inch pizza. */
 export async function getStampSettings(): Promise<StampSettings> {
   const row = await db.setting.findUnique({ where: { key: "stamps" } });
   if (row) return { ...DEFAULTS.stamps, ...(row.value as object) } as StampSettings;
   const picks: [string, string][] = [
     ["garlic-bread", "Free Garlic Bread"],
     ["classic-mint-mojito", "Free Classic Mint Mojito"],
-    ["margherita", "Free 1-Person Margherita"],
+    ["margherita", "Free 7 inch Margherita"],
   ];
   const products = await db.product.findMany({ where: { slug: { in: picks.map((p) => p[0]) }, active: true }, select: { id: true, slug: true, variants: { where: { active: true }, orderBy: { price: "asc" }, take: 1, select: { id: true } } } });
   const levels = picks.flatMap(([slug, label]) => {

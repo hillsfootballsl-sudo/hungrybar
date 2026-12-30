@@ -47,12 +47,17 @@ async function main() {
     { name: "Pizza Dough", category: "DOUGH", stock: 25000, low: 5000, cost: 0.35 },
     { name: "Tomato Sauce (home-made)", category: "SAUCE", stock: 8000, low: 1500, cost: 0.8 },
     { name: "Mozzarella Cheese", category: "CHEESE", stock: 12000, low: 2500, cost: 3.2, sup: supDairy.id },
+    { name: "Cheddar Cheese", category: "CHEESE", stock: 6000, low: 2000, cost: 3.2, sup: supDairy.id },
+    { name: "Cheddar Cheese Slice", unit: "pcs", category: "CHEESE", stock: 60, low: 20, cost: 70, sup: supDairy.id },
     { name: "Tandoori Chicken", category: "MEAT", stock: 8000, low: 1500, cost: 2.4, sup: supMeat.id },
     { name: "Beef", category: "MEAT", stock: 7000, low: 1500, cost: 2.8, sup: supMeat.id },
+    { name: "Spicy Chicken", category: "MEAT", stock: 6000, low: 1500, cost: 2.4, sup: supMeat.id },
     { name: "Pepperoni (beef)", category: "MEAT", stock: 5000, low: 1000, cost: 4.5, sup: supMeat.id },
+    { name: "Pepperoni (chicken)", category: "MEAT", stock: 4000, low: 1000, cost: 4.5, sup: supMeat.id },
     { name: "Green Bell Pepper", category: "VEG", stock: 3000, low: 500, cost: 1.2, sup: supVeg.id },
     { name: "Red Bell Pepper", category: "VEG", stock: 3000, low: 500, cost: 1.6, sup: supVeg.id },
     { name: "Capsicum", category: "VEG", stock: 3000, low: 500, cost: 0.9, sup: supVeg.id },
+    { name: "Olives", category: "VEG", stock: 2000, low: 500, cost: 1.2, sup: supVeg.id },
     { name: "Onion", category: "VEG", stock: 5000, low: 800, cost: 0.35, sup: supVeg.id },
     { name: "Lasagna Portion (chicken)", unit: "pcs", category: "OTHER", stock: 20, low: 5, cost: 480 },
     { name: "Garlic Bread", unit: "pcs", category: "BAKERY", stock: 60, low: 15, cost: 32 },
@@ -72,9 +77,9 @@ async function main() {
     { name: "Soda Water", unit: "ml", category: "BEVERAGE", stock: 12000, low: 2400, cost: 0.12 },
     { name: "Blue Curacao Syrup (non-alc)", unit: "ml", category: "BEVERAGE", stock: 1500, low: 300, cost: 1.2 },
     { name: "Water Bottle 500ml", unit: "pcs", category: "BEVERAGE", stock: 48, low: 12, cost: 60 },
-    { name: "Pizza Box 1 Person", unit: "pcs", category: "PACKAGING", stock: 200, low: 40, cost: 60, pack: true, sup: supPack.id },
-    { name: "Pizza Box 2 Person", unit: "pcs", category: "PACKAGING", stock: 150, low: 30, cost: 140, pack: true, sup: supPack.id },
-    { name: "Pizza Box 4 Person", unit: "pcs", category: "PACKAGING", stock: 100, low: 20, cost: 140, pack: true, sup: supPack.id },
+    { name: "Pizza Box 7 inch", unit: "pcs", category: "PACKAGING", stock: 200, low: 40, cost: 60, pack: true, sup: supPack.id },
+    { name: "Pizza Box 9 inch", unit: "pcs", category: "PACKAGING", stock: 150, low: 30, cost: 140, pack: true, sup: supPack.id },
+    { name: "Pizza Box 12 inch", unit: "pcs", category: "PACKAGING", stock: 100, low: 20, cost: 140, pack: true, sup: supPack.id },
     { name: "Detroit Box", unit: "pcs", category: "PACKAGING", stock: 100, low: 20, cost: 80, pack: true, sup: supPack.id },
     { name: "Carry Bag", unit: "pcs", category: "PACKAGING", stock: 500, low: 100, cost: 2.5, pack: true, sup: supPack.id },
     { name: "Juice Cup + Lid + Straw", unit: "pcs", category: "PACKAGING", stock: 300, low: 60, cost: 25, pack: true, sup: supPack.id },
@@ -91,25 +96,29 @@ async function main() {
   }
 
   // ───────── Pizza sizes & crusts ─────────
-  const s1 = await db.pizzaSize.create({ data: { name: "1 Person", short: "1P", persons: 1, doughGrams: 180, basePrice: 680, royalty: 100, charity: 50, boxId: ing["Pizza Box 1 Person"], sortOrder: 1 } });
-  const s2 = await db.pizzaSize.create({ data: { name: "2 Person", short: "2P", persons: 2, doughGrams: 270, basePrice: 1210, royalty: 150, charity: 75, boxId: ing["Pizza Box 2 Person"], sortOrder: 2 } });
-  const s4 = await db.pizzaSize.create({ data: { name: "4 Person", short: "4P", persons: 4, doughGrams: 320, basePrice: 1480, royalty: 200, charity: 100, boxId: ing["Pizza Box 4 Person"], sortOrder: 3 } });
-  const sD = await db.pizzaSize.create({ data: { name: "Detroit Box", short: "DT", persons: 1, shape: "RECT", doughGrams: 200, basePrice: 540, royalty: 100, charity: 35, boxId: ing["Detroit Box"], sortOrder: 4, inBuilder: true } });
+  const s1 = await db.pizzaSize.create({ data: { name: "7 inch", short: '7"', persons: 1, doughGrams: 180, basePrice: 790, royalty: 100, charity: 50, boxId: ing["Pizza Box 7 inch"], sortOrder: 1 } });
+  const s2 = await db.pizzaSize.create({ data: { name: "9 inch", short: '9"', persons: 2, doughGrams: 270, basePrice: 1210, royalty: 150, charity: 70, boxId: ing["Pizza Box 9 inch"], sortOrder: 2 } });
+  const s4 = await db.pizzaSize.create({ data: { name: "12 inch", short: '12"', persons: 4, doughGrams: 320, basePrice: 1790, royalty: 200, charity: 100, boxId: ing["Pizza Box 12 inch"], sortOrder: 3 } });
+  const sD = await db.pizzaSize.create({ data: { name: "Detroit Box", short: "DT", persons: 1, shape: "RECT", doughGrams: 200, basePrice: 540, royalty: 100, charity: 35, boxId: ing["Detroit Box"], sortOrder: 4, inBuilder: false, active: false } }); // Detroit squares are off the menu for now
 
   await db.crust.create({ data: { name: "Thick · Hand-tossed", description: "Soft, airy and golden — our classic", doughFactor: 1, doughId: ing["Pizza Dough"], sortOrder: 1 } });
   await db.crust.create({ data: { name: "Thin & Crispy", description: "Light, crunchy, edge-to-edge toppings", doughFactor: 1, doughId: ing["Pizza Dough"], sortOrder: 2 } });
 
-  // ───────── Toppings: grams + price per portion for 1P / 2P / 4P / Detroit ─────────
+  // ───────── Toppings: grams + price per portion for 7 / 9 / 12 inch / Detroit ─────────
   type T = { name: string; group: ToppingGroup; visual: string; ing: string; g: [number, number, number, number]; p: [number, number, number, number]; max?: number; unit?: string; veg?: boolean };
   const tops: T[] = [
     { name: "Tomato Sauce", group: "SAUCE", visual: "sauce", ing: "Tomato Sauce (home-made)", g: [40, 60, 75, 40], p: [60, 90, 110, 60], max: 3, unit: "scoop", veg: true },
     { name: "Mozzarella", group: "CHEESE", visual: "cheese", ing: "Mozzarella Cheese", g: [45, 70, 85, 50], p: [250, 350, 400, 250], max: 3, veg: true },
+    { name: "Cheddar", group: "CHEESE", visual: "cheese", ing: "Cheddar Cheese", g: [45, 70, 85, 50], p: [250, 350, 400, 250], max: 3, veg: true },
     { name: "Tandoori Chicken", group: "MEAT", visual: "chicken", ing: "Tandoori Chicken", g: [45, 70, 85, 45], p: [200, 300, 350, 200] },
+    { name: "Spicy Chicken", group: "MEAT", visual: "chicken", ing: "Spicy Chicken", g: [45, 70, 85, 45], p: [200, 300, 350, 200] },
     { name: "Beef", group: "MEAT", visual: "beef", ing: "Beef", g: [45, 70, 85, 45], p: [250, 350, 400, 250] },
-    { name: "Pepperoni", group: "MEAT", visual: "pepperoni", ing: "Pepperoni (beef)", g: [30, 45, 55, 30], p: [200, 300, 350, 200] },
+    { name: "Chicken Pepperoni", group: "MEAT", visual: "pepperoni", ing: "Pepperoni (chicken)", g: [30, 45, 55, 30], p: [200, 300, 350, 200] },
+    { name: "Beef Pepperoni", group: "MEAT", visual: "pepperoni", ing: "Pepperoni (beef)", g: [30, 45, 55, 30], p: [200, 300, 350, 200] },
     { name: "Green Bell Pepper", group: "VEG", visual: "pepper_green", ing: "Green Bell Pepper", g: [15, 22, 28, 15], p: [80, 120, 150, 80], veg: true },
     { name: "Red Bell Pepper", group: "VEG", visual: "pepper_red", ing: "Red Bell Pepper", g: [15, 22, 28, 15], p: [80, 120, 150, 80], veg: true },
     { name: "Capsicum", group: "VEG", visual: "capsicum", ing: "Capsicum", g: [15, 22, 28, 15], p: [80, 120, 150, 80], veg: true },
+    { name: "Olives", group: "VEG", visual: "olive", ing: "Olives", g: [15, 22, 28, 15], p: [80, 120, 150, 80], veg: true },
     { name: "Onion Wedges", group: "VEG", visual: "onion", ing: "Onion", g: [20, 30, 36, 20], p: [60, 90, 110, 60], veg: true },
   ];
   const top: Record<string, string> = {};
@@ -121,15 +130,16 @@ async function main() {
         sizes: { create: [s1, s2, s4, sD].map((s, i) => ({ sizeId: s.id, grams: t.g[i], price: t.p[i] })) },
       },
     });
-    top[t.visual] = row.id;
+    top[t.name] = row.id;
   }
 
   // ───────── Categories ─────────
-  const cat = async (name: string, slug: string, tagline: string, icon: string, sortOrder: number) =>
-    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "16:00", availableTo: "24:00", sortOrder } });
-  const cDeals = await cat("Hungry Deals", "deals", "Combos that save you more", "deal", 1);
+  const cat = async (name: string, slug: string, tagline: string, icon: string, sortOrder: number, active = true) =>
+    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "16:00", availableTo: "24:00", sortOrder, active } });
+  // Hungry Deals and Detroit Squares are kept but hidden (Admin → Menu turns them back on)
+  const cDeals = await cat("Hungry Deals", "deals", "Combos that save you more", "deal", 1, false);
   const cPizza = await cat("Pizzas", "pizzas", "Freshly baked · Served hot · Hand-tossed", "pizza", 2);
-  const cDetroit = await cat("Detroit Squares", "detroit", "If my pizza is not box, I don't want it!", "detroit", 3);
+  const cDetroit = await cat("Detroit Squares", "detroit", "If my pizza is not box, I don't want it!", "detroit", 3, false);
   const cSubs = await cat("Subs & Sandwiches", "subs-sandwiches", "From The Toast Theory", "sub", 4);
   const cSnack = await cat("Sides", "sides", "Lasagna, garlic bread & more", "garlicbread", 5);
   const cJuice = await cat("Fresh Juices", "fresh-juices", "Squeezed to order", "juice", 6);
@@ -137,11 +147,11 @@ async function main() {
   const cDrinks = await cat("Drinks", "drinks", "", "water", 8);
   const cFav = cSnack;
 
-  // ───────── Pizzas (Menu Board 3) ─────────
-  const pizza = async (name: string, desc: string, prices: [number, number, number], preset: Record<string, number>, tags: string[], featured = false, sortOrder = 0) => {
+  // ───────── Pizzas (the owner's costing sheet, Dec 2026) ─────────
+  const pizza = async (name: string, desc: string, prices: [number, number, number], preset: Record<string, number>, tags: string[], featured = false, sortOrder = 0, active = true) => {
     const p = await db.product.create({
       data: {
-        name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cPizza.id, kind: "PIZZA", tags, featured, sortOrder, isVeg: tags.includes("veg"),
+        name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cPizza.id, kind: "PIZZA", tags, featured, sortOrder, active, isVeg: tags.includes("veg"),
         variants: { create: [s1, s2, s4].map((s, i) => ({ name: s.name, sizeId: s.id, price: prices[i], sortOrder: i })) },
         toppings: { create: Object.entries(preset).map(([v, n]) => ({ toppingId: top[v], portions: n })) },
       },
@@ -149,24 +159,31 @@ async function main() {
     return p;
   };
   const base = "Made with fresh dough, home-made tomato sauce, mozzarella cheese";
-  const pMarg = await pizza("Margherita", base, [990, 1650, 1990], { sauce: 1, cheese: 1 }, ["veg"], false, 1);
-  const pTand = await pizza("Tandoori Chicken", `${base}, tandoori chicken, bell pepper, onion, capsicum`, [1350, 1990, 2450], { sauce: 1, cheese: 1, chicken: 1, pepper_green: 1, onion: 1, capsicum: 1 }, ["bestseller", "spicy"], true, 2);
-  const pBeef = await pizza("Beef Supreme", `${base}, beef, bell pepper, onion, capsicum`, [1550, 2250, 2690], { sauce: 1, cheese: 1, beef: 1, pepper_green: 1, onion: 1, capsicum: 1 }, [], true, 3);
-  const pPep = await pizza("Pepperoni", `${base}, pepperoni slices`, [1390, 1950, 2490], { sauce: 1, cheese: 1, pepperoni: 1 }, [], true, 4);
-  const pMix = await pizza("Mix Meat Special", `${base}, tandoori chicken, beef, pepperoni slices`, [1750, 2490, 2990], { sauce: 1, cheese: 1, chicken: 1, beef: 1, pepperoni: 1 }, ["loaded"], true, 5);
+  const plain = { "Tomato Sauce": 1, Mozzarella: 1 };
+  const loaded = { ...plain, "Green Bell Pepper": 1, Olives: 1, Capsicum: 1, "Onion Wedges": 1 };
+  const veg = "bell pepper, olives, capsicum, onion";
+  const pMarg = await pizza("Margherita", base, [1100, 1650, 2300], plain, ["veg"], false, 1);
+  await pizza("Double Cheese", "Made with fresh dough, home-made tomato sauce, mozzarella and cheddar cheese", [1350, 1950, 2950], { ...plain, Cheddar: 1 }, ["veg"], false, 2);
+  await pizza("Veg Loaded", `${base}, ${veg}`, [1250, 1900, 2800], loaded, ["veg"], false, 3);
+  await pizza("Spicy Chicken", `${base}, spicy chicken, ${veg}`, [1550, 2550, 3250], { ...loaded, "Spicy Chicken": 1 }, ["spicy"], false, 4);
+  const pTand = await pizza("Tandoori Chicken", `${base}, tandoori chicken, ${veg}`, [1650, 2650, 3350], { ...loaded, "Tandoori Chicken": 1 }, ["bestseller", "spicy"], true, 5);
+  const pBeef = await pizza("Beef", `${base}, beef, ${veg}`, [1850, 2850, 3650], { ...loaded, Beef: 1 }, [], true, 6);
+  await pizza("Chicken Pepperoni", `${base}, chicken pepperoni, ${veg}`, [1650, 2650, 3350], { ...loaded, "Chicken Pepperoni": 1 }, [], true, 7);
+  const pPep = await pizza("Beef Pepperoni", `${base}, beef pepperoni, ${veg}`, [1850, 2850, 3650], { ...loaded, "Beef Pepperoni": 1 }, [], true, 8);
+  const pMix = await pizza("Mix Meat Special", `${base}, tandoori chicken, beef, beef pepperoni`, [1750, 2490, 2990], { ...plain, "Tandoori Chicken": 1, Beef: 1, "Beef Pepperoni": 1 }, ["loaded"], false, 9, false);
 
   const detroit = async (name: string, desc: string, price: number, preset: Record<string, number>, sortOrder: number) =>
     db.product.create({
       data: {
-        name, slug: "detroit-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cDetroit.id, kind: "PIZZA", tags: sortOrder === 1 ? ["new", "veg"] : ["new"], sortOrder, isVeg: sortOrder === 1,
+        name, slug: "detroit-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cDetroit.id, kind: "PIZZA", tags: sortOrder === 1 ? ["new", "veg"] : ["new"], sortOrder, active: false, isVeg: sortOrder === 1,
         variants: { create: [{ name: "Detroit Box", sizeId: sD.id, price }] },
         toppings: { create: Object.entries(preset).map(([v, n]) => ({ toppingId: top[v], portions: n })) },
       },
     });
-  const dMarg = await detroit("Box Margherita", "Square, deep-pan, crispy caramelised cheese edges", 850, { sauce: 1, cheese: 2 }, 1);
-  const dTand = await detroit("Tandoori Loaded", "Detroit pan loaded with tandoori chicken & cheese", 990, { sauce: 1, cheese: 2, chicken: 1, onion: 1 }, 2);
-  const dBeef = await detroit("Beef Supreme", "Detroit pan with beef, peppers & onion", 1100, { sauce: 1, cheese: 2, beef: 1, pepper_green: 1, onion: 1 }, 3);
-  const dPep = await detroit("Loaded Pepperoni", "Detroit pan with cups of pepperoni", 950, { sauce: 1, cheese: 2, pepperoni: 2 }, 4);
+  const dMarg = await detroit("Box Margherita", "Square, deep-pan, crispy caramelised cheese edges", 850, { "Tomato Sauce": 1, Mozzarella: 2 }, 1);
+  const dTand = await detroit("Tandoori Loaded", "Detroit pan loaded with tandoori chicken & cheese", 990, { "Tomato Sauce": 1, Mozzarella: 2, "Tandoori Chicken": 1, "Onion Wedges": 1 }, 2);
+  const dBeef = await detroit("Beef Supreme", "Detroit pan with beef, peppers & onion", 1100, { "Tomato Sauce": 1, Mozzarella: 2, Beef: 1, "Green Bell Pepper": 1, "Onion Wedges": 1 }, 3);
+  const dPep = await detroit("Loaded Pepperoni", "Detroit pan with cups of pepperoni", 950, { "Tomato Sauce": 1, Mozzarella: 2, "Beef Pepperoni": 2 }, 4);
 
   // ───────── Items ─────────
   // Charity: juices and subs & sandwiches Rs 20 each, everything else 3.8% of price (nearest Rs 5, at least Rs 5)
@@ -174,13 +191,13 @@ async function main() {
     categoryId === cJuice.id || categoryId === cSubs.id ? 20 : Math.max(5, Math.round((price * 0.038) / 5) * 5);
   const item = async (
     categoryId: string, name: string, desc: string, art: string,
-    variants: { name: string; price: number; recipe: [string, number][] }[], sortOrder: number, tags: string[] = [], featured = false,
+    variants: { name: string; price: number; recipe: [string, number][]; royalty?: number; charity?: number }[], sortOrder: number, tags: string[] = [], featured = false,
   ) =>
     db.product.create({
       data: {
         name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId, kind: "ITEM", art, tags, featured, sortOrder, isVeg: tags.includes("veg"),
         variants: {
-          create: variants.map((v, i) => ({ name: v.name, price: v.price, charity: giveFor(categoryId, v.price), sortOrder: i, recipe: { create: v.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } })),
+          create: variants.map((v, i) => ({ name: v.name, price: v.price, royalty: v.royalty ?? 0, charity: v.charity ?? giveFor(categoryId, v.price), sortOrder: i, recipe: { create: v.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } })),
         },
       },
     });
@@ -189,16 +206,19 @@ async function main() {
     [{ name: "Personal", price: 1150, recipe: [["Lasagna Portion (chicken)", 1], ["Lasagna Tray", 1]] }], 2, ["favourite"], true);
   const iGarlic = await item(cSnack.id, "Garlic Bread", "Warm, buttery, garlicky. 1 piece.", "garlicbread", [{ name: "1 pc", price: 100, recipe: [["Garlic Bread", 1]] }], 1, ["veg"]);
 
+  // Rs 20 royalty and Rs 10 charity each (the owner's costing sheet)
   const sub = async (name: string, desc: string, art: string, price: number, recipe: [string, number][], sortOrder: number, tags: string[] = []) =>
-    item(cSubs.id, name, desc, art, [{ name: art === "sub" ? "8 inch" : "Regular", price, recipe }], sortOrder, tags);
-  const sTand = await sub("Tandoori Chicken Mini Sub", "8 inch sub with tandoori chicken, tomato sauce and mayonnaise", "sub", 500,
-    [["Sub Roll 8 inch", 1], ["Tandoori Chicken", 70], ["Tomato Sauce (home-made)", 15], ["Mayonnaise", 20], ["Onion", 10], ["Sandwich Wrap Paper", 1]], 1, ["bestseller"]);
-  const sBeef = await sub("Beef Mini Sub", "8 inch sub with beef, tomato sauce and mayonnaise", "sub", 600,
-    [["Sub Roll 8 inch", 1], ["Beef", 70], ["Tomato Sauce (home-made)", 15], ["Mayonnaise", 20], ["Onion", 10], ["Sandwich Wrap Paper", 1]], 2);
-  await sub("Tandoori Chicken Sandwich", "Fresh sandwich bread with tandoori chicken, tomato sauce and mayonnaise", "sandwich", 480,
-    [["Sandwich Bread Slice", 2], ["Tandoori Chicken", 60], ["Tomato Sauce (home-made)", 10], ["Mayonnaise", 15], ["Sandwich Wrap Paper", 1]], 3);
-  await sub("Beef Sandwich", "Fresh sandwich bread with beef, tomato sauce and mayonnaise", "sandwich", 550,
-    [["Sandwich Bread Slice", 2], ["Beef", 60], ["Tomato Sauce (home-made)", 10], ["Mayonnaise", 15], ["Sandwich Wrap Paper", 1]], 4);
+    item(cSubs.id, name, desc, art, [{ name: art === "sub" ? "8 inch" : "Regular", price, recipe, royalty: 20, charity: 10 }], sortOrder, tags);
+  const subOf = (filling: [string, number]): [string, number][] => [["Sub Roll 8 inch", 1], filling, ["Tomato Sauce (home-made)", 15], ["Mayonnaise", 20], ["Onion", 10], ["Sandwich Wrap Paper", 1]];
+  const sandwichOf = (filling: [string, number]): [string, number][] => [["Sandwich Bread Slice", 2], filling, ["Tomato Sauce (home-made)", 10], ["Mayonnaise", 15], ["Sandwich Wrap Paper", 1]];
+  await sub("Cheese Mini Sub", "8 inch sub with cheddar cheese, tomato sauce and mayonnaise", "sub", 510, subOf(["Cheddar Cheese Slice", 1]), 1, ["veg"]);
+  const sTand = await sub("Tandoori Chicken Mini Sub", "8 inch sub with tandoori chicken, tomato sauce and mayonnaise", "sub", 560, subOf(["Tandoori Chicken", 70]), 2, ["bestseller"]);
+  await sub("Spicy Chicken Mini Sub", "8 inch sub with spicy chicken, tomato sauce and mayonnaise", "sub", 560, subOf(["Spicy Chicken", 70]), 3, ["spicy"]);
+  const sBeef = await sub("Beef Mini Sub", "8 inch sub with beef, tomato sauce and mayonnaise", "sub", 740, subOf(["Beef", 70]), 4);
+  await sub("Grilled Cheese Sandwich", "Toasted sandwich bread with melted cheddar cheese, tomato sauce and mayonnaise", "sandwich", 490, sandwichOf(["Cheddar Cheese Slice", 1]), 5, ["veg"]);
+  await sub("Tandoori Chicken Sandwich", "Fresh sandwich bread with tandoori chicken, tomato sauce and mayonnaise", "sandwich", 540, sandwichOf(["Tandoori Chicken", 60]), 6);
+  await sub("Spicy Chicken Sandwich", "Fresh sandwich bread with spicy chicken, tomato sauce and mayonnaise", "sandwich", 540, sandwichOf(["Spicy Chicken", 60]), 7, ["spicy"]);
+  await sub("Beef Sandwich", "Fresh sandwich bread with beef, tomato sauce and mayonnaise", "sandwich", 720, sandwichOf(["Beef", 60]), 8);
 
   const juice = async (name: string, color: string, price: number, fruit: string, grams: number, sortOrder: number) =>
     item(cJuice.id, `${name} Juice`, "Fresh fruit, blended to order", `juice:${color}`, [{ name: "Glass", price, recipe: [[fruit, grams], ["Sugar Syrup", 20], ["Juice Cup + Lid + Straw", 1]] }], sortOrder, ["veg"]);
@@ -233,7 +253,7 @@ async function main() {
     await db.product.create({
       data: {
         id: b.id, name: b.name, slug: b.slug, description: b.description, categoryId: catBySlug[b.category], kind: "ITEM", art: b.art, isVeg: b.veg, tags: ["new"], sortOrder: 0, builder: b.builder,
-        variants: { create: [{ id: `${b.id}-v`, name: b.variant, price: b.price, charity: b.charity, recipe: { create: b.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
+        variants: { create: [{ id: `${b.id}-v`, name: b.variant, price: b.price, royalty: b.royalty ?? 0, charity: b.charity, recipe: { create: b.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
       },
     });
   }
@@ -255,23 +275,23 @@ async function main() {
   const combo = async (name: string, desc: string, price: number, slots: { label: string; quantity: number; options: Opt[] }[], sortOrder: number, tags: string[] = []) =>
     db.product.create({
       data: {
-        name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cDeals.id, kind: "COMBO", art: "deal", tags, featured: sortOrder <= 3, sortOrder,
+        name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), description: desc, categoryId: cDeals.id, kind: "COMBO", art: "deal", tags, featured: sortOrder <= 3, sortOrder, active: false,
         variants: { create: [{ name: "Deal", price }] },
         comboSlots: { create: slots.map((sl, i) => ({ label: sl.label, quantity: sl.quantity, sortOrder: i, options: sl.options })) },
       },
     });
-  await combo("Solo Hungry", "Any 1-person pizza + garlic bread + a mojito", 1490, [
-    { label: "Your 1-person pizza", quantity: 1, options: pizzaOpts(s1.id, [[pMarg, 0], [pTand, 360], [pPep, 400], [pBeef, 560], [pMix, 760]]) },
+  await combo("Solo Hungry", "Any 7 inch pizza + garlic bread + a mojito", 1490, [
+    { label: "Your 7 inch pizza", quantity: 1, options: pizzaOpts(s1.id, [[pMarg, 0], [pTand, 360], [pPep, 400], [pBeef, 560], [pMix, 760]]) },
     { label: "Garlic bread", quantity: 1, options: itemOpts([[iGarlic, 0]]) },
     { label: "Your mojito", quantity: 1, options: mojitoOpts },
   ], 1, ["save"]);
-  await combo("Couple's Combo", "Any 2-person pizza + 2 garlic bread + 2 mojitos", 2750, [
-    { label: "Your 2-person pizza", quantity: 1, options: pizzaOpts(s2.id, [[pMarg, 0], [pPep, 300], [pTand, 340], [pBeef, 600], [pMix, 840]]) },
+  await combo("Couple's Combo", "Any 9 inch pizza + 2 garlic bread + 2 mojitos", 2750, [
+    { label: "Your 9 inch pizza", quantity: 1, options: pizzaOpts(s2.id, [[pMarg, 0], [pPep, 300], [pTand, 340], [pBeef, 600], [pMix, 840]]) },
     { label: "Garlic bread", quantity: 2, options: itemOpts([[iGarlic, 0]]) },
     { label: "Your mojitos", quantity: 2, options: mojitoOpts },
   ], 2, ["bestseller"]);
-  await combo("Family Feast", "Any 4-person pizza + chicken lasagna + 4 garlic bread + 4 fresh juices", 4790, [
-    { label: "Your 4-person pizza", quantity: 1, options: pizzaOpts(s4.id, [[pMarg, 0], [pTand, 460], [pPep, 500], [pBeef, 700], [pMix, 1000]]) },
+  await combo("Family Feast", "Any 12 inch pizza + chicken lasagna + 4 garlic bread + 4 fresh juices", 4790, [
+    { label: "Your 12 inch pizza", quantity: 1, options: pizzaOpts(s4.id, [[pMarg, 0], [pTand, 460], [pPep, 500], [pBeef, 700], [pMix, 1000]]) },
     { label: "Chicken lasagna", quantity: 1, options: itemOpts([[iLasagna, 0]]) },
     { label: "Garlic bread", quantity: 4, options: itemOpts([[iGarlic, 0]]) },
     { label: "Your fresh juices", quantity: 4, options: juiceOpts },
@@ -287,21 +307,21 @@ async function main() {
 
   // ───────── Rewards menu (points) ─────────
   const vOf = async (productId: string, sizeId?: string) => (await db.productVariant.findFirst({ where: { productId, ...(sizeId ? { sizeId } : {}) } }))?.id ?? null;
-  const rewards: [string, string, number, string, string | undefined][] = [
+  const rewards: [string, string, number, string, string | undefined, boolean?][] = [
     ["Free garlic bread", "Warm, buttery, garlicky", 150, iGarlic.id, undefined],
     ["Free classic mint mojito", "Icy, minty, virgin", 600, mMint.id, undefined],
     ["Free tandoori chicken mini sub", "8 inch, loaded", 700, sTand.id, undefined],
-    ["Free Detroit box margherita", "Square, crispy cheese edges", 850, dMarg.id, sD.id],
-    ["Free 1-person margherita", "Our classic", 1000, pMarg.id, s1.id],
-    ["Free 2-person margherita", "Share it (or don't)", 1650, pMarg.id, s2.id],
+    ["Free Detroit box margherita", "Square, crispy cheese edges", 850, dMarg.id, sD.id, false],
+    ["Free 7 inch margherita", "Our classic", 1000, pMarg.id, s1.id],
+    ["Free 9 inch margherita", "Share it (or don't)", 1650, pMarg.id, s2.id],
   ];
-  for (const [i, [name, description, points, productId, sizeId]] of rewards.entries())
-    await db.rewardItem.create({ data: { name, description, points, productId, variantId: await vOf(productId, sizeId), sortOrder: i } });
+  for (const [i, [name, description, points, productId, sizeId, active = true]] of rewards.entries())
+    await db.rewardItem.create({ data: { name, description, points, productId, variantId: await vOf(productId, sizeId), sortOrder: i, active } });
 
   // ───────── Homepage banners ─────────
   await db.banner.create({ data: { title: "Fresh. Hot. Hand-tossed.", subtitle: "100% halal pizzas, made to order in Dehiwala", link: "/menu?c=pizzas", cta: "Order pizza", theme: "dark", sortOrder: 1 } });
   await db.banner.create({ data: { title: "Build it your way", subtitle: "Pick every scoop and topping, and watch your pizza come alive", link: "/menu?build=1", cta: "Start building", theme: "red", sortOrder: 2 } });
-  await db.banner.create({ data: { title: "Couple's Combo Rs. 2,750", subtitle: "2-person pizza + 2 garlic bread + 2 mojitos", link: "/menu?c=deals", cta: "Grab the deal", theme: "cream", sortOrder: 3 } });
+  await db.banner.create({ data: { title: "Couple's Combo Rs. 2,750", subtitle: "2-person pizza + 2 garlic bread + 2 mojitos", link: "/menu?c=deals", cta: "Grab the deal", theme: "cream", sortOrder: 3, active: false } });
 
   // ───────── Delivery zones (free around Dehiwala) ─────────
   const zones: [string, number, number][] = [

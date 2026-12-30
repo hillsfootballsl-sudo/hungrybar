@@ -43,8 +43,8 @@ export function GET() {
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
       {
-        name: "Hungry Deals",
-        url: "/menu?c=deals",
+        name: "Build your pizza",
+        url: "/build",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
       {

@@ -16,7 +16,7 @@ export interface SampleCategory extends CategoryOption {
 const SAMPLE: PrintOrder = {
   number: 342, channel: "POS", type: "TAKEAWAY", createdAt: new Date().toISOString(), customerName: "Ayesha", customerPhone: "94771234567", staff: "Cashier",
   items: [
-    { name: "Tandoori Chicken", sizeName: "2 Person", crustName: "Thick · Hand-tossed", quantity: 1, lineTotal: 2290, summary: "+Tandoori Chicken · No Onion Wedges" },
+    { name: "Tandoori Chicken", sizeName: "9 inch", crustName: "Thick · Hand-tossed", quantity: 1, lineTotal: 2290, summary: "+Tandoori Chicken · No Onion Wedges" },
     { name: "Classic Mint Mojito", quantity: 2, lineTotal: 1180 },
     { name: "Garlic Bread", quantity: 2, lineTotal: 200, note: "extra crispy" },
   ],

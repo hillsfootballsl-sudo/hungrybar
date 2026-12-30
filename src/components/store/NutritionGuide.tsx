@@ -67,7 +67,7 @@ export function NutritionGuide() {
         </p>
         <h1 className="mt-2 font-condensed text-[clamp(2.3rem,8vw,4rem)] uppercase leading-[.92]">Know what&apos;s on your plate</h1>
         <p className="mt-3 max-w-xl text-white/75">
-          Calories, protein, carbs and fat for everything on our menu, worked out from our own recipes. Pizzas are shown per person: a 2 Person pizza split between two.
+          Calories, protein, carbs and fat for everything on our menu, worked out from our own recipes. Pizzas are shown per person: a pizza that serves two, split between two.
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
           <Link href="/menu?f=protein" className="btn btn-sm bg-[#8fd18a] text-char hover:bg-[#a9e0a4]">See high-protein picks</Link>

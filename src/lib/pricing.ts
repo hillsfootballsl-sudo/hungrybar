@@ -93,7 +93,7 @@ export function matchOption(cat: Catalog, combo: CatProduct, pick: ComboPick) {
   return opt ? { slot, product, opt } : null;
 }
 
-/** Human-readable name of a combo pick, e.g. "Tandoori Chicken (2 Person)" */
+/** Human-readable name of a combo pick, e.g. "Tandoori Chicken (9")" */
 export function pickLabel(cat: Catalog, pick: ComboPick) {
   const p = findProduct(cat, pick.productId);
   if (!p) return "Item";

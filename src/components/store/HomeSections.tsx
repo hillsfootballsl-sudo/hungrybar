@@ -86,7 +86,7 @@ export function Favourites() {
     <section className="mx-auto max-w-[1400px] px-4 pt-12 md:px-6">
       <h2 className="mb-5 text-center text-2xl h-head md:text-[32px]">Explore Our Favourites</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-        <button onClick={() => s.openCustomise({})} className="group relative flex h-56 overflow-hidden rounded-[28px] text-left md:h-72">
+        <button onClick={() => s.openCustomise({})} className={`group relative flex h-56 overflow-hidden rounded-[28px] text-left md:h-72 ${detroit ? "" : "md:col-span-2"}`}>
           <div className="relative w-[42%] overflow-hidden bg-[radial-gradient(circle,#4a4a4a,#1b1b1b)] sm:w-1/2">
             {pizza && <PizzaArt catalog={s.catalog} sizeId={pizza.variants[1]?.sizeId ?? undefined} toppings={pizza.toppings} board={false} animate={false} scaleBySize={false} className="absolute -left-[30%] top-1/2 h-[108%] w-auto -translate-y-1/2 transition duration-700 group-hover:rotate-45 sm:-left-[12%] sm:h-[120%]" />}
           </div>
