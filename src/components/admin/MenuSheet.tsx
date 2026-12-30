@@ -289,17 +289,25 @@ export function MenuSheet({ catalog, doc, shop, hours, dated }: { catalog: Catal
 
           <div className="mt-3 rounded-xl p-3.5 ring-1 ring-char-100">
             <p className="font-display text-xl uppercase">Contents</p>
-            <table className="mt-2 w-full text-[12px]">
-              <tbody>
-                {doc.sections.map((s) => (
-                  <tr key={s.id} className="border-b border-dotted border-char-200">
-                    <td className="py-1 font-bold">{s.name}</td>
-                    <td className="py-1 text-char-500">{s.items.length} {s.items.length === 1 ? "item" : "items"}</td>
-                    <td className="py-1 text-right font-bold tabular-nums">from {fmtRs(fromPrice(s.items))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* a long menu lists its sections in two columns, so the cover stays one page */}
+            <div className={doc.sections.length > 6 ? "mt-2 grid grid-cols-2 items-start gap-x-6" : "mt-2"}>
+              {(doc.sections.length > 6
+                ? [doc.sections.slice(0, Math.ceil(doc.sections.length / 2)), doc.sections.slice(Math.ceil(doc.sections.length / 2))]
+                : [doc.sections]
+              ).map((col, i) => (
+                <table key={i} className="w-full text-[12px]">
+                  <tbody>
+                    {col.map((s) => (
+                      <tr key={s.id} className="border-b border-dotted border-char-200">
+                        <td className="py-1 font-bold">{s.name}</td>
+                        <td className="whitespace-nowrap py-1 text-char-500">{s.items.length} {s.items.length === 1 ? "item" : "items"}</td>
+                        <td className="whitespace-nowrap py-1 text-right font-bold tabular-nums">from {fmtRs(fromPrice(s.items))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ))}
+            </div>
           </div>
         </section>
 
