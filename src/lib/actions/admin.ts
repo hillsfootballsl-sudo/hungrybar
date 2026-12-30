@@ -564,7 +564,7 @@ export async function saveSmsSettings(input: unknown) {
 export async function saveFruitAiKey(input: unknown) {
   return guard(async () => {
     const d = z.object({ apiKey: z.string().trim().max(200), remove: z.boolean().default(false) }).parse(input);
-    if (!d.remove && !/^[A-Za-z0-9_-]{20,}$/.test(d.apiKey)) throw new Error("That doesn't look like a Google AI key. Copy it again from Google AI Studio (it starts with AIza or AQ.).");
+    if (!d.remove && !/^[A-Za-z0-9._-]{20,200}$/.test(d.apiKey)) throw new Error("That doesn't look like a Google AI key. Copy it again from Google AI Studio (it starts with AIza or AQ.).");
     if (!d.remove) {
       const { testFruitAi, FruitAiError } = await import("../fruitCheck");
       try {
