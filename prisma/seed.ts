@@ -64,6 +64,7 @@ async function main() {
     { name: "Olives", category: "VEG", stock: 2000, low: 500, cost: 1.2, sup: supVeg.id },
     { name: "Onion", category: "VEG", stock: 5000, low: 800, cost: 0.35, sup: supVeg.id },
     { name: "Lasagna Portion (chicken)", unit: "pcs", category: "OTHER", stock: 20, low: 5, cost: 480 },
+    { name: "Lasagna Portion (beef)", unit: "pcs", category: "OTHER", stock: 20, low: 5, cost: 600 },
     { name: "Garlic Bread", unit: "pcs", category: "BAKERY", stock: 60, low: 15, cost: 32 },
     { name: "Sub Roll 8 inch", unit: "pcs", category: "BAKERY", stock: 40, low: 10, cost: 70 },
     { name: "Sandwich Bread Slice", unit: "pcs", category: "BAKERY", stock: 120, low: 30, cost: 12 },
@@ -144,7 +145,7 @@ async function main() {
   // ───────── Categories ─────────
   const menuPlace = (slug: string) => CATEGORY_ORDER.indexOf(slug) + 1;
   const cat = async (name: string, slug: string, tagline: string, icon: string, _menuPlace: number, active = true) =>
-    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "16:00", availableTo: "24:00", sortOrder: menuPlace(slug), active } });
+    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "14:00", availableTo: "24:00", sortOrder: menuPlace(slug), active } });
   // Hungry Deals and Detroit Squares are kept but hidden (Admin → Menu turns them back on)
   const cDeals = await cat("Hungry Deals", "deals", "Combos that save you more", "deal", 1, false);
   const cPizza = await cat("Pizzas", "pizzas", "Freshly baked · Served hot · Hand-tossed", "pizza", 2);
@@ -222,6 +223,8 @@ async function main() {
 
   const iLasagna = await item(cFav.id, "Chicken Lasagna", "Hungry Bar's all time favourite — layered, cheesy, freshly made at home. Personal portion.", "lasagna",
     [{ name: "Personal", price: 1150, recipe: [["Lasagna Portion (chicken)", 1], ["Lasagna Tray", 1]] }], 2, ["favourite"], true);
+  await item(cFav.id, "Beef Lasagna", "Layered, cheesy, freshly made at home with minced beef. Personal portion.", "lasagna",
+    [{ name: "Personal", price: 1450, recipe: [["Lasagna Portion (beef)", 1], ["Lasagna Tray", 1]] }], 3, ["new"]);
   const iGarlic = await item(cSnack.id, "Garlic Bread", "Warm, buttery, garlicky. 1 piece.", "garlicbread", [{ name: "1 pc", price: 100, recipe: [["Garlic Bread", 1]] }], 1, ["veg"]);
 
   // Rs 20 royalty and Rs 10 charity each (the owner's costing sheet)
@@ -417,7 +420,7 @@ async function main() {
 
   // ───────── Settings ─────────
   await db.setting.create({
-    data: { key: "orders", value: { acceptingOnline: true, autoAcceptWeb: false, bagIngredientId: ing["Carry Bag"], bagsPerOrder: 1, platformCommission: { UBER: 30, PICKME: 25 }, ownerAlertPhone: "", prepMinutes: 20, freeDeliveryNote: "Free delivery around Dehiwala" } },
+    data: { key: "orders", value: { acceptingOnline: true, autoAcceptWeb: false, bagIngredientId: ing["Carry Bag"], bagsPerOrder: 1, platformCommission: { UBER: 33, PICKME: 33 }, platformMarkup: { UBER: 33, PICKME: 25 }, ownerAlertPhone: "", prepMinutes: 20, freeDeliveryNote: "Free delivery around Dehiwala" } },
   });
 
   console.log("Seeded Hungry Bar ✓");

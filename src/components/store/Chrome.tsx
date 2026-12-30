@@ -18,7 +18,7 @@ export function LocationPill({ className = "" }: { className?: string }) {
   const s = useStore();
   const m = s.mode;
   const where =
-    m.type === "DINE_IN" ? `Dine-in · Table ${m.tableLabel}` : m.type === "TAKEAWAY" ? "Pickup · Hill Food Square" : m.type === "DELIVERY" && s.zone ? `Delivery · ${s.zone.name}` : "Select location";
+    m.type === "DINE_IN" ? `Dine-in · Table ${m.tableLabel}` : m.type === "TAKEAWAY" ? "Pickup · Hungry Bar Dehiwala" : m.type === "DELIVERY" && s.zone ? `Delivery · ${s.zone.name}` : "Select location";
   return (
     <button onClick={() => s.openLocation()} className={`flex h-12 w-full items-center rounded-2xl border border-char-100 bg-white text-left shadow-[0_2px_10px_rgba(0,0,0,.05)] transition hover:border-char-200 ${className}`}>
       <span className="flex min-w-0 flex-1 items-center gap-2 px-4">

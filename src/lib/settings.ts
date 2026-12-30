@@ -19,7 +19,7 @@ export interface ShopSettings {
 }
 
 export interface HoursSettings {
-  open: string; // "16:00"
+  open: string; // "14:00"
   close: string; // "24:00"
   note: string;
 }
@@ -158,26 +158,26 @@ export const DEFAULTS = {
   shop: {
     name: "Hungry Bar",
     tagline: "Fresh · Hot · Hand-tossed Halal Pizzas",
-    address: "Hill Food Square, Dehiwala",
+    address: "47A, Anagarika Dharmapala Mawatha, Dehiwala",
     phone: "+94 70 1414 516",
     whatsapp: "94701414516",
     instagram: "hungrybar.sl",
     facebook: "",
-    mapUrl: "https://maps.google.com/?q=Hill+Food+Square+Dehiwala",
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=HungryBar+Dehiwala", // the shop is "HungryBar Dehiwala" on Google Maps
     halal: true,
     since: "2021",
     email: "",
     lat: 6.8519,
     lng: 79.8656,
   } as ShopSettings,
-  hours: { open: "16:00", close: "24:00", note: "Open daily, 4pm till midnight" } as HoursSettings,
+  hours: { open: "14:00", close: "24:00", note: "Open daily, 2pm till midnight" } as HoursSettings,
   orders: {
     acceptingOnline: true,
     autoAcceptWeb: false,
     bagIngredientId: null,
     bagsPerOrder: 1,
     platformCommission: { UBER: 33, PICKME: 33 },
-    platformMarkup: { UBER: 23, PICKME: 25 },
+    platformMarkup: { UBER: 33, PICKME: 25 },
     platformRoundTo: 10,
     ownerAlertPhone: "",
     prepMinutes: 20,
@@ -252,12 +252,12 @@ export const DEFAULTS = {
   kitchen: { splitKot: true, mainName: "Counter", stations: [] } as KitchenSettings,
   // Kitchen recipe sheets: oven, times, stretch sizes and slices (Admin → Kitchen recipes)
   sop: SOP_DEFAULTS as SopSettings,
-  // On the delivery apps for now: pizzas, subs & sandwiches, fries, fresh juices and mojitos
+  // Left off the delivery apps for now: deals, Detroit squares, bottled drinks, garlic bread and lasagna
   menuPdf: {
     hideSections: ["deals", "detroit", "drinks"],
-    hideItems: ["garlic-bread", "chicken-lasagna"],
+    hideItems: ["garlic-bread", "chicken-lasagna", "beef-lasagna"],
     address: "47A, Anagarika Dharmapala Mawatha, Dehiwala",
-    hours: "Every day\nBreakfast 5:30am – 10:30am\nEvening 4pm – 12 midnight",
+    hours: "Every day\n2pm – 12 midnight",
   } as MenuPdfSettings,
   // never add "fruitAi" to getAllSettings: it holds the AI key
   fruitAi: { apiKey: "" } as FruitAiSettings,

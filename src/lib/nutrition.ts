@@ -69,6 +69,7 @@ const TABLE: Row[] = [
   [/\beggs?\b/, "pc", 72, 6.3, 0.4, 4.8, 0, 0.2, 71, "Complete protein with all nine essential amino acids"],
   [/salad|lettuce|cucumber/, "100", 15, 0.8, 3, 0.2, 1.2, 1.7, 8, "Fresh greens: fibre, vitamins and water"],
   [/ginger/, "100", 80, 1.8, 18, 0.8, 2, 1.7, 13, "Ginger: a warming kick that's kind to digestion"],
+  [/lasagn.*beef|beef.*lasagn/, "pc", 600, 34, 42, 30, 3, 8, 1150, "Protein and iron from beef, plus cheese"],
   [/lasagn/, "pc", 530, 33, 42, 22, 3, 8, 1100, "Protein from chicken and cheese"],
   [/garlic bread/, "pc", 150, 3.5, 18, 7, 0.8, 1.5, 230],
   [/sub roll|hot ?dog roll|burger bun|bun\b/, "pc", 270, 9, 50, 3.5, 2, 5, 480],

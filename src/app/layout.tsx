@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Hungry Bar — Pizza, Subs & Fresh Juices · Dehiwala", template: "%s · Hungry Bar" },
   description:
-    "Order 100% halal, hand-tossed pizzas, mini subs, sandwiches, fresh juices & mojitos from Hungry Bar, Hill Food Square, Dehiwala. Open 4pm–midnight. Earn Hungry Points on every order.",
+    "Order 100% halal, hand-tossed pizzas, mini subs, sandwiches, fresh juices, mojitos, shakes & iced coffee from Hungry Bar, Dehiwala. Open 2pm–midnight. Earn Hungry Points on every order.",
   metadataBase: new URL(siteUrl()),
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Hungry Bar", statusBarStyle: "default" },

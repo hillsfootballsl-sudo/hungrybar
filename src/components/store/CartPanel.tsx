@@ -70,7 +70,7 @@ export function CartPanel({ variant = "sidebar", onClose }: { variant?: "sidebar
       {s.mode.type && (
         <button onClick={() => s.openLocation()} className="mx-5 mb-2 flex items-center gap-2 rounded-xl bg-char-50 px-3 py-2 text-left text-sm font-bold">
           <Icon name={s.mode.type === "DELIVERY" ? "bike" : "store"} className="h-4 w-4 text-tomato" />
-          <span className="flex-1 truncate">{s.mode.type === "DELIVERY" ? `Delivery to ${s.zone?.name ?? "…"}` : s.mode.type === "DINE_IN" ? `Table ${s.mode.tableLabel}` : "Pickup at Hill Food Square"}</span>
+          <span className="flex-1 truncate">{s.mode.type === "DELIVERY" ? `Delivery to ${s.zone?.name ?? "…"}` : s.mode.type === "DINE_IN" ? `Table ${s.mode.tableLabel}` : "Pickup at Hungry Bar Dehiwala"}</span>
           <span className="text-tomato underline">Change</span>
         </button>
       )}

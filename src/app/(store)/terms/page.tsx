@@ -4,7 +4,7 @@ export default function Terms() {
   return (
     <article className="prose mx-auto max-w-3xl px-5 pb-24 pt-8 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_p]:mt-2 [&_p]:text-char-600">
       <h1 className="text-3xl h-head">Terms & conditions</h1>
-      <p>These terms apply to orders placed with Hungry Bar, Hill Food Square, Dehiwala, Sri Lanka, through this website, the installed app, or at the shop.</p>
+      <p>These terms apply to orders placed with Hungry Bar, 47A, Anagarika Dharmapala Mawatha, Dehiwala, Sri Lanka, through this website, the installed app, or at the shop.</p>
       <h2>Orders</h2>
       <p>Prices are in Sri Lankan rupees and include any taxes. An order is confirmed when we accept it. We may decline or cancel an order if an item is unavailable or the delivery address is outside our areas; any payment taken is refunded.</p>
       <h2>Delivery & pickup</h2>

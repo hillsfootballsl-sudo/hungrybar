@@ -1,6 +1,6 @@
 # 🍕 Hungry Bar — Website, Ordering App, POS & Back-office
 
-One system for **Hungry Bar, Hill Food Square, Dehiwala**:
+One system for **Hungry Bar, 47A, Anagarika Dharmapala Mawatha, Dehiwala** ("HungryBar Dehiwala" on Google Maps):
 
 | Area | URL | Who |
 |---|---|---|
@@ -22,7 +22,7 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
 - **Big-chain layout in Hungry Bar colours.**
   - **Header:** menu drawer, logo, a **delivery/pickup + time selector**, the **Hungry Rewards** badge, and Sign Up.
   - **Homepage:** a sliding banner carousel, "Explore Our Menu" category tiles, Hungry Deals, Our Favourites, bestsellers, a rewards band and an install-the-app band.
-- **Ordering starts with delivery or pickup.** Customers choose their area first (free around Dehiwala) or pickup, then "as soon as possible" or a scheduled time. Everything is open **4pm–midnight**. Outside those hours customers can still schedule.
+- **Ordering starts with delivery or pickup.** Customers choose their area first (free around Dehiwala) or pickup, then "as soon as possible" or a scheduled time. Everything is open **2pm–midnight** (breakfast hours coming soon). Outside those hours customers can still schedule.
 - **Menu page.**
   - Search box, category tabs and filter chips (Veg / Non Veg / Bestsellers / Chicken / Beef / My Favourites).
   - Product cards with photo, ♥ favourite, **Customise**, veg/non-veg mark, serves, **size and crust choices**, price and **Add To Cart**.
@@ -249,7 +249,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
   - **Photo upload** for each item and category tile. Photos are resized and compressed automatically, and the drawing is used until a photo is added.
   - Serving hours and the veg flag.
   - **Customers can change it (live builder):** turn a juice, sub or sandwich into a customisable item.
-  - **📄 Menu PDF (Uber / PickMe)** (`/admin/menu-pdf`): the whole menu on A4 pages to send to Uber Eats or PickMe Food, or to print. A cover (logo, address, phone, hours, contents), then every item with its picture, price per size, description and what it comes with, plus every choice laid out the way the apps build a menu: choice groups marked **Required · pick 1** or **Optional · up to N**, with the extra price of each choice. Shared choices are listed once at the top of their section (crust and extra toppings by pizza size, bread and extra fillings for subs and sandwiches, sweetness, ice and extras for juices); each item adds its own (remove toppings free, deal picks with top-ups, build-your-own fillings and fruits). Pick **Uber Eats prices**, **PickMe Food prices** (menu + the app markup in Settings → Orders, rounded up: the same prices the POS uses for app tickets) or **Website prices**, then **Download PDF** → *Save as PDF*, A4. It always uses the menu as it is now, so download it again after price changes. **What's on this menu** (above the PDF) ticks which sections and items the apps sell (a deal goes too when one of its parts is unticked; new menu items show up ticked) and sets the address and opening hours on the cover, without changing the website's own (blank = the website's). Out of the box it leaves out Hungry Deals, Detroit Squares, Drinks, Garlic Bread and Chicken Lasagna. Settings → Orders shows what Rs 1,000 on the menu becomes on each app and what you keep after the app's cut (Uber's % is taken from the Uber price).
+  - **📄 Menu PDF (Uber / PickMe)** (`/admin/menu-pdf`): the whole menu on A4 pages to send to Uber Eats or PickMe Food, or to print. A cover (logo, address, phone, hours, contents), then every item with its picture, price per size, description and what it comes with, plus every choice laid out the way the apps build a menu: choice groups marked **Required · pick 1** or **Optional · up to N**, with the extra price of each choice. Shared choices are listed once at the top of their section (crust and extra toppings by pizza size, bread and extra fillings for subs and sandwiches, sweetness, ice and extras for juices); each item adds its own (remove toppings free, deal picks with top-ups, build-your-own fillings and fruits). Pick **Uber Eats prices**, **PickMe Food prices** (menu + the app markup in Settings → Orders, rounded up: the same prices the POS uses for app tickets) or **Website prices**, then **Download PDF** → *Save as PDF*, A4. It always uses the menu as it is now, so download it again after price changes. **What's on this menu** (above the PDF) ticks which sections and items the apps sell (a deal goes too when one of its parts is unticked; new menu items show up ticked) and sets the address and opening hours on the cover, without changing the website's own (blank = the website's). Out of the box it leaves out Hungry Deals, Detroit Squares, Drinks, Garlic Bread and both lasagnas. Settings → Orders shows what Rs 1,000 on the menu becomes on each app and what you keep after the app's cut (Uber's % is taken from the Uber price).
 - **Other pages.**
   - **Builders & recipes:** pizza builder grams and prices per size, plus the juice, mini sub and sandwich choices (fruits, sweetness, ice, extras, bread, sauces, meats, cheese, veggies): stock item and amount, extra price, most portions, default, veg, on/off
   - Purchases with weighted-average costing
@@ -305,7 +305,7 @@ Pizza, sub and sandwich prices, pizza royalty and charity, and the sub/sandwich 
 | Chicken Pepperoni | 1,650 | 2,650 | 3,350 | chicken pepperoni + the veg |
 | Beef Pepperoni | 1,850 | 2,850 | 3,650 | beef pepperoni + the veg |
 
-Mini subs: Cheese 510, Tandoori Chicken 560, Spicy Chicken 560, Beef 740. Sandwiches: Grilled Cheese 490, Tandoori Chicken 540, Spicy Chicken 540, Beef 720. The sizes are now 7, 9 and 12 inch (the old 1, 2 and 4 Person rows, renamed). Detroit squares, the Hungry Deals and Mix Meat Special are hidden, not deleted: switch them back on in Admin → Menu.
+Mini subs: Cheese 510, Tandoori Chicken 560, Spicy Chicken 560, Beef 740. Sandwiches: Grilled Cheese 490, Tandoori Chicken 540, Spicy Chicken 540, Beef 720. The sizes are now 7, 9 and 12 inch (the old 1, 2 and 4 Person rows, renamed). Detroit squares, the Hungry Deals and Mix Meat Special are hidden, not deleted: switch them back on in Admin → Menu. Sides: Garlic Bread 100, Chicken Lasagna 1,150, **Beef Lasagna 1,450** (its ready-portion cost, Rs 600, is a guess). No French fries for now.
 
 **Drinks bar, slices and gym menu (Dec 2026 guide)**, added to the live menu by the migration `20261231120000_menu_guide` (the data is in `prisma/menuGuide.ts`; new stock items start at 0):
 
@@ -338,7 +338,7 @@ The rest are **placeholders** — edit them in admin:
 | Detroit royalty | Sizes | Rs 100 (charity Rs 35 by the 3.8% rule) |
 | Food photos | Admin → Menu → each item → Upload photo | The site shows drawn art until you add photos |
 | Delivery areas outside Dehiwala | Delivery & tables | Rs 200–400 |
-| Uber / PickMe commission & app prices | Settings → Ordering | Both keep 33%; app prices = menu + 25%, rounded up to Rs 10 |
+| Uber / PickMe commission & app prices | Settings → Ordering | Both keep 33%. Uber prices = menu + 33% (you keep about Rs 891 of every Rs 1,000 menu price), PickMe = menu + 25%, rounded up to Rs 10 |
 | Monthly bills (rent, CEB, water, salaries…) | Expenses & bills | None yet: add them once and mark them paid each month |
 | **Uber / PickMe Flash delivery rates** | Delivery & tables → Uber / PickMe Flash | **Guesses:** PickMe Rs 250 for 2 km + Rs 65/km, Uber Rs 280 for 2 km + Rs 70/km. Customers pay the real fare anyway, but check a few addresses in the apps so the estimate they see is close |
 | Shop map pin & area distances | Delivery & tables | The pin is a guess near Dehiwala: set it from the shop; set each area's km so customers who don't pin still see a price |
