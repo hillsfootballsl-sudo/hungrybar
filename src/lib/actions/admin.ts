@@ -526,7 +526,7 @@ export async function applyCharityRule() {
 
 export async function saveSettings(key: SettingKey, value: unknown) {
   return guard(async () => {
-    if (!(key in DEFAULTS) || key === "sms") throw new Error("Unknown setting");
+    if (!(key in DEFAULTS) || key === "sms" || key === "fruitAi") throw new Error("Unknown setting");
     if (key === "kitchen") value = kitchenSchema.parse(value);
     if (key === "stamps") value = stampsSchema.parse(value);
     if (key === "delivery") value = deliverySchema.parse(value);
@@ -558,6 +558,31 @@ export async function saveSmsSettings(input: unknown) {
     if (d.provider === "textlk" && !apiKey) throw new Error("Enter your text.lk API token");
     await setSetting("sms", { ...d, apiKey });
   }, ["/admin/settings"]);
+}
+
+/** Admin → Settings → Fruit check: save (or remove) the free Google AI Studio key */
+export async function saveFruitAiKey(input: unknown) {
+  return guard(async () => {
+    const d = z.object({ apiKey: z.string().trim().max(200), remove: z.boolean().default(false) }).parse(input);
+    if (!d.remove && !/^[A-Za-z0-9_-]{20,}$/.test(d.apiKey)) throw new Error("That doesn't look like a Google AI key. Copy it again from Google AI Studio (it starts with AIza or AQ.).");
+    if (!d.remove) {
+      const { testFruitAi, FruitAiError } = await import("../fruitCheck");
+      try {
+        await testFruitAi(d.apiKey);
+      } catch (e) {
+        if (!(e instanceof FruitAiError) || e.code !== "FAILED") throw e; // a wrong key isn't saved
+      }
+    }
+    await setSetting("fruitAi", { apiKey: d.remove ? "" : d.apiKey });
+  }, ["/admin/settings", "/staff/fruit"]);
+}
+
+/** Admin → Settings → Fruit check → Test: ask Google's AI a tiny question with the saved key */
+export async function testFruitAiKey() {
+  return guard(async () => {
+    const { testFruitAi } = await import("../fruitCheck");
+    await testFruitAi();
+  }, []);
 }
 
 /** Text a test message to check the SMS provider (customer login codes use the same route) */

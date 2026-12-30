@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { FruitAiSetup } from "@/components/admin/FruitAiSetup";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { SmsSetup } from "@/components/admin/SmsSetup";
 import { PageHeader } from "@/components/admin/ui";
 import { db } from "@/lib/db";
+import { fruitAiKey } from "@/lib/fruitCheck";
 import { siteUrl, vapidKeys } from "@/lib/env";
 import { getAllSettings, getSetting } from "@/lib/settings";
 import { smsConfig } from "@/lib/sms";
@@ -10,12 +12,13 @@ import { smsConfig } from "@/lib/sms";
 export const metadata = { title: "Settings" };
 
 export default async function Settings() {
-  const [s, packaging, sms, saved, itemCats] = await Promise.all([
+  const [s, packaging, sms, saved, itemCats, fruitKey] = await Promise.all([
     getAllSettings(),
     db.ingredient.findMany({ where: { isPackaging: true, active: true }, select: { id: true, name: true } }),
     smsConfig(),
     getSetting("sms"),
     db.category.findMany({ where: { products: { some: { kind: "ITEM" } } }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } }),
+    fruitAiKey(),
   ]);
   const testMode = process.env.NODE_ENV !== "production" || process.env.OTP_TEST_MODE === "true";
   const integrations = [
@@ -28,6 +31,7 @@ export default async function Settings() {
           : "❌ Not connected — customers can't log in",
     ],
     ["PayHere card payments", process.env.PAYHERE_MERCHANT_ID ? (process.env.PAYHERE_SANDBOX === "false" ? "✅ Live" : "🧪 Sandbox") : "⚠️ Not configured"],
+    ["Fruit check (free Google AI)", fruitKey ? "✅ On" : "⚠️ Add the free key below"],
     ["Order notifications (push)", vapidKeys() ? "✅ Ready" : "⚠️ Not configured"],
     ["Daily points job (expiry & birthdays)", process.env.CRON_SECRET ? "✅ Scheduled" : "⚠️ Set CRON_SECRET"],
     ["Website address", siteUrl()],
@@ -55,6 +59,7 @@ export default async function Settings() {
           testMode,
         }}
       />
+      <FruitAiSetup keyHint={fruitKey ? `••••${fruitKey.key.slice(-4)}` : null} source={fruitKey?.source ?? "none"} />
       <section className="card mt-4 flex flex-wrap items-center gap-3 p-4 ring-1 ring-tomato/30">
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">Start fresh</h2>

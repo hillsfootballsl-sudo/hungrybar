@@ -172,6 +172,7 @@ model Supplier {
   createdAt   DateTime     @default(now())
   ingredients Ingredient[]
   purchases   Purchase[]
+  fruitChecks FruitCheck[]
 }
 
 model Purchase {
@@ -837,4 +838,33 @@ model MonthlyBill {
   sortOrder Int       @default(0)
   createdAt DateTime  @default(now())
   expenses  Expense[]
+}
+
+// Staff app → Fruit check: a photo of one fruit at the market, judged by a free AI for juice (today / tomorrow).
+// Admin → Fruit checks lists them by market or supplier. The photo is a small JPEG, dropped after 90 days.
+model FruitCheck {
+  id         String    @id @default(cuid())
+  staffId    String?
+  staffName  String
+  fruit      String // mango, pineapple, watermelon… or other
+  fruitName  String // what the AI saw, e.g. "Mango (TJC)"
+  today      String // YES | MAYBE | NO: good for juice today
+  tomorrow   String // YES | MAYBE | NO: good for juice tomorrow
+  score      Int       @default(0) // 1-10 quality
+  ripeness   String?
+  good       String[]  @default([])
+  bad        String[]  @default([])
+  tip        String? // the hand check that confirms it
+  confidence String? // HIGH | MEDIUM | LOW
+  place      String? // the market or shop, typed on the phone
+  supplierId String?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  bought     Boolean   @default(false)
+  photo      Bytes?
+  model      String?
+  ms         Int?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([supplierId, createdAt])
 }

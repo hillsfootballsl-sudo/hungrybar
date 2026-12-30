@@ -85,6 +85,11 @@ export interface MenuPdfSettings {
   hours: string;
 }
 
+/** Staff app → Fruit check: the free Google AI Studio key (never sent to the browser; GEMINI_API_KEY on the hosting wins) */
+export interface FruitAiSettings {
+  apiKey: string;
+}
+
 /** Uber / PickMe price: base fare covers the first `baseKm`, then `perKm` */
 export interface CourierRate {
   id: "PICKME" | "UBER";
@@ -254,6 +259,8 @@ export const DEFAULTS = {
     address: "47A, Anagarika Dharmapala Mawatha, Dehiwala",
     hours: "Every day\nBreakfast 5:30am – 10:30am\nEvening 4pm – 12 midnight",
   } as MenuPdfSettings,
+  // never add "fruitAi" to getAllSettings: it holds the AI key
+  fruitAi: { apiKey: "" } as FruitAiSettings,
 };
 
 export type SettingKey = keyof typeof DEFAULTS;

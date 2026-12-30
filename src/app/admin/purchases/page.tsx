@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormDialog } from "@/components/admin/FormDialog";
 import { PurchaseForm } from "@/components/admin/PurchaseForm";
 import { Badge, Card, lkr, PageHeader, Table } from "@/components/admin/ui";
@@ -27,7 +28,14 @@ export default async function Purchases() {
       <PageHeader
         title="Purchases & suppliers"
         sub={`Last 30 days: ${lkr(month._sum.total ?? 0)} purchased${unpaid ? ` · ${lkr(unpaid)} unpaid to suppliers` : ""}`}
-        actions={<PurchaseForm ingredients={ingredients} suppliers={suppliers.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }))} />}
+        actions={
+          <>
+            <Link href="/admin/fruit-checks" className="btn-ghost">
+              🍍 Fruit checks
+            </Link>
+            <PurchaseForm ingredients={ingredients} suppliers={suppliers.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name }))} />
+          </>
+        }
       />
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Card title="Purchase history">
