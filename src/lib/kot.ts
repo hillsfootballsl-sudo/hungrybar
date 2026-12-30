@@ -38,9 +38,9 @@ type SourceItem = PrintItem & { kind?: string; line?: unknown };
 
 /** Defaults matched to the menu's category slugs when nothing has been saved yet */
 export const DEFAULT_STATIONS: { id: string; name: string; slugs: string[] }[] = [
-  { id: "pizza", name: "Pizzas & Sides", slugs: ["pizzas", "detroit", "sides"] },
-  { id: "subs", name: "Subs & Sandwiches", slugs: ["subs-sandwiches"] },
-  { id: "bar", name: "Juices & Mojitos", slugs: ["fresh-juices", "mojitos"] },
+  { id: "pizza", name: "Pizzas & Sides", slugs: ["pizzas", "pizza-slices", "detroit", "sides"] },
+  { id: "subs", name: "Subs & Sandwiches", slugs: ["subs-sandwiches", "gym-food"] },
+  { id: "bar", name: "Drinks Bar", slugs: ["fresh-juices", "mojitos", "milkshakes", "iced-coffee", "falooda", "protein-shakes"] },
 ];
 
 export function buildRouting(products: { id: string; name: string; categoryId: string; kind: string }[], rewards: { id: string; productId: string }[], pizzaCategoryId?: string | null): KotRouting {

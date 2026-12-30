@@ -39,6 +39,36 @@ export const tidy = (a: Nut, digits = 4): Nut => {
 // [name pattern, per ("100" = per 100 g or ml, "pc" = per piece), kcal, protein, carbs, fat, fibre, sugar, sodium mg, benefit]
 type Row = [RegExp, "100" | "pc", number, number, number, number, number, number, number, string?];
 const TABLE: Row[] = [
+  // drinks bar, falooda and gym menu (checked before the general rows below, so "peanut butter" isn't butter)
+  [/monin/, "100", 330, 0, 82, 0, 0, 82, 10],
+  [/ice cream|kulfi/, "100", 207, 3.5, 24, 11, 0.7, 21, 80, "Calcium from milk"],
+  [/whey/, "100", 380, 78, 8, 6, 0, 5, 200, "Fast-digesting protein that helps muscles recover after training"],
+  [/skim(med)? milk powder|non.?fat milk powder/, "100", 360, 35, 52, 1, 0, 52, 550, "Milk protein and calcium, almost no fat"],
+  [/milk powder|powdered milk/, "100", 496, 26, 38, 27, 0, 38, 370, "Milk protein and calcium"],
+  [/condensed milk/, "100", 321, 7.9, 54, 8.7, 0, 54, 127],
+  [/low.?fat milk|skim(med)? milk/, "100", 46, 3.4, 4.9, 1.5, 0, 4.9, 44, "Calcium and protein, lighter in fat"],
+  [/peanut butter/, "100", 588, 25, 20, 50, 6, 9, 17, "Plant protein and good fats"],
+  [/\boats?\b|oatmeal/, "100", 389, 13, 66, 7, 10, 1, 2, "Slow-release energy and beta-glucan fibre"],
+  [/whipped cream/, "100", 257, 3.2, 12.5, 22, 0, 12.5, 27],
+  [/coffee/, "100", 2, 0.3, 0, 0, 0, 0, 5, "Natural caffeine for a lift"],
+  [/cocoa/, "100", 228, 20, 58, 14, 37, 1.8, 21, "Fibre and antioxidants"],
+  [/chocolate sauce|chocolate syrup/, "100", 280, 2, 65, 1.5, 2.5, 55, 70],
+  [/oreo|cookie|biscuit/, "pc", 53, 0.5, 8.3, 2.3, 0.3, 4.2, 45],
+  [/kithul|treacle|jaggery/, "100", 290, 0, 75, 0, 0, 72, 10],
+  [/cashew/, "100", 553, 18, 30, 44, 3.3, 6, 12, "Good fats, magnesium and protein"],
+  [/almond/, "100", 579, 21, 22, 50, 12.5, 4.4, 1, "Vitamin E, fibre and protein"],
+  [/pistachio/, "100", 560, 20, 28, 45, 10, 7.7, 1, "Protein, fibre and potassium"],
+  [/raisin|sultana/, "100", 299, 3.1, 79, 0.5, 3.7, 59, 11, "Iron and natural sweetness"],
+  [/tutti.?frutti|candied/, "100", 320, 0.3, 82, 0.1, 1.5, 75, 80],
+  [/basil seed|sabja|chia/, "100", 440, 15, 42, 25, 38, 0, 10, "Fibre that keeps you full"],
+  [/falooda sev|vermicelli/, "100", 110, 3.4, 24, 0.4, 1, 0.5, 5],
+  [/jelly/, "100", 62, 1.2, 14, 0, 0, 13, 40],
+  [/lychee/, "pc", 7, 0.1, 1.7, 0, 0.1, 1.5, 0],
+  [/cherry/, "pc", 8, 0.1, 2, 0, 0, 1.8, 0],
+  [/banana/, "pc", 105, 1.3, 27, 0.4, 3.1, 14, 1, "Potassium and quick energy for training"],
+  [/\beggs?\b/, "pc", 72, 6.3, 0.4, 4.8, 0, 0.2, 71, "Complete protein with all nine essential amino acids"],
+  [/salad|lettuce|cucumber/, "100", 15, 0.8, 3, 0.2, 1.2, 1.7, 8, "Fresh greens: fibre, vitamins and water"],
+  [/ginger/, "100", 80, 1.8, 18, 0.8, 2, 1.7, 13, "Ginger: a warming kick that's kind to digestion"],
   [/lasagn/, "pc", 530, 33, 42, 22, 3, 8, 1100, "Protein from chicken and cheese"],
   [/garlic bread/, "pc", 150, 3.5, 18, 7, 0.8, 1.5, 230],
   [/sub roll|hot ?dog roll|burger bun|bun\b/, "pc", 270, 9, 50, 3.5, 2, 5, 480],
@@ -218,7 +248,7 @@ export function lineNutrition(cat: Catalog, line: Pick<CartLine, "kind" | "produ
   }
   const product = cat.products.find((p) => p.id === line.productId);
   if (product?.build) {
-    const b = buildNutrition(cat, product, lineBuild(product, line));
+    const b = buildNutrition(cat, product, lineBuild(product, line), line.variantId);
     if (!b) return null;
     const benefits: ItemNutrition["benefits"] = [];
     for (const o of cat.buildOptions ?? []) {

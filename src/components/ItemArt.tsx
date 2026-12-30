@@ -111,6 +111,123 @@ export function ItemArt({ art, className }: { art?: string | null; className?: s
           <rect x="20" y="78" width="80" height="8" rx="3" fill="#C98A3E" stroke="#262626" strokeWidth="3" />
         </svg>
       );
+    case "slice":
+      // a slice of pizza: crust on top, cheese, toppings in the item's colour
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="108" rx="30" ry="5" fill="#000" opacity=".18" />
+          <path d="M22 32 Q60 16 98 32 L63 102 Q60 108 57 102 Z" fill="#F2C14E" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M27 40 Q60 26 93 40" stroke="#D7351E" strokeWidth="4" fill="none" opacity=".55" />
+          {[[46, 50], [70, 52], [58, 64], [52, 79], [65, 76], [60, 92]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={i === 5 ? 4 : 6} fill={color} stroke="#262626" strokeWidth="1.5" />
+          ))}
+          <path d="M19 31 Q60 11 101 31 L97 40 Q60 23 23 40 Z" fill="#D9934A" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M34 30 l8 -3 M56 24 l8 0 M78 27 l8 3" stroke="#F8DDA6" strokeWidth="3" strokeLinecap="round" />
+          <path d="M44 66 q2 10 -1 16" stroke="#F7D57A" strokeWidth="4" strokeLinecap="round" fill="none" />
+        </svg>
+      );
+    case "shake":
+      // a milkshake: thick, whipped cream on top, a cherry and a straw
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="108" rx="28" ry="5" fill="#000" opacity=".18" />
+          <path d="M78 6 L70 44" stroke="#262626" strokeWidth="5" strokeLinecap="round" />
+          <path d="M78 6 L70 44" stroke="#EE4224" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="5 5" />
+          <path d="M37 38 L83 38 L77 104 Q76 108 72 108 L48 108 Q44 108 43 104 Z" fill={color} stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M44 50 L48 100" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
+          <path d="M40 62 Q60 68 80 62" stroke="#fff" strokeOpacity=".35" strokeWidth="3" fill="none" />
+          <path d="M33 40 Q31 26 46 27 Q48 14 62 18 Q74 12 78 26 Q90 26 87 40 Z" fill="#FFF8EA" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="58" cy="14" r="6.5" fill="#D7351E" stroke="#262626" strokeWidth="2" />
+          <path d="M60 8 q3 -6 9 -6" stroke="#262626" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+    case "coffee":
+      // iced coffee: clear cup, coffee over milk, ice, a dome lid
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="108" rx="28" ry="5" fill="#000" opacity=".18" />
+          <path d="M72 2 L64 46" stroke="#262626" strokeWidth="5" strokeLinecap="round" />
+          <path d="M36 36 L84 36 L78 104 Q77 108 73 108 L47 108 Q43 108 42 104 Z" fill="#fff" opacity=".92" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M39 50 L81 50 L79.6 70 L40.4 70 Z" fill={color} />
+          <path d="M40.4 70 L79.6 70 L77 102 Q76.5 104 74 104 L46 104 Q43.5 104 43 102 Z" fill="#EAD7B7" />
+          <path d="M41 70 Q50 64 60 70 Q70 76 79 70" stroke="#EAD7B7" strokeWidth="4" fill="none" />
+          {[[50, 56], [67, 60], [56, 84], [69, 90]].map(([x, y], i) => (
+            <rect key={i} x={x - 6} y={y - 6} width="12" height="12" rx="3" fill="#fff" opacity=".7" transform={`rotate(${i * 21} ${x} ${y})`} />
+          ))}
+          <path d="M31 36 Q60 12 89 36 Z" fill="#F4F1E8" opacity=".9" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <rect x="29" y="33" width="62" height="7" rx="3.5" fill="#fff" stroke="#262626" strokeWidth="3" />
+        </svg>
+      );
+    case "falooda":
+      // falooda: rose syrup, basil seeds, noodles, milk, ice cream and nuts on top
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="110" rx="24" ry="4.5" fill="#000" opacity=".18" />
+          <path d="M39 32 L81 32 L76 106 Q75.5 110 71 110 L49 110 Q44.5 110 44 106 Z" fill="#fff" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M44.9 92 L75.1 92 L74.4 104 Q74 106 71.5 106 L48.5 106 Q46 106 45.6 104 Z" fill="#E8457A" />
+          <path d="M44 78 L76 78 L75.1 92 L44.9 92 Z" fill="#F7E3C8" />
+          <path d="M47 82 q4 6 8 0 q4 -6 8 0 q4 6 8 0 M47 88 q4 -5 8 0 q4 5 8 0 q4 -5 8 0" stroke="#D9A86A" strokeWidth="1.8" fill="none" />
+          <path d="M42 46 L78 46 L76 78 L44 78 Z" fill={color} />
+          {[[50, 56], [58, 62], [66, 54], [70, 68], [53, 71], [62, 74], [47, 64]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="1.8" fill="#262626" opacity=".75" />
+          ))}
+          <path d="M46 52 L48 74" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="60" cy="30" r="17" fill="#FFF3D6" stroke="#262626" strokeWidth="3" />
+          <path d="M50 22 l4 -2 M63 18 l5 2 M70 28 l3 3 M54 34 l4 1" stroke="#7FB34A" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M58 26 q3 -4 6 0 M47 30 q3 -3 6 0 M66 36 q3 -3 6 0" stroke="#D9934A" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <circle cx="62" cy="13" r="5" fill="#D7351E" stroke="#262626" strokeWidth="2" />
+        </svg>
+      );
+    case "protein":
+      // a protein shaker bottle
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="108" rx="26" ry="5" fill="#000" opacity=".18" />
+          <rect x="54" y="6" width="12" height="12" rx="3" fill="#EE4224" stroke="#262626" strokeWidth="3" />
+          <path d="M40 34 L43 18 L77 18 L80 34 Z" fill="#3A3A3A" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <rect x="38" y="32" width="44" height="74" rx="9" fill={color} stroke="#262626" strokeWidth="3" />
+          <rect x="38" y="56" width="44" height="26" fill="#fff" opacity=".9" />
+          <path d="M50 69 h20 M48 63 v12 M72 63 v12 M45 65.5 v7 M75 65.5 v7" stroke="#262626" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M44 40 L44 50 M44 88 L44 98" stroke="#fff" strokeOpacity=".5" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+      );
+    case "bowl":
+      // a protein bowl: salad, chicken, tomato, cucumber, yogurt dressing
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="102" rx="44" ry="6" fill="#000" opacity=".18" />
+          <path d="M18 58 q6 -16 18 -8 q6 -16 20 -6 q10 -14 20 -2 q12 -10 18 4 q10 0 8 12 Z" fill="#7DBE4B" stroke="#262626" strokeWidth="2.5" strokeLinejoin="round" />
+          {[[34, 50], [48, 46], [62, 44]].map(([x, y], i) => (
+            <rect key={i} x={x - 7} y={y - 5} width="14" height="10" rx="3" fill={color} stroke="#262626" strokeWidth="2" transform={`rotate(${i * 17 - 12} ${x} ${y})`} />
+          ))}
+          <circle cx="78" cy="48" r="6" fill="#E8412C" stroke="#262626" strokeWidth="2" />
+          <circle cx="90" cy="54" r="6" fill="#CFE8A9" stroke="#262626" strokeWidth="2" />
+          <circle cx="90" cy="54" r="2.5" fill="#9CC46A" />
+          <path d="M42 56 q8 -6 16 0 q8 6 16 0" stroke="#FFFDF5" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d="M14 58 L106 58 Q102 96 60 98 Q18 96 14 58 Z" fill="#FFFFFF" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M20 70 Q60 76 100 70" stroke="#EE4224" strokeWidth="4" fill="none" opacity=".8" />
+        </svg>
+      );
+    case "box":
+      // a breakfast box: boiled eggs, chicken and salad in a kraft box
+      return (
+        <svg viewBox="0 0 120 120" className={className}>
+          <ellipse cx="60" cy="102" rx="46" ry="6" fill="#000" opacity=".18" />
+          <path d="M16 58 L26 22 L94 22 L104 58 Z" fill="#E7CDA2" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M22 58 q6 -12 16 -6 q8 -10 18 -2" fill="#7DBE4B" stroke="#262626" strokeWidth="2" />
+          {[[36, 52], [52, 50]].map(([x, y], i) => (
+            <g key={i}>
+              <ellipse cx={x} cy={y} rx="10" ry="7" fill="#FFFDF5" stroke="#262626" strokeWidth="2" />
+              <circle cx={x} cy={y} r="4" fill="#F5B921" />
+            </g>
+          ))}
+          {[[70, 50], [84, 52], [77, 44]].map(([x, y], i) => (
+            <rect key={i} x={x - 7} y={y - 5} width="14" height="10" rx="3" fill={color} stroke="#262626" strokeWidth="2" transform={`rotate(${i * 25 - 15} ${x} ${y})`} />
+          ))}
+          <path d="M12 56 L108 56 L101 96 L19 96 Z" fill="#D9B98A" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M44 76 h32" stroke="#EE4224" strokeWidth="5" strokeLinecap="round" />
+        </svg>
+      );
     case "water":
       return (
         <svg viewBox="0 0 120 120" className={className}>

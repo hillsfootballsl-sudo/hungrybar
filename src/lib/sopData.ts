@@ -19,7 +19,7 @@ export async function loadSopBook(): Promise<SopBook> {
     kitchenRouting(),
     db.product.findMany({
       where: { active: true, category: { active: true } },
-      select: { id: true, builder: true, sop: true, categoryId: true, category: { select: { slug: true } }, variants: { where: { active: true }, select: { id: true, recipe: { select: { ingredientId: true, quantity: true } } } } },
+      select: { id: true, builder: true, sop: true, categoryId: true, category: { select: { slug: true } }, variants: { where: { active: true }, select: { id: true, buildScale: true, recipe: { select: { ingredientId: true, quantity: true } } } } },
     }),
     db.crust.findMany({ select: { id: true, doughFactor: true, doughId: true } }),
     db.pizzaSize.findMany({ select: { id: true, boxId: true } }),
@@ -38,7 +38,7 @@ export async function loadSopBook(): Promise<SopBook> {
     for (const v of p.variants) {
       // builder items: only the base (roll, cup, paper); the choices come from the builder options
       const lines = isBuilderType(p.builder)
-        ? matchRecipe(p.builder, v.recipe, options.filter((o) => o.builder === p.builder).map((o) => ({ ...o, maxPortions: Math.max(1, o.maxPortions) }))).base
+        ? matchRecipe(p.builder, v.recipe, options.filter((o) => o.builder === p.builder).map((o) => ({ ...o, maxPortions: Math.max(1, o.maxPortions) })), v.buildScale || 1).base
         : v.recipe;
       recipes[v.id] = lines.map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity }));
       lines.forEach((l) => used.add(l.ingredientId));

@@ -294,7 +294,8 @@ export async function getAllSettings() {
 }
 
 /** Kitchen sections. Until the owner saves their own, sections come from the menu's categories:
- *  Pizzas & Sides (Pizzas, Detroit Squares, Sides), Subs & Sandwiches, Juices & Mojitos; everything else (bottled drinks) is "Counter". */
+ *  Pizzas & Sides (Pizzas, Pizza Slices, Detroit Squares, Sides), Subs & Sandwiches (and Gym Food), Drinks Bar (juices, mojitos,
+ *  milkshakes, iced coffee, falooda, protein shakes); everything else (bottled drinks) is "Counter". */
 export async function getKitchenSettings(): Promise<KitchenSettings> {
   const row = await db.setting.findUnique({ where: { key: "kitchen" } });
   if (row) return { ...DEFAULTS.kitchen, ...(row.value as object) } as KitchenSettings;

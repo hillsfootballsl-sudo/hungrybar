@@ -185,6 +185,7 @@ const productSchema = z.object({
         price: num.min(0),
         royalty: num.min(0),
         charity: num.min(0),
+        buildScale: num.min(0.2).max(5).optional(),
         active: z.boolean(),
         recipe: z.array(z.object({ ingredientId: z.string(), quantity: num.positive() })),
       }),
@@ -212,7 +213,7 @@ export async function saveProduct(input: unknown) {
       // variants: update existing, create new, deactivate removed (keeps order history intact)
       const keep: string[] = [];
       for (const [i, v] of d.variants.entries()) {
-        const data = { name: v.name, sizeId: d.kind === "PIZZA" ? v.sizeId : null, price: v.price, royalty: v.royalty, charity: v.charity, active: v.active, sortOrder: i };
+        const data = { name: v.name, sizeId: d.kind === "PIZZA" ? v.sizeId : null, price: v.price, royalty: v.royalty, charity: v.charity, ...(v.buildScale ? { buildScale: v.buildScale } : {}), active: v.active, sortOrder: i };
         const row = v.id ? await tx.productVariant.update({ where: { id: v.id }, data }) : await tx.productVariant.create({ data: { ...data, productId: p.id } });
         keep.push(row.id);
         await tx.recipeLine.deleteMany({ where: { variantId: row.id } });

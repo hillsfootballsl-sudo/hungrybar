@@ -33,10 +33,12 @@ One system for **Hungry Bar, Hill Food Square, Dehiwala**:
   - A **live drawing of the pizza** that changes with every tap, next to the photo.
   - Also covers **Build Your Own** and Detroit squares.
 - **Build your own juice, mini sub and sandwich** (and **Customise** on every juice, sub and sandwich on the menu). Same live builder screen as the pizza, with a realistic picture that changes with every tap.
-  - **Juice:** up to **3 fruits share one glass** (tap a fruit again for more of it: 2 mango + 1 pineapple = ⅔ + ⅓ of the glass), sweetness (none / less / normal / extra), ice, and extras (mint, lime squeeze, soda top-up). A glass is the item's price plus the fruits' price difference, averaged by their share of the glass and rounded to Rs 10.
+  - **Juice:** up to **3 fruits share one glass** (tap a fruit again for more of it: 2 mango + 1 pineapple = ⅔ + ⅓ of the glass), sweetness (none / less / normal / extra), ice, and extras (mint, lime squeeze, soda top-up, **whey protein scoop**, cashew crumble). A glass is the item's price plus the fruits' price difference, averaged by their share of the glass and rounded to Rs 10.
+  - **Two cup sizes:** juices come in **Regular 350 ml** and **Large 450 ml**. A Large uses 1.3× the fruit and sugar (set per size in Admin → Menu → the item: *Size × (fruit, sugar)*); stock, nutrition and the recipe sheet follow the size. Fruit top-ups cost the same on both sizes.
   - **Mini sub & sandwich:** toasted or soft bread, sauces, meats, cheese and veggies, each None / Regular / Extra. A build-your-own needs at least one filling.
   - **Real orders:** prices are checked again on the server, stock is deducted for exactly what was chosen (each fruit by its share of the glass), and nutrition and allergens follow the choices.
-  - Change the choices, amounts and prices in **Admin → Builders & recipes**. Any juice, sub or sandwich can be made customisable in its product page (**Customers can change it**). Recipe lines that match a choice (Mango 250 g) become what it comes with.
+  - Change the choices, amounts and prices in **Admin → Builders & recipes**. Any juice, sub or sandwich can be made customisable in its product page (**Customers can change it**). Recipe lines that match a choice (Mango 170 g) become what it comes with.
+- **Add-ons on drinks and gym food.** Items whose category has add-ons show them as tick chips on the card (e.g. **+ Whey scoop Rs 500**, **+ Milk protein boost Rs 250** on shakes, iced coffee and protein shakes; **+ Extra chicken**, **+ Boiled egg** on gym food). The price, calories and protein update as they're ticked; stock is deducted for them. On the POS each add-on is its own button under the item.
 - **Hungry Deals (combos).** Customers pick each item in the deal, and pricier picks show a small top-up. The deal price is never more than ordering separately.
 - **Cart.** Edit items, apply a coupon, **use points to claim free rewards**, and see delivery fees.
 - **Checkout.**
@@ -205,7 +207,7 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
 - **Customers and points.** Look up the customer by phone to see their **points** and tap "Use points" to claim rewards. Points to be earned show on the ticket.
 - **Payments.** Cash keypad with change, card, and pay-later tabs. A manager PIN approves discounts and voids. Shifts track the cash drawer and print a Z report.
 - **Printing.** Bluetooth (Chrome on Android), the RawBT app, or the normal print dialog. Prints receipts with points, kitchen tickets, and opens the cash drawer.
-- **Kitchen tickets by section.** Each kitchen gets its own ticket (KOT) on its own printer: **Pizzas & Sides** (Pizzas, Detroit Squares, garlic bread, lasagna and the other sides), **Subs & Sandwiches**, **Juices & Mojitos**. Water and anything not in a kitchen go on the **Counter** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
+- **Kitchen tickets by section.** Each kitchen gets its own ticket (KOT) on its own printer: **Pizzas & Sides** (Pizzas, Pizza Slices, Detroit Squares, garlic bread, lasagna and the other sides), **Subs & Sandwiches** (and Gym Food), **Drinks Bar** (juices, mojitos, milkshakes, iced coffee, falooda, protein shakes). Water and anything not in a kitchen go on the **Counter** ticket, which the main receipt printer prints. Deals are split into their parts, and each ticket lists the order's other sections so the counter knows what to wait for. If a section's printer can't be reached, its ticket prints on the main printer marked `** PIZZA PRINTER OFFLINE **`. Change the sections and their categories in Admin → Receipt designer → *Kitchen tickets by section*.
 
 ### New online orders: ring → accept → print
 - **The POS rings.** A new website/app or table-QR order rings the POS and fills the screen: **"New order received!"** with the customer, phone, address, items, note and total. It rings **non-stop with a loud phone ring** (and the tab title flashes) until someone **accepts it** or taps **Check / reject** to look at it. If a checked order is still waiting 3 minutes later, it rings again. Opening **Orders** also counts as checking the orders waiting at that moment; an order that comes in while Orders is open still rings and pops up.
@@ -218,10 +220,10 @@ Open **`hungrybar.lk/tv`** for the links, live previews and tips. On each TV's b
 
 ### Kitchen display & rider app
 - **Kitchen display:** New → Making → Ready, with timers and combo items spelled out. It rings when an accepted order arrives.
-- **A tablet for each kitchen section.** Open `/kitchen` on each tablet and tap its section at the top (**Pizzas & Sides**, **Subs & Sandwiches**, **Juices & Mojitos**, **Counter**); the tablet remembers it (or open `/kitchen?s=pizza`). That tablet shows **only its own items**, rings only for them, and has its own **Start** and **Done** buttons. Each order also shows how the other sections are getting on (⏳ / 🔥 / ✅). The order moves to *Preparing* at the first Start and to **Ready** (customer told, rider called) only when **every section in it is done**. **All sections** is the old all-in-one view. The POS **Orders → Active** list shows the same section progress on every order.
+- **A tablet for each kitchen section.** Open `/kitchen` on each tablet and tap its section at the top (**Pizzas & Sides**, **Subs & Sandwiches**, **Drinks Bar**, **Counter**); the tablet remembers it (or open `/kitchen?s=pizza`). That tablet shows **only its own items**, rings only for them, and has its own **Start** and **Done** buttons. Each order also shows how the other sections are getting on (⏳ / 🔥 / ✅). The order moves to *Preparing* at the first Start and to **Ready** (customer told, rider called) only when **every section in it is done**. **All sections** is the old all-in-one view. The POS **Orders → Active** list shows the same section progress on every order.
 - **Clear making steps for custom items.** Anything built or changed by the customer shows step by step what goes in, in making order, with amounts: e.g. *Blend: Mango 165 g (⅔ glass)*, *Meat: Tandoori Chicken · 70 g*. Changes are tagged in colour: **EXTRA**, **NO** (crossed out), **LESS**, **CHANGED**. The same steps print on the kitchen tickets (`++` extra, `XX` no, `--` less, `>>` changed). Menu items ordered exactly as they are just show their name.
 - **Kitchen recipe book (SOP sheets)** at `/kitchen/sop` (📖 **Recipes** on the kitchen screen, **Recipe book** in the staff app). One sheet per menu item, made for a tablet:
-  - Tabs per kitchen (**Pizzas & Sides**, **Subs & Sandwiches**, **Juices & Mojitos**, **Counter**) plus **Deals**, with a picture tile per item and a search box. A tablet opens on its own kitchen.
+  - Tabs per kitchen (**Pizzas & Sides**, **Subs & Sandwiches**, **Drinks Bar**, **Counter**) plus **Deals**, with a picture tile per item and a search box. A tablet opens on its own kitchen.
   - Each sheet: a picture of the finished item; **Ready in**, oven temperature and time (or press / blender seconds), slices; **Get ready** with every ingredient and its grams or ml and the box/cup; **Before you start** (hand washing, gloves, sanitising, date labels); big numbered steps, each with a drawing (pizzas build up layer by layer: dough, sauce, cheese, meat, veg, baked, cut), a picture of each ingredient with its amount, and a **timer** on baking, toasting and blending that beeps when done; **Check before it goes out**.
   - Pizzas: switch size and crust on the sheet; the dough weight, stretch size, bake time and slices follow. Thin crust gets the rolling-pin step. Detroit Box: oil the pan, press the dough, cheese to the pan edges, sauce stripes, bake, loosen and cut squares. Build-your-own juice / sub / sandwich sheets list every choice with one portion's grams, plus a **portion chart**.
   - **▶ Step by step** shows one big step at a time with Back / Next (arrow keys work), for wet hands.
@@ -305,6 +307,21 @@ Pizza, sub and sandwich prices, pizza royalty and charity, and the sub/sandwich 
 
 Mini subs: Cheese 510, Tandoori Chicken 560, Spicy Chicken 560, Beef 740. Sandwiches: Grilled Cheese 490, Tandoori Chicken 540, Spicy Chicken 540, Beef 720. The sizes are now 7, 9 and 12 inch (the old 1, 2 and 4 Person rows, renamed). Detroit squares, the Hungry Deals and Mix Meat Special are hidden, not deleted: switch them back on in Admin → Menu.
 
+**Drinks bar, slices and gym menu (Dec 2026 guide)**, added to the live menu by the migration `20261231120000_menu_guide` (the data is in `prisma/menuGuide.ts`; new stock items start at 0):
+
+| Section | Items (Rs) |
+|---|---|
+| Pizza Slices (⅛ of the 12 inch, grab & go) | Margherita 390 · Veg Loaded 460 · Double Cheese 490 · Spicy Chicken 530 · Tandoori Chicken 550 · Chicken Pepperoni 550 · Beef 590 · Beef Pepperoni 590 · **Slice & Mojito** deal (2 slices + a mojito) 1,590 |
+| Fresh Juices, Regular 350 ml / Large 450 ml | Lime 350/420 · Watermelon 450/550 · Papaya 450/550 · Pineapple 490/590 · Mango 590/690 · Avocado 650/790 · Build your own 450/550 |
+| Monin Mojitos, 450 ml | Classic Mint 590 · Passion Fruit 650 · Watermelon 650 · Green Apple 650 (new) · Strawberry 690 · Blue Lagoon 690 · Lychee Rose 690 (new) |
+| Milkshakes, 450 ml | Banana Kithul 750 · Classic Vanilla 850 · Mango 890 · Chocolate Fudge 890 · Cookies & Cream 990 |
+| Iced Coffee, 450 ml | Ceylon Kopi 690 · Iced Latte 750 · Coffee Frappe 790 · Iced Caramel / Hazelnut / Vanilla Latte 850 · Iced Mocha 850 |
+| Falooda | Classic 750 · Royal Dry Fruit 1,090 |
+| Protein Shakes | With whey: Lean Choco Protein 1,090 · Banana Power 1,190 · Protein Iced Coffee 1,190 · Mango Protein Smoothie 1,290. No whey: Lean Chocolate Milk 850 · Peanut Banana Gainer 950 · Peanut Coffee Protein 950 |
+| Gym Food | Chicken & Egg Protein Sandwich 790 · Double Chicken Lean Sub 820 · Gym Breakfast Box 1,190 · Tandoori Chicken Protein Bowl 1,290 · **Gym Power Combo** (box + no-whey shake) 1,890 · **Protein Pizza** 7" 1,890 (in Pizzas) |
+
+Supplier costs for the new stock items (Monin Rs 7.1/ml, whey Rs 10/g, milk Rs 0.55/ml…) are estimates: correct them in Admin → Stock so the profit reports are right.
+
 The rest are **placeholders** — edit them in admin:
 
 | What | Where to fix | Placeholder |
@@ -313,7 +330,6 @@ The rest are **placeholders** — edit them in admin:
 | Sauce | same | 40g scoop, Rs 60 on 7"; 60g/Rs 90 on 9"; 75g/Rs 110 on 12" |
 | Dough | Sizes | 180 / 270 / 320 g (yours). Detroit 200 g (guess) |
 | Ingredient costs & opening stock | Admin → Stock | All guesses — **do a full stock count first** |
-| Fresh juice & mojito names/prices | Admin → Menu | Guesses (e.g. Watermelon 450, Mojito 590) |
 | Mini sub & sandwich recipes | Admin → Menu → each item | 70g meat, 15g sauce, 20g mayo per 8" sub; sub roll Rs 70 |
 | Combo deals & top-ups | Admin → Menu → Hungry Deals | Suggested: Solo Hungry 1,490 · Couple's 2,750 · Family Feast 4,790 · Sub Squad 1,690 · Detroit Duo 2,590 |
 | Rewards menu & bonuses | Admin → Customers & rewards / Settings | 150–1,650 pts; welcome 100; birthday 200 |

@@ -464,6 +464,64 @@ function dollop(c: Ctx, col: RGB, r: Rand) {
   spot(c, -10, -6, 10, [255, 255, 255], 0.5);
 }
 
+/** A level scoop of whey protein powder */
+function whey(c: Ctx, r: Rand) {
+  // the scoop's handle
+  c.strokeStyle = "#E9E4DA";
+  c.lineWidth = 9;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(18, 14);
+  c.lineTo(44, 40);
+  c.stroke();
+  // the cup of the scoop
+  c.fillStyle = "#F4F1EA";
+  c.beginPath();
+  c.ellipse(-4, 6, 34, 22, 0, 0, TAU);
+  c.fill();
+  c.strokeStyle = "rgba(0,0,0,.18)";
+  c.lineWidth = 2;
+  c.stroke();
+  // the powder, levelled with a little mound
+  const p = blob(-4, -2, 28, 18, r, 0.12, 10);
+  const g = c.createRadialGradient(-12, -10, 2, -4, 0, 32);
+  g.addColorStop(0, "#FFF6E2");
+  g.addColorStop(1, "#E7D3AE");
+  c.fillStyle = g;
+  c.fill(p);
+  for (let i = 0; i < 26; i++) {
+    const a = r() * TAU, d = Math.sqrt(r()) * 22;
+    dot(c, -4 + Math.cos(a) * d, -2 + Math.sin(a) * d * 0.6, 0.8 + r() * 1.2, [214, 190, 150], 0.5);
+  }
+  spot(c, -14, -8, 10, [255, 255, 255], 0.55);
+}
+
+/** Toasted cashew pieces */
+function cashew(c: Ctx, r: Rand) {
+  const nuts: [number, number, number][] = [[-14, -10, -0.5], [16, -6, 0.6], [0, 16, 2.4]];
+  for (const [x, y, a] of nuts) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(a + (r() - 0.5) * 0.3);
+    const p = new Path2D();
+    p.moveTo(-18, -4);
+    p.bezierCurveTo(-18, -22, 18, -24, 20, -2);
+    p.bezierCurveTo(21, 12, 10, 16, 6, 8);
+    p.bezierCurveTo(2, 0, -6, 4, -8, 10);
+    p.bezierCurveTo(-12, 16, -18, 8, -18, -4);
+    const g = c.createLinearGradient(-18, -20, 18, 14);
+    g.addColorStop(0, "#F6DDA8");
+    g.addColorStop(1, "#C98E4A");
+    c.fillStyle = g;
+    c.fill(p);
+    c.strokeStyle = "rgba(110,60,20,.35)";
+    c.lineWidth = 1.5;
+    c.stroke(p);
+    spot(c, -4, -10, 6, [255, 255, 255], 0.45);
+    c.restore();
+  }
+}
+
 const MAYO: RGB = [246, 240, 214];
 const KETCHUP: RGB = [196, 36, 24];
 const sauceRGB = (visual: string): RGB => (visual === "mayo" || /mayo|garlic|white/i.test(visual) ? MAYO : /bbq/i.test(visual) ? [96, 40, 18] : /chil|peri/i.test(visual) ? [214, 70, 20] : KETCHUP);
@@ -481,6 +539,8 @@ export function drawOption(c: Ctx, visual: string, r: Rand) {
     case "lime": return lime(c, r);
     case "mint": return mint(c, r);
     case "soda": return soda(c, r);
+    case "whey": return whey(c, r);
+    case "cashew": return cashew(c, r);
     case "sugar0": case "sugar1": case "sugar2": case "sugar3": return sugar(c, Number(visual.slice(-1)));
     case "ice0": case "ice1": case "ice2": return ice(c, Number(visual.slice(-1)));
     case "toasted": return rollPiece(c, true, r);

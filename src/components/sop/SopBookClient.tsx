@@ -1,6 +1,6 @@
 "use client";
 // The kitchen recipe book on the tablet: every menu item by kitchen section (Pizzas & Sides,
-// Subs & Sandwiches, Juices & Mojitos…), each opening its recipe sheet. A tablet opens on its own
+// Subs & Sandwiches, Drinks Bar…), each opening its recipe sheet. A tablet opens on its own
 // kitchen section (the same one the kitchen screen remembers).
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";

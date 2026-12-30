@@ -9,7 +9,7 @@
 // - everything else: the item's recipe lines
 // Times, temperatures, stretch sizes and slices come from Admin → Kitchen recipes (SopSettings), and
 // each item can change its own wording, add steps and checks (ProductSop).
-import { BUILD_GROUPS, optionsOf } from "./build";
+import { BUILD_GROUPS, buildScale, optionsOf } from "./build";
 import type { CartLine, Catalog, CatBuildOption, CatProduct, CatSize, CatTopping, ComboPick, ToppingGroup } from "./types";
 
 // ───────── settings and per-item changes ─────────
@@ -390,6 +390,8 @@ function builderSteps(cat: Catalog, book: SopBook, sheet: SopSheet, product: Cat
   const opts = optionsOf(cat, type);
   const byGroup = (g: string) => opts.filter((o) => o.group === g);
   const base = builderBase(book, product, sheet.variantId);
+  // a Large juice: more fruit and sugar (extras stay one portion)
+  const scale = buildScale(product, sheet.variantId);
   const food = ingAmounts(book, base, (i) => !i.packaging);
   const pack = ingAmounts(book, base, (i) => i.packaging);
   const showAll = own && !fromOrder; // the recipe book page of a build-your-own item: every choice, per portion
@@ -397,13 +399,14 @@ function builderSteps(cat: Catalog, book: SopBook, sheet: SopSheet, product: Cat
   const amountsOf = (g: string): SopAmount[] => {
     const group = BUILD_GROUPS[type].find((x) => x.key === g)!;
     const gOpts = byGroup(g);
-    if (showAll) return gOpts.filter((o) => o.quantity > 0).map((o) => optAmount(o, o.quantity, null, group.mode === "SHARE" ? "full glass" : "1 portion"));
+    const f = group.mode === "ADD" ? 1 : scale;
+    if (showAll) return gOpts.filter((o) => o.quantity > 0).map((o) => optAmount(o, o.quantity * f, null, group.mode === "SHARE" ? "full glass" : "1 portion"));
     if (group.mode === "SHARE") {
       const parts = gOpts.reduce((n, o) => n + sel(build, o.id), 0);
       const changed = gOpts.some((o) => sel(build, o.id) !== (b.defaults[o.id] ?? 0));
       return gOpts
         .filter((o) => sel(build, o.id) > 0)
-        .map((o) => optAmount(o, (o.quantity * sel(build, o.id)) / (parts || 1), !own && changed ? "swap" : null, parts > 1 ? `${sel(build, o.id)}/${parts} of the glass` : undefined));
+        .map((o) => optAmount(o, ((o.quantity * sel(build, o.id)) / (parts || 1)) * f, !own && changed ? "swap" : null, parts > 1 ? `${sel(build, o.id)}/${parts} of the glass` : undefined));
     }
     const out: SopAmount[] = [];
     for (const o of gOpts) {
@@ -411,7 +414,7 @@ function builderSteps(cat: Catalog, book: SopBook, sheet: SopSheet, product: Cat
       const d = own ? 0 : b.defaults[o.id] ?? 0;
       if (!n && !d) continue;
       if (group.mode === "ONE") {
-        if (n) out.push(optAmount(o, o.quantity, !own && !d ? "swap" : null));
+        if (n) out.push(optAmount(o, o.quantity * f, !own && !d ? "swap" : null));
         continue;
       }
       out.push(optAmount(o, o.quantity * n, pizzaFlag(own, n, d), n > 1 ? `${n} portions` : undefined));
@@ -653,9 +656,12 @@ export function sopSheet(cat: Catalog, book: SopBook, choice: SopChoice, opts: {
   if (choice.productId && !product) return null;
   const own = product ? book.products[product.id]?.sop ?? null : null;
   const pizzaSizes = product?.kind === "PIZZA" ? product.variants.filter((v) => v.sizeId).map((v) => ({ id: v.sizeId!, variantId: v.id, label: v.name })) : [];
-  const sizeId = choice.sizeId ?? (product?.kind === "PIZZA" ? pizzaSizes.find((x) => x.variantId === choice.variantId)?.id ?? pizzaSizes[0]?.id : null) ?? (product ? null : cat.sizes.find((s) => s.inBuilder)?.id ?? null);
+  // other items with sizes (a Regular 350 ml / Large 450 ml juice): the book's size switch picks the variant
+  const itemSizes = product && product.kind === "ITEM" && product.variants.length > 1 ? product.variants : [];
+  const pickedSize = itemSizes.find((v) => v.id === choice.sizeId);
+  const sizeId = pickedSize ? null : choice.sizeId ?? (product?.kind === "PIZZA" ? pizzaSizes.find((x) => x.variantId === choice.variantId)?.id ?? pizzaSizes[0]?.id : null) ?? (product ? null : cat.sizes.find((s) => s.inBuilder)?.id ?? null);
   const kind = sopKind(cat, book, product, sizeId);
-  const variant = product?.kind === "PIZZA" ? product.variants.find((v) => v.sizeId === sizeId) : product?.variants.find((v) => v.id === choice.variantId) ?? product?.variants[0];
+  const variant = product?.kind === "PIZZA" ? product.variants.find((v) => v.sizeId === sizeId) : pickedSize ?? product?.variants.find((v) => v.id === choice.variantId) ?? product?.variants[0];
   const isPizza = kind === "PIZZA" || kind === "DETROIT";
   const crustId = isPizza && kind === "PIZZA" ? choice.crustId ?? cat.crusts[0]?.id ?? null : null;
   const sheet: SopSheet = {
@@ -664,9 +670,9 @@ export function sopSheet(cat: Catalog, book: SopBook, choice: SopChoice, opts: {
     kind,
     section: sectionOf(book, product?.id ?? null),
     variant: "",
-    sizes: isPizza ? (product ? pizzaSizes.map((x) => ({ id: x.id, label: x.label })) : cat.sizes.filter((s) => s.inBuilder).map((s) => ({ id: s.id, label: s.name }))) : [],
+    sizes: isPizza ? (product ? pizzaSizes.map((x) => ({ id: x.id, label: x.label })) : cat.sizes.filter((s) => s.inBuilder).map((s) => ({ id: s.id, label: s.name }))) : itemSizes.map((v) => ({ id: v.id, label: v.name })),
     crusts: kind === "PIZZA" ? cat.crusts.map((c) => ({ id: c.id, label: c.name })) : [],
-    sizeId: isPizza ? sizeId : null,
+    sizeId: isPizza ? sizeId : itemSizes.length ? variant?.id ?? null : null,
     crustId,
     variantId: variant?.id ?? null,
     stats: { handsOn: HANDS_ON[kind], cookMins: own?.mins && own.mins > 0 ? own.mins : null, temp: own?.temp && own.temp > 0 ? own.temp : null, makes: null },

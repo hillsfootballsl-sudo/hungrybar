@@ -12,7 +12,7 @@ export interface CostCtx {
   crusts: Map<string, { doughId: string | null; doughFactor: number }>;
   defaultCrustId: string | null;
   toppings: Map<string, { ingredientId: string | null; sizes: Map<string, number> }>;
-  variants: Map<string, { productId: string; sizeId: string | null; royalty: number; charity: number; recipe: { ingredientId: string; quantity: number }[] }>;
+  variants: Map<string, { productId: string; sizeId: string | null; royalty: number; charity: number; buildScale: number; recipe: { ingredientId: string; quantity: number }[] }>;
   addons: Map<string, { ingredientId: string | null; quantity: number }>;
   products: Map<string, { kind: string; toppings: Record<string, number>; variants: { id: string; sizeId: string | null }[]; builder: BuilderType | null }>;
   buildOptions: { id: string; builder: string; group: string; ingredientId: string | null; quantity: number; maxPortions: number; isDefault: boolean; active: boolean }[];
@@ -41,7 +41,7 @@ export async function loadCostCtx(tx: Tx = db): Promise<CostCtx> {
     variants: new Map(
       variants.map((v) => [
         v.id,
-        { productId: v.productId, sizeId: v.sizeId, royalty: v.royalty, charity: v.charity, recipe: v.recipe.map((r) => ({ ingredientId: r.ingredientId, quantity: r.quantity })) },
+        { productId: v.productId, sizeId: v.sizeId, royalty: v.royalty, charity: v.charity, buildScale: v.buildScale || 1, recipe: v.recipe.map((r) => ({ ingredientId: r.ingredientId, quantity: r.quantity })) },
       ]),
     ),
     addons: new Map(addons.map((a) => [a.id, { ingredientId: a.ingredientId, quantity: a.quantity }])),
@@ -133,9 +133,9 @@ export function costLine(ctx: CostCtx, input: CartLine): LineCost {
     if (v && builder) {
       // a built juice / sub / sandwich: the recipe's base (roll, cup…) plus every choice
       const opts = ctx.buildOptions.filter((o) => o.builder === builder && o.active);
-      const m = matchRecipe(builder, v.recipe, opts);
+      const m = matchRecipe(builder, v.recipe, opts, v.buildScale);
       for (const r of m.base) addUsage(one, r.ingredientId, r.quantity);
-      for (const u of buildUsage(builder, opts, line.build ?? m.defaults)) addUsage(one, u.ingredientId, u.quantity);
+      for (const u of buildUsage(builder, opts, line.build ?? m.defaults, v.buildScale)) addUsage(one, u.ingredientId, u.quantity);
       royalty = v.royalty;
       charity = v.charity;
     } else if (v) {

@@ -102,6 +102,8 @@ export interface CatProduct {
     baseNut: CatNut | null;
     /** true for "Build your own" items: everything inside is the customer's choice */
     own: boolean;
+    /** items with more than one size (Regular / Large juice): variantId -> amounts scale and the nutrition of that size's base */
+    sizes?: Record<string, { scale: number; baseNut: CatNut | null }>;
   };
 }
 

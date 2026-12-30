@@ -65,13 +65,19 @@ export async function loadCatalog(opts: { includeInactive?: boolean } = {}): Pro
         benefit: x?.n.benefit ?? null,
       };
     });
-  const buildOf = (p: { builder: string | null; variants: { recipe: { ingredientId: string; quantity: number }[] }[] }) => {
+  const buildOf = (p: { builder: string | null; variants: { id: string; buildScale: number; recipe: { ingredientId: string; quantity: number }[] }[] }) => {
     if (!isBuilderType(p.builder) || !p.variants[0]) return undefined;
     const type = p.builder;
     const opts = buildOpts.filter((o) => o.builder === type);
-    const m = matchRecipe(type, p.variants[0].recipe, opts);
+    const first = p.variants[0];
+    const m = matchRecipe(type, first.recipe, opts, first.buildScale || 1);
     const own = !buildOptions.some((o) => o.builder === type && o.group !== "BREAD" && o.group !== "SWEET" && o.group !== "ICE" && m.defaults[o.id]);
-    return { type, defaults: m.defaults, baseNut: recipeNut(m.base).nut, own };
+    // Regular / Large: each size has its own base (cup) and scales the fruit and sugar
+    const sizes =
+      p.variants.length > 1
+        ? Object.fromEntries(p.variants.map((v) => [v.id, { scale: v.buildScale || 1, baseNut: recipeNut(matchRecipe(type, v.recipe, opts, v.buildScale || 1).base).nut }]))
+        : undefined;
+    return { type, defaults: m.defaults, baseNut: recipeNut(m.base).nut, own, ...(sizes ? { sizes } : {}) };
   };
   return {
     sizes: sizes.map((s) => ({

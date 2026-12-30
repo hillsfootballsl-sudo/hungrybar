@@ -51,7 +51,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
                 featured: product.featured,
                 active: product.active,
                 sortOrder: product.sortOrder,
-                variants: product.variants.map((v) => ({ id: v.id, name: v.name, sizeId: v.sizeId ?? "", price: v.price, royalty: v.royalty, charity: v.charity, active: v.active, recipe: v.recipe.map((r) => ({ ingredientId: r.ingredientId, quantity: r.quantity })) })),
+                variants: product.variants.map((v) => ({ id: v.id, name: v.name, sizeId: v.sizeId ?? "", price: v.price, royalty: v.royalty, charity: v.charity, buildScale: v.buildScale, active: v.active, recipe: v.recipe.map((r) => ({ ingredientId: r.ingredientId, quantity: r.quantity })) })),
                 toppings: Object.fromEntries(product.toppings.map((t) => [t.toppingId, t.portions])),
               }
             : null

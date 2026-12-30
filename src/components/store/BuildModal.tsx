@@ -189,9 +189,21 @@ export function BuildModal() {
                       setVariantId(v.id);
                       buzz();
                     }}
-                    className={`h-8 rounded-full px-2.5 text-[12px] font-extrabold transition ${v.id === variant?.id ? "bg-cream text-char shadow" : "text-white/70 hover:text-white"}`}
+                    aria-label={v.name}
+                    className={`flex h-9 flex-col items-center justify-center rounded-full px-2.5 text-[12px] font-extrabold leading-none transition ${v.id === variant?.id ? "bg-cream text-char shadow" : "text-white/70 hover:text-white"}`}
                   >
-                    {v.name}
+                    {/* "Large 450 ml": the size word, with the cup size small underneath, so the item's name keeps its room */}
+                    {(() => {
+                      const m = v.name.match(/^(.+?)\s+(\d+\s?ml)$/i);
+                      return m ? (
+                        <>
+                          <span>{m[1]}</span>
+                          <span className="mt-0.5 text-[9px] font-bold opacity-70">{m[2]}</span>
+                        </>
+                      ) : (
+                        v.name
+                      );
+                    })()}
                   </button>
                 ))}
               </div>

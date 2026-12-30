@@ -9,6 +9,8 @@
 //   juice is half a glass of each, and costs the average of the two full-glass prices.
 // - An item on the menu (Mango Juice, Beef Mini Sub…) comes with what its recipe has in it; the rest
 //   of its recipe (roll, wrap paper, cup) is its base. "Build your own" items have only the base.
+// - Sizes: a Large juice has a build scale (1.3): its fruit and sugar amounts are the option amounts × 1.3.
+//   Extras (mint, a whey scoop…) stay one portion each, and prices don't change with the scale.
 import type { BuilderType, CartLine, Catalog, CatBuildOption, CatNut, CatProduct } from "./types";
 
 export type GroupMode = "ADD" | "ONE" | "SHARE";
@@ -36,7 +38,7 @@ export const BUILD_GROUPS: Record<BuilderType, BuildGroup[]> = {
     { key: "FRUIT", label: "Fruits", hint: "Pick up to 3. They share the glass", mode: "SHARE", min: 1, maxPick: 3, step: "Blend" },
     { key: "SWEET", label: "Sweetness", hint: "How sweet do you like it?", mode: "ONE", step: "Sugar" },
     { key: "ICE", label: "Ice", hint: "Crushed ice in the glass", mode: "ONE", step: "Ice" },
-    { key: "EXTRA", label: "Extras", hint: "A fresh twist on top", mode: "ADD", step: "Add" },
+    { key: "EXTRA", label: "Extras", hint: "A fresh twist, or a whey protein scoop", mode: "ADD", step: "Add" },
   ],
   SUB: SUB_GROUPS,
   SANDWICH: SUB_GROUPS,
@@ -67,7 +69,7 @@ interface MatchOption {
  * Split an item's recipe into the builder choices it comes with and its base (roll, cup, paper…).
  * Used by the catalog (for the shop) and by costing (for stock), so both always agree.
  */
-export function matchRecipe(type: BuilderType, recipe: { ingredientId: string; quantity: number }[], options: MatchOption[]) {
+export function matchRecipe(type: BuilderType, recipe: { ingredientId: string; quantity: number }[], options: MatchOption[], scale = 1) {
   const mine = options.filter((o) => groupOf(type, o.group));
   const defaults: Record<string, number> = {};
   const base: { ingredientId: string; quantity: number }[] = [];
@@ -79,7 +81,8 @@ export function matchRecipe(type: BuilderType, recipe: { ingredientId: string; q
     }
     const g = groupOf(type, hits[0].group)!;
     if (g.mode === "ONE") {
-      const best = hits.filter((o) => o.group === g.key).sort((a, b) => Math.abs(a.quantity - r.quantity) - Math.abs(b.quantity - r.quantity))[0];
+      const q = r.quantity / (scale || 1);
+      const best = hits.filter((o) => o.group === g.key).sort((a, b) => Math.abs(a.quantity - q) - Math.abs(b.quantity - q))[0];
       for (const o of mine) if (o.group === g.key) delete defaults[o.id];
       defaults[best.id] = 1;
     } else if (g.mode === "SHARE") {
@@ -106,6 +109,9 @@ export function matchRecipe(type: BuilderType, recipe: { ingredientId: string; q
 
 type Opts = CatBuildOption[];
 const sel = (build: Record<string, number>, o: { id: string }) => Math.max(0, Math.floor(build[o.id] ?? 0));
+
+/** The build scale of a size of a builder item (1 for its first size and for items with one size) */
+export const buildScale = (product: Pick<CatProduct, "build">, variantId?: string | null) => (variantId && product.build?.sizes?.[variantId]?.scale) || 1;
 
 /** Price difference of the fruits in a glass: the average of their full-glass prices, by parts */
 function sharePremium(opts: Opts, build: Record<string, number>, group: string) {
@@ -200,31 +206,36 @@ export function describeBuild(cat: Catalog, product: CatProduct, build: Record<s
 }
 
 /** Stock one item uses: option ingredient amounts (fruits by their share of the glass) */
-export function buildUsage(type: BuilderType, options: { id: string; group: string; ingredientId: string | null; quantity: number }[], build: Record<string, number>) {
+export function buildUsage(type: BuilderType, options: { id: string; group: string; ingredientId: string | null; quantity: number }[], build: Record<string, number>, scale = 1) {
   const usage: { ingredientId: string; quantity: number }[] = [];
   for (const g of BUILD_GROUPS[type]) {
     const gOpts = options.filter((o) => o.group === g.key);
     const parts = g.mode === "SHARE" ? gOpts.reduce((n, o) => n + sel(build, o), 0) : 0;
+    const f = g.mode === "ADD" ? 1 : scale;
     for (const o of gOpts) {
       const n = sel(build, o);
       if (!n || !o.ingredientId || !o.quantity) continue;
-      usage.push({ ingredientId: o.ingredientId, quantity: g.mode === "SHARE" ? (o.quantity * n) / (parts || 1) : o.quantity * n });
+      usage.push({ ingredientId: o.ingredientId, quantity: (g.mode === "SHARE" ? (o.quantity * n) / (parts || 1) : o.quantity * n) * f });
     }
   }
   return usage;
 }
 
 /** Nutrition of one built item: its base plus every choice */
-export function buildNutrition(cat: Catalog, product: CatProduct, build: Record<string, number>): { total: CatNut; complete: boolean } | null {
+export function buildNutrition(cat: Catalog, product: CatProduct, build: Record<string, number>, variantId?: string | null): { total: CatNut; complete: boolean } | null {
   const b = product.build;
-  if (!b?.baseNut) return null;
+  const size = variantId ? b?.sizes?.[variantId] : undefined;
+  const baseNut = size ? size.baseNut : b?.baseNut;
+  if (!b || !baseNut) return null;
+  const scale = size?.scale || 1;
   const add = (a: CatNut, x: CatNut, f: number): CatNut => ({ kcal: a.kcal + x.kcal * f, protein: a.protein + x.protein * f, carbs: a.carbs + x.carbs * f, fat: a.fat + x.fat * f, fibre: a.fibre + x.fibre * f, sugar: a.sugar + x.sugar * f, sodium: a.sodium + x.sodium * f });
-  let total = b.baseNut;
+  let total = baseNut;
   let complete = true;
   const opts = optionsOf(cat, b.type);
   for (const g of BUILD_GROUPS[b.type]) {
     const gOpts = opts.filter((o) => o.group === g.key);
     const parts = g.mode === "SHARE" ? gOpts.reduce((n, o) => n + sel(build, o), 0) : 0;
+    const f = g.mode === "ADD" ? 1 : scale;
     for (const o of gOpts) {
       const n = sel(build, o);
       if (!n) continue;
@@ -232,7 +243,7 @@ export function buildNutrition(cat: Catalog, product: CatProduct, build: Record<
         complete = false;
         continue;
       }
-      total = add(total, o.nut, g.mode === "SHARE" ? n / (parts || 1) : n);
+      total = add(total, o.nut, (g.mode === "SHARE" ? n / (parts || 1) : n) * f);
     }
   }
   return { total, complete };
@@ -257,9 +268,10 @@ const amount = (q: number, unit: string) => {
 };
 
 /** Step-by-step making instructions for one built item, in the order the kitchen makes it */
-export function buildSteps(cat: Catalog, product: CatProduct, build: Record<string, number>): KitchenStep[] {
+export function buildSteps(cat: Catalog, product: CatProduct, build: Record<string, number>, variantId?: string | null): KitchenStep[] {
   const b = product.build!;
   const opts = optionsOf(cat, b.type);
+  const scale = buildScale(product, variantId);
   const steps: KitchenStep[] = [];
   for (const g of BUILD_GROUPS[b.type]) {
     const gOpts = opts.filter((o) => o.group === g.key);
@@ -270,12 +282,12 @@ export function buildSteps(cat: Catalog, product: CatProduct, build: Record<stri
         const n = sel(build, o);
         if (!n) continue;
         const share = parts > 1 ? ` (${n}/${parts} glass)` : "";
-        steps.push({ step: g.step, text: `${o.name} ${amount((o.quantity * n) / (parts || 1), o.unit)}${share}`.trim(), flag: !b.own && changed ? "swap" : null });
+        steps.push({ step: g.step, text: `${o.name} ${amount(((o.quantity * n) / (parts || 1)) * scale, o.unit)}${share}`.trim(), flag: !b.own && changed ? "swap" : null });
       }
     } else if (g.mode === "ONE") {
       const o = gOpts.find((x) => sel(build, x) > 0);
       if (!o) continue;
-      const q = amount(o.quantity, o.unit);
+      const q = amount(o.quantity * scale, o.unit);
       steps.push({ step: g.step, text: `${o.name}${q ? ` · ${q}` : ""}`, flag: b.defaults[o.id] ? null : "swap" });
     } else {
       for (const o of gOpts) {

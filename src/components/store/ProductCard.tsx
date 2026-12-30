@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { buildFromPrice } from "@/lib/build";
-import { isHighProtein, productNutrition } from "@/lib/nutrition";
+import { isHighProtein, lineNutrition, productNutrition } from "@/lib/nutrition";
 import { fromPrice, money, priceLine } from "@/lib/pricing";
 import type { CatProduct } from "@/lib/types";
 import { HighProteinBadge, MacroLine } from "./Nutrition";
@@ -29,6 +29,9 @@ export function ProductCard({ p }: { p: CatProduct }) {
   const [sizeId, setSizeId] = useState(sizes[Math.min(1, sizes.length - 1)]?.id ?? "");
   const [crustId, setCrustId] = useState(cat.crusts[0]?.id ?? "");
   const [variantId, setVariantId] = useState(p.variants[0]?.id ?? "");
+  // add-ons of this item's category (an extra whey scoop on a shake, a boiled egg on a bowl)
+  const addons = p.kind === "ITEM" && !p.build ? cat.addons.filter((a) => a.categoryId === p.categoryId) : [];
+  const [picked, setPicked] = useState<Record<string, number>>({});
   const [added, setAdded] = useState(false);
   const fav = s.favourites.includes(p.id);
   const size = sizes.find((x) => x.id === sizeId);
@@ -36,12 +39,12 @@ export function ProductCard({ p }: { p: CatProduct }) {
   const line =
     p.kind === "PIZZA"
       ? ({ kind: "PIZZA", productId: p.id, sizeId, crustId: size?.shape === "RECT" ? cat.crusts[0]?.id : crustId, toppings: { ...p.toppings }, quantity: 1 } as const)
-      : ({ kind: "ITEM", productId: p.id, variantId, quantity: 1 } as const);
+      : ({ kind: "ITEM", productId: p.id, variantId, quantity: 1, ...(Object.keys(picked).length ? { addons: picked } : {}) } as const);
   const builder = p.kind === "ITEM" && !!p.build;
   const own = !!p.build?.own;
   const price = p.kind === "COMBO" ? fromPrice(p) : own ? buildFromPrice(cat, p) : priceLine(cat, { ...line, key: "x" }).unitPrice;
   // a build-your-own item has nothing in it until you build it
-  const nut = p.kind === "COMBO" || own ? null : productNutrition(cat, p, sizeId, line.kind === "PIZZA" ? line.crustId : undefined, variantId);
+  const nut = p.kind === "COMBO" || own ? null : line.kind === "ITEM" ? lineNutrition(cat, line) : productNutrition(cat, p, sizeId, line.crustId, variantId);
   const openBuilder = () => s.openBuild({ productId: p.id, line: { key: "x", kind: "ITEM", productId: p.id, variantId, quantity: 1 } });
 
   // savings for combos: cheapest separate price vs deal price
@@ -62,6 +65,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
       if (p.kind === "COMBO") return s.openCombo({ productId: p.id });
       if (own) return openBuilder();
       s.add(line);
+      setPicked({});
       setAdded(true);
       setTimeout(() => setAdded(false), 1200);
     });
@@ -126,6 +130,25 @@ export function ProductCard({ p }: { p: CatProduct }) {
           {p.kind === "ITEM" && p.variants.length > 1 && (
             <div className="mb-3 flex gap-2">
               <Select label="Select Size" value={variantId} onChange={setVariantId} options={p.variants.map((v) => ({ value: v.id, label: v.name }))} />
+            </div>
+          )}
+          {addons.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Add-ons">
+              {addons.map((a) => {
+                const on = (picked[a.id] ?? 0) > 0;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setPicked((x) => (on ? Object.fromEntries(Object.entries(x).filter(([id]) => id !== a.id)) : { ...x, [a.id]: 1 }))}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${on ? "border-char bg-char text-white" : "border-char-200 bg-white text-char-600 hover:border-char"}`}
+                  >
+                    {on ? "✓ " : "+ "}
+                    {a.name} <span className={on ? "text-white/70" : "text-char-400"}>{money(a.price)}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className="flex items-end justify-between gap-2">

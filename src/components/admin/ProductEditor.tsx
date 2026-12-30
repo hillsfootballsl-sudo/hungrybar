@@ -9,13 +9,17 @@ import { PhotoUpload } from "./PhotoUpload";
 import type { Catalog } from "@/lib/types";
 
 type Ing = { id: string; name: string; unit: string; costPerUnit: number; isPackaging: boolean };
-type Variant = { id?: string; name: string; sizeId: string; price: number; royalty: number; charity: number; active: boolean; recipe: { ingredientId: string; quantity: number }[] };
+type Variant = { id?: string; name: string; sizeId: string; price: number; royalty: number; charity: number; buildScale?: number; active: boolean; recipe: { ingredientId: string; quantity: number }[] };
 type Opt = { productId: string; sizeId: string | null; variantId: string | null; upcharge: number };
 type Slot = { label: string; quantity: number; options: Opt[] };
 type P = { id?: string; name: string; description: string; categoryId: string; kind: "PIZZA" | "ITEM" | "COMBO"; builder?: string; isVeg: boolean; art: string; image: string; tags: string[]; featured: boolean; active: boolean; sortOrder: number; variants: Variant[]; toppings: Record<string, number>; slots: Slot[] };
 type Choice = { id: string; name: string; kind: string; variants: { id: string; name: string; sizeId: string | null; price: number }[] };
 
-const ARTS = ["juice:#F25C54", "juice:#F7C548", "juice:#FFA62B", "juice:#A7C957", "mojito:#B8E986", "mojito:#FF5D73", "mojito:#3AB0FF", "panini", "lasagna", "garlicbread", "water"];
+const ARTS = [
+  "juice:#F25C54", "juice:#F7C548", "juice:#FFA62B", "juice:#A7C957", "mojito:#B8E986", "mojito:#FF5D73", "mojito:#3AB0FF",
+  "shake:#F7E7C6", "shake:#6B3A1F", "shake:#FFC145", "coffee:#6F4426", "falooda:#F9C5D5", "protein:#2F2F2F", "slice:#B5452A", "slice:#3F9D45", "bowl:#C8662B", "box:#C8662B",
+  "panini", "lasagna", "garlicbread", "water",
+];
 
 export function ProductEditor({ catalog, categories, ingredients, sizes, dough, toppingIngredient, initial, choices, charityRule }: {
   catalog: Catalog; categories: { id: string; name: string }[]; ingredients: Ing[]; choices: Choice[];
@@ -92,7 +96,7 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
                   <option value="SUB">Mini sub builder (bread, sauces, meat, cheese, veg)</option>
                   <option value="SANDWICH">Sandwich builder (bread, sauces, meat, cheese, veg)</option>
                 </select>
-                <span className="mt-1 block text-xs text-char-400">Recipe lines that match a builder choice (e.g. Mango 250 g) become what it comes with; the rest (cup, roll, paper) stays as its base.</span>
+                <span className="mt-1 block text-xs text-char-400">Recipe lines that match a builder choice (e.g. Mango 170 g) become what it comes with; the rest (cup, roll, paper) stays as its base.</span>
               </label>
               <div className="md:col-span-2">
                 <span className="label">Illustration</span>
@@ -191,9 +195,15 @@ export function ProductEditor({ catalog, categories, ingredients, sizes, dough, 
                     <button type="button" className="text-sm text-tomato" onClick={() => setP({ ...p, variants: p.variants.filter((_, i) => i !== k) })}>Remove</button>
                   </div>
                   {p.kind === "ITEM" && (
-                    <div className="mt-2 grid grid-cols-2 gap-2 md:w-1/2">
+                    <div className={`mt-2 grid gap-2 ${p.builder ? "grid-cols-3 md:w-3/4" : "grid-cols-2 md:w-1/2"}`}>
                       <label><span className="label">Royalty / unit</span><input className="input" type="number" value={v.royalty} onChange={(e) => setV(k, { royalty: Number(e.target.value) })} /></label>
                       <label><span className="label">Charity / unit</span><input className="input" type="number" value={v.charity} onChange={(e) => setV(k, { charity: Number(e.target.value) })} /></label>
+                      {p.builder && (
+                        <label title="Builder fruit and sugar amounts × this. A Large juice is 1.3; extras stay one portion.">
+                          <span className="label">Size × (fruit, sugar)</span>
+                          <input className="input" type="number" step="0.05" min="0.2" max="5" value={v.buildScale ?? 1} onChange={(e) => setV(k, { buildScale: Number(e.target.value) || 1 })} />
+                        </label>
+                      )}
                       {v.price > 0 && v.charity !== ruleCharity(v.price) && (
                         <p className="col-span-2 text-xs text-char-400">
                           The charity rule says Rs {ruleCharity(v.price)}.{" "}

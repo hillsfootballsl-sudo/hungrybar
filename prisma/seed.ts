@@ -8,6 +8,10 @@ import { PrismaClient, type ToppingGroup } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { DEFAULT_BUILD_ITEMS, DEFAULT_BUILD_OPTIONS, PRESET_BUILDERS, optionId } from "../src/lib/buildDefaults";
+import {
+  CATEGORY_ORDER, CUP_350, GUIDE_ADDONS, GUIDE_CATEGORIES, GUIDE_COMBOS, GUIDE_INGREDIENTS, GUIDE_ITEMS, itemCharity, JUICE_CHARITY, JUICES, LARGE_SCALE,
+  MOJITOS, mojitoRecipe, PROTEIN_PIZZA, SLICE_CHARITY, SLICE_ROYALTY, SLICES,
+} from "./menuGuide";
 
 // Use the direct/session connection when available (works for everything, including during cloud builds)
 const seedUrl = new URL(process.env.DIRECT_URL || process.env.DATABASE_URL || "");
@@ -75,16 +79,20 @@ async function main() {
     { name: "Mint Leaves", category: "VEG", stock: 800, low: 150, cost: 1.5, sup: supVeg.id },
     { name: "Sugar Syrup", unit: "ml", category: "BEVERAGE", stock: 5000, low: 1000, cost: 0.15 },
     { name: "Soda Water", unit: "ml", category: "BEVERAGE", stock: 12000, low: 2400, cost: 0.12 },
-    { name: "Blue Curacao Syrup (non-alc)", unit: "ml", category: "BEVERAGE", stock: 1500, low: 300, cost: 1.2 },
     { name: "Water Bottle 500ml", unit: "pcs", category: "BEVERAGE", stock: 48, low: 12, cost: 60 },
     { name: "Pizza Box 7 inch", unit: "pcs", category: "PACKAGING", stock: 200, low: 40, cost: 60, pack: true, sup: supPack.id },
     { name: "Pizza Box 9 inch", unit: "pcs", category: "PACKAGING", stock: 150, low: 30, cost: 140, pack: true, sup: supPack.id },
     { name: "Pizza Box 12 inch", unit: "pcs", category: "PACKAGING", stock: 100, low: 20, cost: 140, pack: true, sup: supPack.id },
     { name: "Detroit Box", unit: "pcs", category: "PACKAGING", stock: 100, low: 20, cost: 80, pack: true, sup: supPack.id },
     { name: "Carry Bag", unit: "pcs", category: "PACKAGING", stock: 500, low: 100, cost: 2.5, pack: true, sup: supPack.id },
-    { name: "Juice Cup + Lid + Straw", unit: "pcs", category: "PACKAGING", stock: 300, low: 60, cost: 25, pack: true, sup: supPack.id },
+    { name: CUP_350, unit: "pcs", category: "PACKAGING", stock: 300, low: 60, cost: 22, pack: true, sup: supPack.id },
     { name: "Sandwich Wrap Paper", unit: "pcs", category: "PACKAGING", stock: 300, low: 60, cost: 8, pack: true, sup: supPack.id },
     { name: "Lasagna Tray", unit: "pcs", category: "PACKAGING", stock: 60, low: 15, cost: 45, pack: true, sup: supPack.id },
+    // drinks bar, slices and gym menu (prisma/menuGuide.ts)
+    ...GUIDE_INGREDIENTS.map((g) => ({
+      name: g.name, unit: g.unit, category: g.category, stock: g.stock, low: g.low, cost: g.cost, pack: g.pack,
+      sup: g.sup === "dairy" ? supDairy.id : g.sup === "veg" ? supVeg.id : g.sup === "pack" ? supPack.id : g.sup === "meat" ? supMeat.id : undefined,
+    })),
   ];
   const ing: Record<string, string> = {};
   for (const i of ingList) {
@@ -134,8 +142,9 @@ async function main() {
   }
 
   // ───────── Categories ─────────
-  const cat = async (name: string, slug: string, tagline: string, icon: string, sortOrder: number, active = true) =>
-    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "16:00", availableTo: "24:00", sortOrder, active } });
+  const menuPlace = (slug: string) => CATEGORY_ORDER.indexOf(slug) + 1;
+  const cat = async (name: string, slug: string, tagline: string, icon: string, _menuPlace: number, active = true) =>
+    db.category.create({ data: { name, slug, tagline, icon, availableFrom: "16:00", availableTo: "24:00", sortOrder: menuPlace(slug), active } });
   // Hungry Deals and Detroit Squares are kept but hidden (Admin → Menu turns them back on)
   const cDeals = await cat("Hungry Deals", "deals", "Combos that save you more", "deal", 1, false);
   const cPizza = await cat("Pizzas", "pizzas", "Freshly baked · Served hot · Hand-tossed", "pizza", 2);
@@ -145,6 +154,8 @@ async function main() {
   const cJuice = await cat("Fresh Juices", "fresh-juices", "Squeezed to order", "juice", 6);
   const cMojito = await cat("Mojitos", "mojitos", "Virgin, icy & minty", "mojito", 7);
   const cDrinks = await cat("Drinks", "drinks", "", "water", 8);
+  const guideCat: Record<string, string> = {};
+  for (const g of GUIDE_CATEGORIES) guideCat[g.slug] = (await cat(g.name, g.slug, g.tagline, g.icon, 0)).id;
   const cFav = cSnack;
 
   // ───────── Pizzas (the owner's costing sheet, Dec 2026) ─────────
@@ -170,6 +181,13 @@ async function main() {
   const pBeef = await pizza("Beef", `${base}, beef, ${veg}`, [1850, 2850, 3650], { ...loaded, Beef: 1 }, [], true, 6);
   await pizza("Chicken Pepperoni", `${base}, chicken pepperoni, ${veg}`, [1650, 2650, 3350], { ...loaded, "Chicken Pepperoni": 1 }, [], true, 7);
   const pPep = await pizza("Beef Pepperoni", `${base}, beef pepperoni, ${veg}`, [1850, 2850, 3650], { ...loaded, "Beef Pepperoni": 1 }, [], true, 8);
+  await db.product.create({
+    data: {
+      name: PROTEIN_PIZZA.name, slug: PROTEIN_PIZZA.slug, description: PROTEIN_PIZZA.desc, categoryId: cPizza.id, kind: "PIZZA", tags: ["new"], sortOrder: PROTEIN_PIZZA.sortOrder,
+      variants: { create: [{ name: s1.name, sizeId: s1.id, price: PROTEIN_PIZZA.price7, sortOrder: 0 }] },
+      toppings: { create: Object.entries(PROTEIN_PIZZA.toppings).map(([v, n]) => ({ toppingId: top[v], portions: n })) },
+    },
+  });
   const pMix = await pizza("Mix Meat Special", `${base}, tandoori chicken, beef, beef pepperoni`, [1750, 2490, 2990], { ...plain, "Tandoori Chicken": 1, Beef: 1, "Beef Pepperoni": 1 }, ["loaded"], false, 9, false);
 
   const detroit = async (name: string, desc: string, price: number, preset: Record<string, number>, sortOrder: number) =>
@@ -220,26 +238,65 @@ async function main() {
   await sub("Spicy Chicken Sandwich", "Fresh sandwich bread with spicy chicken, tomato sauce and mayonnaise", "sandwich", 540, sandwichOf(["Spicy Chicken", 60]), 7, ["spicy"]);
   await sub("Beef Sandwich", "Fresh sandwich bread with beef, tomato sauce and mayonnaise", "sandwich", 720, sandwichOf(["Beef", 60]), 8);
 
-  const juice = async (name: string, color: string, price: number, fruit: string, grams: number, sortOrder: number) =>
-    item(cJuice.id, `${name} Juice`, "Fresh fruit, blended to order", `juice:${color}`, [{ name: "Glass", price, recipe: [[fruit, grams], ["Sugar Syrup", 20], ["Juice Cup + Lid + Straw", 1]] }], sortOrder, ["veg"]);
-  const jWater = await juice("Watermelon", "#F25C54", 450, "Watermelon", 350, 1);
-  const jPine = await juice("Pineapple", "#F7C548", 490, "Pineapple", 300, 2);
-  const jMango = await juice("Mango", "#FFA62B", 590, "Mango", 250, 3);
-  const jPapaya = await juice("Papaya", "#FF8C42", 450, "Papaya", 300, 4);
-  const jAvo = await juice("Avocado", "#A7C957", 650, "Avocado", 200, 5);
-  const jLime = await juice("Lime", "#C5E063", 350, "Lime", 60, 6);
+  // Fresh juices: Regular 350 ml and Large 450 ml (the Large uses 1.3× the fruit and sugar)
+  const juiceArt: Record<string, string> = { "watermelon-juice": "#F25C54", "pineapple-juice": "#F7C548", "mango-juice": "#FFA62B", "papaya-juice": "#FF8C42", "avocado-juice": "#A7C957", "lime-juice": "#C5E063" };
+  const juices: Record<string, { id: string }> = {};
+  for (const [i, j] of JUICES.entries()) {
+    const name = j.slug.replace(/-juice$/, "").replace(/^\w/, (c) => c.toUpperCase()) + " Juice";
+    juices[j.slug] = await db.product.create({
+      data: {
+        name, slug: j.slug, description: j.desc, categoryId: cJuice.id, kind: "ITEM", art: `juice:${juiceArt[j.slug]}`, tags: ["veg"], sortOrder: i + 1, isVeg: true,
+        variants: {
+          create: [
+            { name: "Regular 350 ml", price: j.regular.price, charity: JUICE_CHARITY, sortOrder: 0, recipe: { create: j.regular.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } },
+            { name: "Large 450 ml", price: j.large.price, charity: JUICE_CHARITY, buildScale: LARGE_SCALE, sortOrder: 1, recipe: { create: j.large.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } },
+          ],
+        },
+      },
+    });
+  }
+  const [jWater, jPine, jMango, jPapaya, jAvo, jLime] = ["watermelon", "pineapple", "mango", "papaya", "avocado", "lime"].map((f) => juices[`${f}-juice`]);
 
-  const mojito = async (name: string, color: string, price: number, extra: [string, number][], sortOrder: number) =>
-    item(cMojito.id, `${name} Mojito`, "Virgin mojito — mint, lime, soda, crushed ice", `mojito:${color}`, [
-      { name: "Glass", price, recipe: [["Mint Leaves", 8], ["Lime", 30], ["Sugar Syrup", 30], ["Soda Water", 250], ["Juice Cup + Lid + Straw", 1], ...extra] },
-    ], sortOrder, sortOrder === 1 ? ["bestseller", "veg"] : ["veg"]);
-  const mMint = await mojito("Classic Mint", "#B8E986", 590, [], 1);
-  const mPassion = await mojito("Passion Fruit", "#F9C80E", 650, [["Passion Fruit", 60]], 2);
-  const mStraw = await mojito("Strawberry", "#FF5D73", 690, [["Strawberry", 60]], 3);
-  const mWater = await mojito("Watermelon", "#FF6B6B", 650, [["Watermelon", 120]], 4);
-  const mBlue = await mojito("Blue Lagoon", "#3AB0FF", 690, [["Blue Curacao Syrup (non-alc)", 25]], 5);
+  // Monin mojitos, 450 ml
+  const mojitos: Record<string, { id: string }> = {};
+  for (const m of MOJITOS)
+    mojitos[m.slug] = await item(cMojito.id, m.name, m.desc, m.art, [{ name: "450 ml", price: m.price, recipe: mojitoRecipe(m) }], m.sortOrder, m.sortOrder === 1 ? ["bestseller", "veg"] : m.isNew ? ["veg", "new"] : ["veg"]);
+  const [mMint, mPassion, mStraw, mWater, mBlue] = ["classic-mint", "passion-fruit", "strawberry", "watermelon", "blue-lagoon"].map((f) => mojitos[`${f}-mojito`]);
 
   await item(cDrinks.id, "Water Bottle", "500ml", "water", [{ name: "500ml", price: 100, recipe: [["Water Bottle 500ml", 1]] }], 1, ["veg"]);
+
+  // ───────── Pizza slices: ⅛ of the 12 inch pizza's dough and toppings, plus a tray ─────────
+  const slices: Record<string, { id: string }> = {};
+  for (const [i, sl] of SLICES.entries()) {
+    const pz = await db.product.findFirstOrThrow({ where: { slug: { in: sl.pizza } }, include: { toppings: { include: { topping: { include: { sizes: true } } } } } });
+    const recipe = new Map<string, number>([[ing["Pizza Dough"], s4.doughGrams / 8]]);
+    for (const t of pz.toppings) {
+      const g = t.topping.sizes.find((x) => x.sizeId === s4.id)?.grams ?? 0;
+      if (t.topping.ingredientId && g) recipe.set(t.topping.ingredientId, (recipe.get(t.topping.ingredientId) ?? 0) + (g * t.portions) / 8);
+    }
+    recipe.set(ing["Pizza Slice Tray"], 1);
+    const slug = sl.slug;
+    slices[slug] = await db.product.create({
+      data: {
+        id: `mg-p-${slug}`, name: `${pz.name} Slice`, slug, description: `A slice of our 12 inch ${pz.name}, ready to grab and go`, categoryId: guideCat["pizza-slices"], kind: "ITEM",
+        art: sl.art, tags: [...pz.tags.filter((t) => t === "veg" || t === "spicy"), "new"], isVeg: pz.isVeg, sortOrder: i + 1,
+        variants: { create: [{ id: `mg-v-${slug}`, name: "1 slice", price: sl.price, royalty: SLICE_ROYALTY, charity: SLICE_CHARITY, recipe: { create: [...recipe].map(([ingredientId, quantity]) => ({ ingredientId, quantity: Math.round(quantity * 10) / 10 })) } }] },
+      },
+    });
+  }
+
+  // ───────── Milkshakes, iced coffee, falooda, protein shakes and gym food ─────────
+  const guideItems: Record<string, { id: string }> = {};
+  for (const g of GUIDE_ITEMS) {
+    guideItems[g.slug] = await db.product.create({
+      data: {
+        id: `mg-p-${g.slug}`, name: g.name, slug: g.slug, description: g.desc, categoryId: guideCat[g.category], kind: "ITEM", art: g.art, tags: g.tags, isVeg: g.tags.includes("veg"), sortOrder: g.sortOrder, builder: g.builder ?? null,
+        variants: { create: [{ id: `mg-v-${g.slug}`, name: g.variant, price: g.price, royalty: g.royalty ?? 0, charity: itemCharity(g), recipe: { create: g.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
+      },
+    });
+  }
+  for (const a of GUIDE_ADDONS)
+    await db.addon.create({ data: { id: `mg-a-${a.key}`, name: a.name, price: a.price, categoryId: guideCat[a.category], ingredientId: ing[a.ingredient], quantity: a.qty } });
 
   // ───────── Juice, mini sub & sandwich builders (same data as the 20261213 migration) ─────────
   await db.buildOption.createMany({
@@ -253,7 +310,12 @@ async function main() {
     await db.product.create({
       data: {
         id: b.id, name: b.name, slug: b.slug, description: b.description, categoryId: catBySlug[b.category], kind: "ITEM", art: b.art, isVeg: b.veg, tags: ["new"], sortOrder: 0, builder: b.builder,
-        variants: { create: [{ id: `${b.id}-v`, name: b.variant, price: b.price, royalty: b.royalty ?? 0, charity: b.charity, recipe: { create: b.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
+        variants: {
+          create: [
+            { id: `${b.id}-v`, name: b.variant, price: b.price, royalty: b.royalty ?? 0, charity: b.charity, sortOrder: 0, recipe: { create: b.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } },
+            ...(b.large ? [{ id: b.large.id, name: b.large.variant, price: b.large.price, royalty: b.royalty ?? 0, charity: b.charity, buildScale: b.large.scale, sortOrder: 1, recipe: { create: b.large.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] : []),
+          ],
+        },
       },
     });
   }
@@ -304,6 +366,17 @@ async function main() {
     { label: "Your Detroit squares", quantity: 2, options: pizzaOpts(sD.id, [[dMarg, 0], [dPep, 100], [dTand, 140], [dBeef, 250]]) },
     { label: "Your mojitos", quantity: 2, options: mojitoOpts },
   ], 5);
+
+  // deals that live in their own categories: Slice & Mojito, Gym Power Combo
+  const bySlug: Record<string, { id: string }> = { ...slices, ...mojitos, ...guideItems };
+  for (const c of GUIDE_COMBOS)
+    await db.product.create({
+      data: {
+        id: `mg-p-${c.slug}`, name: c.name, slug: c.slug, description: c.desc, categoryId: guideCat[c.category], kind: "COMBO", art: "deal", tags: ["save", "new"], sortOrder: c.sortOrder,
+        variants: { create: [{ id: `mg-v-${c.slug}`, name: "Deal", price: c.price }] },
+        comboSlots: { create: c.slots.map((sl, i) => ({ id: `mg-cs-${c.slug}-${i + 1}`, label: sl.label, quantity: sl.quantity, sortOrder: i, options: sl.options.map(([slug, upcharge]) => ({ productId: bySlug[slug].id, upcharge })) })) },
+      },
+    });
 
   // ───────── Rewards menu (points) ─────────
   const vOf = async (productId: string, sizeId?: string) => (await db.productVariant.findFirst({ where: { productId, ...(sizeId ? { sizeId } : {}) } }))?.id ?? null;

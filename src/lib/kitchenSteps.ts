@@ -58,7 +58,7 @@ export function kitchenSteps(cat: Catalog, line: CartLine): KitchenStep[] | null
   if (!product?.build) return null;
   const build = lineBuild(product, line);
   if (!product.build.own && sameBuild(build, product.build.defaults)) return null;
-  return buildSteps(cat, product, build);
+  return buildSteps(cat, product, build, line.variantId);
 }
 
 const MARK: Record<string, string> = { extra: "++", no: "XX", less: "--", swap: ">>" };
