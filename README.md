@@ -33,12 +33,12 @@ One system for **Hungry Bar, 47A, Anagarika Dharmapala Mawatha, Dehiwala** ("Hun
   - A **live drawing of the pizza** that changes with every tap, next to the photo.
   - Also covers **Build Your Own** and Detroit squares.
 - **Build your own juice, mini sub and sandwich** (and **Customise** on every juice, sub and sandwich on the menu). Same live builder screen as the pizza, with a realistic picture that changes with every tap.
-  - **Juice:** up to **3 fruits share one glass** (tap a fruit again for more of it: 2 mango + 1 pineapple = ⅔ + ⅓ of the glass), sweetness (none / less / normal / extra), ice, and extras (mint, lime squeeze, soda top-up, **whey protein scoop**, cashew crumble). A glass is the item's price plus the fruits' price difference, averaged by their share of the glass and rounded to Rs 10.
+  - **Juice:** up to **3 fruits share one glass** (tap a fruit again for more of it: 2 mango + 1 pineapple = ⅔ + ⅓ of the glass), sweetness (every juice starts with **no sugar**; less / normal / extra sweet are free choices), ice, and extras (mint, lime squeeze, soda top-up, **whey protein scoop**, cashew crumble). A glass is the item's price plus the fruits' price difference, averaged by their share of the glass and rounded to Rs 10.
   - **Two cup sizes:** juices come in **Regular 350 ml** and **Large 450 ml**. A Large uses 1.3× the fruit and sugar (set per size in Admin → Menu → the item: *Size × (fruit, sugar)*); stock, nutrition and the recipe sheet follow the size. Fruit top-ups cost the same on both sizes.
   - **Mini sub & sandwich:** toasted or soft bread, sauces, meats, cheese and veggies, each None / Regular / Extra. A build-your-own needs at least one filling.
   - **Real orders:** prices are checked again on the server, stock is deducted for exactly what was chosen (each fruit by its share of the glass), and nutrition and allergens follow the choices.
   - Change the choices, amounts and prices in **Admin → Builders & recipes**. Any juice, sub or sandwich can be made customisable in its product page (**Customers can change it**). Recipe lines that match a choice (Mango 170 g) become what it comes with.
-- **Add-ons on drinks and gym food.** Items whose category has add-ons show them as tick chips on the card (e.g. **+ Whey scoop Rs 500**, **+ Milk protein boost Rs 250** on shakes, iced coffee and protein shakes; **+ Extra chicken**, **+ Boiled egg** on gym food). The price, calories and protein update as they're ticked; stock is deducted for them. On the POS each add-on is its own button under the item.
+- **Add-ons on drinks and gym food.** Items whose category has add-ons show them as tick chips on the card (e.g. **+ Whey scoop Rs 500**, **+ Milk protein boost Rs 250** on shakes, iced coffee and protein shakes; **+ Extra chicken**, **+ Boiled egg** on gym food; a free **+ Add sugar** on Lime Juice and Kuwwath). The price, calories and protein update as they're ticked; stock is deducted for them. On the POS each add-on is its own button under the item.
 - **Hungry Deals (combos).** Customers pick each item in the deal, and pricier picks show a small top-up. The deal price is never more than ordering separately.
 - **Cart.** Edit items, apply a coupon, **use points to claim free rewards**, and see delivery fees.
 - **Checkout.**
@@ -312,15 +312,17 @@ Mini subs: Cheese 510, Tandoori Chicken 560, Spicy Chicken 560, Beef 740. Sandwi
 | Section | Items (Rs) |
 |---|---|
 | Pizza Slices (⅛ of the 12 inch, grab & go) | Margherita 390 · Veg Loaded 460 · Double Cheese 490 · Spicy Chicken 530 · Tandoori Chicken 550 · Chicken Pepperoni 550 · Beef 590 · Beef Pepperoni 590 · **Slice & Mojito** deal (2 slices + a mojito) 1,590 |
-| Fresh Juices, Regular 350 ml / Large 450 ml | Lime 350/420 · Watermelon 450/550 · Papaya 450/550 · Pineapple 490/590 · Mango 590/690 · Avocado 650/790 · Build your own 450/550 |
+| Fresh Juices, Regular 350 ml / Large 450 ml | Lime 350/420 · Watermelon 450/550 · Papaya 450/550 · Pineapple 490/590 · Mango 590/690 · Avocado 650/790 · **Kuwwath** (banana, dates, bee honey, milk) 690/850 · Build your own 450/550. All without sugar unless the customer adds it |
 | Monin Mojitos, 450 ml | Classic Mint 590 · Passion Fruit 650 · Watermelon 650 · Green Apple 650 (new) · Strawberry 690 · Blue Lagoon 690 · Lychee Rose 690 (new) |
-| Milkshakes, 450 ml | Banana Kithul 750 · Classic Vanilla 850 · Mango 890 · Chocolate Fudge 890 · Cookies & Cream 990 |
+| Milkshakes, 450 ml | **Ice Milo** 650 · Banana Kithul 750 · Classic Vanilla 850 · Mango 890 · Chocolate Fudge 890 · Cookies & Cream 990 |
 | Iced Coffee, 450 ml | Ceylon Kopi 690 · Iced Latte 750 · Coffee Frappe 790 · Iced Caramel / Hazelnut / Vanilla Latte 850 · Iced Mocha 850 |
 | Falooda | Classic 750 · Royal Dry Fruit 1,090 |
-| Protein Shakes | With whey: Lean Choco Protein 1,090 · Banana Power 1,190 · Protein Iced Coffee 1,190 · Mango Protein Smoothie 1,290. No whey: Lean Chocolate Milk 850 · Peanut Banana Gainer 950 · Peanut Coffee Protein 950 |
+| Protein Shakes | With whey: Lean Choco Protein 1,090 · Banana Power 1,190 · Protein Iced Coffee 1,190 · Mango Protein Smoothie 1,290. No whey: Chocolate Protein Milk 850 · Peanut Banana Gainer 950 · Peanut Coffee Protein 950 |
 | Gym Food | Chicken & Egg Protein Sandwich 790 · Double Chicken Lean Sub 820 · Gym Breakfast Box 1,190 · Tandoori Chicken Protein Bowl 1,290 · **Gym Power Combo** (box + no-whey shake) 1,890 · **Protein Pizza** 7" 1,890 (in Pizzas) |
 
-Supplier costs for the new stock items (Monin Rs 7.1/ml, whey Rs 10/g, milk Rs 0.55/ml…) are estimates: correct them in Admin → Stock so the profit reports are right.
+Chocolate drinks (Chocolate Fudge Shake, Iced Mocha, Ice Milo, Chocolate Protein Milk) use **Ambewela chocolate milk** instead of fresh milk + sugar, and **Hershey's chocolate syrup** (it replaced the chocolate sauce and cocoa powder). Everything else uses fresh milk. These came in with the migration `20261231140000_drinks_recipes`.
+
+Supplier costs for the new stock items (Monin Rs 7.1/ml, whey Rs 10/g, milk Rs 0.55/ml, Ambewela chocolate milk Rs 0.6/ml, Hershey's Rs 3.3/g, Milo Rs 2.8/g, dates Rs 1.8/g, bee honey Rs 4/g…) are estimates: correct them in Admin → Stock so the profit reports are right.
 
 The rest are **placeholders** — edit them in admin:
 

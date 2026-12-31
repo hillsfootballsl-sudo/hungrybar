@@ -266,7 +266,7 @@ export function sopKind(cat: Catalog, book: SopBook, product: CatProduct | undef
   if (/mojito/.test(name) || /mojito/.test(slug)) return "MOJITO";
   const recipe = book.recipes[product.variants[0]?.id ?? ""] ?? [];
   const ings = recipe.map((r) => book.ingredients[r.ingredientId]).filter(Boolean);
-  if (/juice|smoothie|shake/.test(slug) || /juice/.test(name) || (ings.some((i) => i.category === "FRUIT") && ings.some((i) => i.packaging && /cup/i.test(i.name)))) return "JUICE";
+  if (/juice|smoothie|shake|coffee|falooda|kuwwath/.test(slug) || /juice|kuwwath|milo/.test(name) || (ings.some((i) => i.category === "FRUIT") && ings.some((i) => i.packaging && /cup/i.test(i.name)))) return "JUICE";
   if (/drink|beverage|water/.test(slug) || (ings.length > 0 && ings.every((i) => i.unit === "pcs") && ings.some((i) => /bottle|can\b/i.test(i.name)))) return "DRINK";
   if (/side|starter|snack/.test(slug)) return "SIDE";
   if (/\bsub\b/.test(name)) return "SUB";
@@ -564,19 +564,63 @@ function recipeSteps(book: SopBook, sheet: SopSheet, product: CatProduct, kind: 
     steps.push({ key: "lid", icon: "lid", title: "Lid, straw, label", text: "Lid on firmly, straw in, order label on. Hand it over straight away.", amounts: pack });
     sheet.stats.makes = "1 cup";
   } else if (kind === "JUICE") {
-    const squeeze = food.length > 0 && food.filter((a) => !/syrup|sugar|\bwater\b|soda/.test(lc(a.name))).every((a) => /lime|lemon|orange/.test(lc(a.name)));
-    const fruit = food.filter((a) => !/syrup|sugar|\bwater\b|soda/.test(lc(a.name)));
-    const rest = food.filter((a) => !fruit.includes(a));
-    if (squeeze) {
-      steps.push({ key: "fruit", icon: "squeeze", title: "Squeeze", text: "Roll each fruit on the board, cut in half and squeeze. Catch the pips.", amounts: fruit });
-      steps.push({ key: "blend", icon: "stir", title: "Mix", text: "Stir the juice and syrup together in the cup until the syrup is gone.", amounts: rest });
+    // fresh juices, Kuwwath and the drinks bar (shakes, iced coffee, Ice Milo, falooda, protein shakes)
+    const catOf = new Map(recipe.map((r) => book.ingredients[r.ingredientId]).filter(Boolean).map((i) => [i.name, i.category]));
+    const where = `${categoryOf(book, product.id)} ${name}`;
+    const pick = (xs: SopAmount[], re: RegExp) => xs.filter((a) => re.test(lc(a.name)));
+    const minus = (xs: SopAmount[], ...out: SopAmount[][]) => xs.filter((a) => !out.some((o) => o.includes(a)));
+    const lid = () => steps.push({ key: "lid", icon: "lid", title: "Lid, straw, label", text: "Lid on firmly, straw in, order label on. Hand it over straight away.", amounts: pack });
+    const notFruit = /syrup|sugar|\bwater\b|soda|mint|salt/;
+    const squeeze = food.length > 0 && food.filter((a) => !notFruit.test(lc(a.name))).every((a) => /lime|lemon|orange/.test(lc(a.name)));
+    const coffee = pick(food, /cold brew|coffee|espresso/);
+    const iceCream = pick(food, /ice cream/);
+    const milo = pick(food, /\bmilo\b/);
+    if (/falooda/.test(where)) {
+      const seeds = pick(food, /basil|sabja/);
+      const layers = pick(food, /rose|sev|jelly/);
+      const milk = pick(food, /milk|syrup|sugar/).filter((a) => !layers.includes(a));
+      const top = minus(food, seeds, layers, milk, iceCream);
+      steps.push({ key: "seeds", icon: "ice", title: "Soaked basil seeds", text: "Basil seeds soak in cold water for 15 minutes until they swell: keep a soaked tub ready in the chiller.", amounts: seeds });
+      steps.push({ key: "layers", icon: "pour", title: "Layer the cup", text: "Rose syrup in the bottom, then the soaked seeds, the falooda noodles and the jelly.", amounts: layers });
+      steps.push({ key: "milk", icon: "pour", title: "Chilled milk", text: "Stir the syrup into the cold milk and pour it slowly over the layers, up to two thirds of the cup.", amounts: milk });
+      steps.push({ key: "icecream", icon: "garnish", title: "Ice cream on top", text: "A scoop of vanilla ice cream on top.", amounts: iceCream });
+      if (top.length) steps.push({ key: "garnish", icon: "sprinkle", title: "Garnish", text: "Nuts, fruit and the cherry over the ice cream.", amounts: top });
+      steps.push({ key: "lid", icon: "lid", title: "Lid, spoon, straw, label", text: "Dome lid on, falooda spoon and straw in, order label on. Hand it over straight away.", amounts: pack });
+      sheet.checks = ["Clear layers: rose syrup at the bottom, ice cream on top", "Seeds soaked and swollen, not crunchy", "Lid, spoon, straw and label on"];
+    } else if (milo.length) {
+      const milk = minus(food, milo);
+      steps.push({ key: "milo", icon: "stir", title: "Mix the Milo", text: "Milo into the cup with 2 tablespoons of hot water. Stir to a smooth paste, no lumps. Keep a spoonful of Milo back for the top.", amounts: milo });
+      steps.push({ key: "milk", icon: "pour", title: "Milk in & stir", text: "Pour in the cold milk and stir until it's all one colour.", amounts: milk });
+      steps.push({ key: "ice", icon: "ice", title: "Ice to the top", text: "Fill the cup to the top with ice cubes.", amounts: [] });
+      steps.push({ key: "garnish", icon: "sprinkle", title: "Milo on top", text: "The spoonful of Milo powder over the ice: customers love the crunch.", amounts: [] });
+      lid();
+      sheet.checks = ["No lumps of Milo at the bottom", "Cup full of ice, Milo powder on top", "Lid, straw and label on"];
+    } else if (coffee.length && !iceCream.length) {
+      const milk = minus(food, coffee);
+      steps.push({ key: "ice", icon: "ice", title: "Ice in the cup", text: "Fill the cup to the top with coffee ice (or ice cubes).", amounts: [] });
+      steps.push({ key: "milk", icon: "pour", title: "Milk & syrup", text: "Stir the sweet part (syrup, condensed milk or chocolate) into the cold milk, then pour it over the ice up to two thirds.", amounts: milk });
+      steps.push({ key: "coffee", icon: "pour", title: "Coffee on top", text: "Pour the cold brew slowly over the back of a spoon so it floats on the milk in a dark layer.", amounts: coffee });
+      lid();
+      sheet.checks = ["Two layers: milk below, coffee on top", "Cup full of ice", "Lid, straw and label on"];
     } else {
-      steps.push({ key: "fruit", icon: "fruit", title: "Prepare the fruit", text: "Wash, peel and cut into chunks, then weigh it.", amounts: fruit });
-      steps.push({ key: "blend", icon: "blend", title: `Blend ${s.blendSecs} sec`, text: `Into the blender with the rest. Blend ${s.blendSecs} seconds until smooth, no lumps.`, amounts: rest, secs: s.blendSecs });
+      if (squeeze) {
+        const fruit = food.filter((a) => !notFruit.test(lc(a.name)));
+        steps.push({ key: "fruit", icon: "squeeze", title: "Squeeze", text: "Roll each fruit on the board, cut in half and squeeze. Catch the pips.", amounts: fruit });
+        steps.push({ key: "ice", icon: "ice", title: "Ice in the cup", text: "Fill a third of the cup with crushed ice.", amounts: [] });
+        steps.push({ key: "blend", icon: "stir", title: "Mix", text: "The juice over the ice with the rest, then cold water up to 1 cm below the rim. Stir well (sugar only if the ticket says so).", amounts: minus(food, fruit) });
+      } else {
+        const fruit = food.filter((a) => catOf.get(a.name) === "FRUIT");
+        const top = pick(food, /whipped cream|cherr/);
+        const rest = minus(food, fruit, top);
+        const tips = [fruit.some((a) => /date/.test(lc(a.name))) && "Take the stones out of the dates.", fruit.some((a) => /banana/.test(lc(a.name))) && "Peel the banana."].filter(Boolean);
+        if (fruit.length) steps.push({ key: "fruit", icon: "fruit", title: fruit.length > 1 ? "Prepare the fruits" : `Prepare the ${lc(fruit[0].name)}`, text: `Wash, peel and cut into chunks, then weigh it.${tips.length ? ` ${tips.join(" ")}` : ""}`, amounts: fruit });
+        steps.push({ key: "blend", icon: "blend", title: `Blend ${s.blendSecs} sec`, text: `${fruit.length ? "Into the blender with the rest" : "Everything into the blender"}. Blend ${s.blendSecs} seconds until smooth, no lumps.`, amounts: rest, secs: s.blendSecs });
+        if (!iceCream.length) steps.push({ key: "ice", icon: "ice", title: "Ice in the cup", text: "Fill a third of the cup with crushed ice.", amounts: [] });
+        steps.push({ key: "pour", icon: "pour", title: "Pour", text: iceCream.length ? "Pour into the cup, up to 1 cm below the rim." : "Pour over the ice, up to 1 cm below the rim.", amounts: [] });
+        if (top.length) steps.push({ key: "garnish", icon: "garnish", title: "Top it", text: "Whipped cream swirl on top, cherry on the cream.", amounts: top });
+      }
+      lid();
     }
-    steps.push({ key: "ice", icon: "ice", title: "Ice in the cup", text: "Fill a third of the cup with crushed ice.", amounts: [] });
-    steps.push({ key: "pour", icon: "pour", title: "Pour", text: "Pour over the ice, up to 1 cm below the rim.", amounts: [] });
-    steps.push({ key: "lid", icon: "lid", title: "Lid, straw, label", text: "Lid on firmly, straw in, order label on. Hand it over straight away.", amounts: pack });
     sheet.stats.makes = "1 cup";
   } else if (kind === "DRINK") {
     steps.push({ key: "fridge", icon: "fridge", title: "From the fridge", text: "Take a cold one from the fridge. Check the seal isn't broken.", amounts: [...food, ...pack] });

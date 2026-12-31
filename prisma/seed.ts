@@ -241,7 +241,7 @@ async function main() {
   await sub("Spicy Chicken Sandwich", "Fresh sandwich bread with spicy chicken, tomato sauce and mayonnaise", "sandwich", 540, sandwichOf(["Spicy Chicken", 60]), 7, ["spicy"]);
   await sub("Beef Sandwich", "Fresh sandwich bread with beef, tomato sauce and mayonnaise", "sandwich", 720, sandwichOf(["Beef", 60]), 8);
 
-  // Fresh juices: Regular 350 ml and Large 450 ml (the Large uses 1.3× the fruit and sugar)
+  // Fresh juices: Regular 350 ml and Large 450 ml (the Large uses 1.3× the fruit). No sugar unless the customer adds it
   const juiceArt: Record<string, string> = { "watermelon-juice": "#F25C54", "pineapple-juice": "#F7C548", "mango-juice": "#FFA62B", "papaya-juice": "#FF8C42", "avocado-juice": "#A7C957", "lime-juice": "#C5E063" };
   const juices: Record<string, { id: string }> = {};
   for (const [i, j] of JUICES.entries()) {
@@ -290,11 +290,17 @@ async function main() {
 
   // ───────── Milkshakes, iced coffee, falooda, protein shakes and gym food ─────────
   const guideItems: Record<string, { id: string }> = {};
+  guideCat["fresh-juices"] = cJuice.id; // Kuwwath and the juice add-ons
   for (const g of GUIDE_ITEMS) {
     guideItems[g.slug] = await db.product.create({
       data: {
         id: `mg-p-${g.slug}`, name: g.name, slug: g.slug, description: g.desc, categoryId: guideCat[g.category], kind: "ITEM", art: g.art, tags: g.tags, isVeg: g.tags.includes("veg"), sortOrder: g.sortOrder, builder: g.builder ?? null,
-        variants: { create: [{ id: `mg-v-${g.slug}`, name: g.variant, price: g.price, royalty: g.royalty ?? 0, charity: itemCharity(g), recipe: { create: g.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] },
+        variants: {
+          create: [
+            { id: `mg-v-${g.slug}`, name: g.variant, price: g.price, royalty: g.royalty ?? 0, charity: itemCharity(g), sortOrder: 0, recipe: { create: g.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } },
+            ...(g.large ? [{ id: `mg-v-${g.slug}-l`, name: g.large.variant, price: g.large.price, royalty: g.royalty ?? 0, charity: itemCharity(g), buildScale: LARGE_SCALE, sortOrder: 1, recipe: { create: g.large.recipe.map(([n, q]) => ({ ingredientId: ing[n], quantity: q })) } }] : []),
+          ],
+        },
       },
     });
   }

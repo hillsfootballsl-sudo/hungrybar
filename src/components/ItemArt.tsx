@@ -1,6 +1,7 @@
 // Illustrations for non-pizza menu items (keeps the whole menu in one hand-drawn style)
 export function ItemArt({ art, className }: { art?: string | null; className?: string }) {
-  const [kind, color = "#F25C54"] = (art || "").split(":");
+  // "kind:#colour" (the iced coffee cup also takes "coffee:#top:#milk", e.g. chocolate milk)
+  const [kind, color = "#F25C54", color2] = (art || "").split(":");
   switch (kind) {
     case "juice":
       return (
@@ -149,8 +150,8 @@ export function ItemArt({ art, className }: { art?: string | null; className?: s
           <path d="M72 2 L64 46" stroke="#262626" strokeWidth="5" strokeLinecap="round" />
           <path d="M36 36 L84 36 L78 104 Q77 108 73 108 L47 108 Q43 108 42 104 Z" fill="#fff" opacity=".92" stroke="#262626" strokeWidth="3" strokeLinejoin="round" />
           <path d="M39 50 L81 50 L79.6 70 L40.4 70 Z" fill={color} />
-          <path d="M40.4 70 L79.6 70 L77 102 Q76.5 104 74 104 L46 104 Q43.5 104 43 102 Z" fill="#EAD7B7" />
-          <path d="M41 70 Q50 64 60 70 Q70 76 79 70" stroke="#EAD7B7" strokeWidth="4" fill="none" />
+          <path d="M40.4 70 L79.6 70 L77 102 Q76.5 104 74 104 L46 104 Q43.5 104 43 102 Z" fill={color2 ?? "#EAD7B7"} />
+          <path d="M41 70 Q50 64 60 70 Q70 76 79 70" stroke={color2 ?? "#EAD7B7"} strokeWidth="4" fill="none" />
           {[[50, 56], [67, 60], [56, 84], [69, 90]].map(([x, y], i) => (
             <rect key={i} x={x - 6} y={y - 6} width="12" height="12" rx="3" fill="#fff" opacity=".7" transform={`rotate(${i * 21} ${x} ${y})`} />
           ))}

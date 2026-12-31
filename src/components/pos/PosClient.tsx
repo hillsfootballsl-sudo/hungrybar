@@ -722,7 +722,7 @@ export function PosClient({
                     )}
                     {catalog.addons.filter((a) => a.categoryId === p.categoryId).map((a) => (
                       <button key={a.id} onClick={() => addLine({ kind: "ITEM", productId: p.id, variantId: p.variants[0].id, addons: { [a.id]: 1 }, quantity: 1 })} className="mx-2 mb-2 rounded-lg bg-mustard/40 py-1 text-[11px] font-bold">
-                        + {a.name} ({a.price})
+                        + {a.name} ({a.price || "free"})
                       </button>
                     ))}
                   </div>

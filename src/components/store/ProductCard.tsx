@@ -145,7 +145,7 @@ export function ProductCard({ p }: { p: CatProduct }) {
                     className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${on ? "border-char bg-char text-white" : "border-char-200 bg-white text-char-600 hover:border-char"}`}
                   >
                     {on ? "✓ " : "+ "}
-                    {a.name} <span className={on ? "text-white/70" : "text-char-400"}>{money(a.price)}</span>
+                    {a.name} <span className={on ? "text-white/70" : "text-char-400"}>{a.price ? money(a.price) : "free"}</span>
                   </button>
                 );
               })}

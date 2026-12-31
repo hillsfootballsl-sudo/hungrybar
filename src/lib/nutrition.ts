@@ -41,6 +41,9 @@ type Row = [RegExp, "100" | "pc", number, number, number, number, number, number
 const TABLE: Row[] = [
   // drinks bar, falooda and gym menu (checked before the general rows below, so "peanut butter" isn't butter)
   [/monin/, "100", 330, 0, 82, 0, 0, 82, 10],
+  [/chocolate milk|choco(late)? flavou?red milk/, "100", 85, 3.2, 12.5, 2.6, 0.4, 11, 50, "Calcium and protein from milk"],
+  [/milo/, "100", 410, 11, 68, 9, 5, 45, 150],
+  [/\bdates?\b/, "100", 282, 2.5, 75, 0.4, 8, 63, 2, "Natural fruit sugar, fibre and potassium"],
   [/ice cream|kulfi/, "100", 207, 3.5, 24, 11, 0.7, 21, 80, "Calcium from milk"],
   [/whey/, "100", 380, 78, 8, 6, 0, 5, 200, "Fast-digesting protein that helps muscles recover after training"],
   [/skim(med)? milk powder|non.?fat milk powder/, "100", 360, 35, 52, 1, 0, 52, 550, "Milk protein and calcium, almost no fat"],
@@ -52,7 +55,7 @@ const TABLE: Row[] = [
   [/whipped cream/, "100", 257, 3.2, 12.5, 22, 0, 12.5, 27],
   [/coffee/, "100", 2, 0.3, 0, 0, 0, 0, 5, "Natural caffeine for a lift"],
   [/cocoa/, "100", 228, 20, 58, 14, 37, 1.8, 21, "Fibre and antioxidants"],
-  [/chocolate sauce|chocolate syrup/, "100", 280, 2, 65, 1.5, 2.5, 55, 70],
+  [/hershey|chocolate sauce|chocolate syrup/, "100", 256, 2.6, 62, 0.5, 2.6, 51, 50],
   [/oreo|cookie|biscuit/, "pc", 53, 0.5, 8.3, 2.3, 0.3, 4.2, 45],
   [/kithul|treacle|jaggery/, "100", 290, 0, 75, 0, 0, 72, 10],
   [/cashew/, "100", 553, 18, 30, 44, 3.3, 6, 12, "Good fats, magnesium and protein"],

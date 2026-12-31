@@ -45,9 +45,9 @@ export const DEFAULT_BUILD_OPTIONS: DefaultOption[] = [
   { builder: "JUICE", group: "FRUIT", name: "Avocado", visual: "avocado", ingredient: "Avocado", quantity: 130, price: 200, max: 3 },
   { builder: "JUICE", group: "FRUIT", name: "Passion Fruit", visual: "passion", ingredient: "Passion Fruit", quantity: 120, price: 100, max: 3 },
   { builder: "JUICE", group: "FRUIT", name: "Strawberry", visual: "strawberry", ingredient: "Strawberry", quantity: 150, price: 540, max: 3 },
-  { builder: "JUICE", group: "SWEET", name: "No sugar", visual: "sugar0", ingredient: null, quantity: 0, price: 0, max: 1 },
+  { builder: "JUICE", group: "SWEET", name: "No sugar", visual: "sugar0", ingredient: null, quantity: 0, price: 0, max: 1, isDefault: true }, // juices start with no sugar
   { builder: "JUICE", group: "SWEET", name: "Less sweet", visual: "sugar1", ingredient: "Sugar Syrup", quantity: 5, price: 0, max: 1 },
-  { builder: "JUICE", group: "SWEET", name: "Normal sweet", visual: "sugar2", ingredient: "Sugar Syrup", quantity: 10, price: 0, max: 1, isDefault: true },
+  { builder: "JUICE", group: "SWEET", name: "Normal sweet", visual: "sugar2", ingredient: "Sugar Syrup", quantity: 10, price: 0, max: 1 },
   { builder: "JUICE", group: "SWEET", name: "Extra sweet", visual: "sugar3", ingredient: "Sugar Syrup", quantity: 20, price: 0, max: 1 },
   { builder: "JUICE", group: "ICE", name: "No ice", visual: "ice0", ingredient: null, quantity: 0, price: 0, max: 1 },
   { builder: "JUICE", group: "ICE", name: "Less ice", visual: "ice1", ingredient: null, quantity: 0, price: 0, max: 1 },
